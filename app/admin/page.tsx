@@ -239,8 +239,9 @@ const updateStatusWithReason = (id: any, newStatus: ApplicationItem['status'], r
     setShowDeleteMenu(false);
   };
 
-  const handleSendAdminReply = () => {
-    if (!adminReplyText.trim() || !activeChatEmail) return;
+  const handleSendAdminReply = async () => {
+    const text = adminReplyText.trim();
+    if (!text || !activeChatEmail) return;
     const targetEmail = activeChatEmail.trim().toLowerCase();
     const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
@@ -248,13 +249,14 @@ const updateStatusWithReason = (id: any, newStatus: ApplicationItem['status'], r
       id: 'admin-' + Date.now(),
       sender: 'admin',
       sender_role: 'admin',
-      text: adminReplyText.trim(),
-      message: adminReplyText.trim(),
+      text: text,
+      message: text,
       time: nowTime,
       timestamp: nowTime,
       date: new Date().toLocaleDateString()
     };
 
+    // 1. LocalStorage UI update
     let allChats: any = {};
     try {
       allChats = JSON.parse(localStorage.getItem('AIRAVAT_SUPPORT_CHATS') || '{}');
@@ -273,6 +275,25 @@ const updateStatusWithReason = (id: any, newStatus: ApplicationItem['status'], r
     localStorage.setItem('AIRAVAT_SUPPORT_CHATS', JSON.stringify(allChats));
     setChatAccounts({ ...allChats });
     setAdminReplyText('');
+
+    // 2. Mobile paryant live pohachnyasathi Supabase insert
+    try {
+      const { error } = await (supabase as any)
+        .from('messages')
+        .insert([
+          {
+            sender_email: 'admin',
+            receiver_email: targetEmail,
+            message: text
+          }
+        ]);
+
+      if (error) {
+        console.error("Admin Supabase Insert Error:", error);
+      }
+    } catch (dbErr) {
+      console.error("Admin send failed:", dbErr);
+    }
   };
 
   const filteredApps = applications.filter(app => {
