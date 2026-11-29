@@ -1,278 +1,1178 @@
-"use client";
+﻿'use client';
 
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { supabase } from "@/lib/supabase";
+import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { createClient } from '@supabase/supabase-js';
 
-interface ServiceRequest {
-  id: number;
-  created_at: string;
-  tracking_id: string;
-  full_name: string;
-  mobile_number: string;
+const SUPABASE_URL = "https://rczigueskhwrysjuhjsl.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJjemlndWVza2h3cnlzanVoanNsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUyNTY1NjksImV4cCI6MjExMDgzMjU2OX0.InH1gXQuuq3mlPS7QQ-2I_2vPKKAMs_wnvjFSggx9nk";
+
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+interface ApplicationItem {
+  id: string;
+  applicantName: string;
+  mobile: string;
+  serviceId: string;
+  serviceName: string;
+  gender: string;
   category: string;
-  service_name: string;
-  notes: string | null;
-  document_url: string | null;
-  status: string;
+  govtFee: number;
+  serviceFee: number;
+  totalFee: number;
+  utr: string;
+  paymentProof?: string;
+  status: 'Pending' | 'In Progress' | 'Completed' | 'Rejected';
+  rejectionReason?: string;
+  createdAt: string;
+  docs: any[];
+  additionalDocs?: any[];
 }
 
-export default function AdminPage() {
-  const router = useRouter();
+interface ChatMessage {
+  id: string;
+  sender: 'user' | 'admin';
+  text: string;
+  time: string;
+  date: string;
+}
 
-  // Admin Pin State (डिफॉल्ट सिक्रेट पिन: 1234)
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [pinInput, setPinInput] = useState("");
-  const [pinError, setPinError] = useState("");
+interface UserChatAccount {
+  name: string;
+  email: string;
+  mobile?: string;
+  messages: ChatMessage[];
+}
 
-  // Data states
-  const [requests, setRequests] = useState<ServiceRequest[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [actionLoadingId, setActionLoadingId] = useState<number | null>(null);
+function AdminConsole() {
+  const [isClientMounted, setIsClientMounted] = useState(false);
+  useEffect(() => {
+    setIsClientMounted(true);
+  }, []);
 
-  // 1. डेटाबेस मधून सर्व अर्ज आणणे
-  const fetchRequests = async () => {
-    setLoading(true);
+  const [activeTab, setActiveTab] = useState<'applications' | 'users' | 'support'>('applications');
+  
+  // User Management Interactive State
+  const [selectedUserEmail, setSelectedUserEmail] = useState<string | null>(null);
+  const [userAppFilter, setUserAppFilter] = useState<'All' | 'Pending' | 'In Progress' | 'Completed'>('All');
+
+  // Official Receipt Generator
+  const downloadAdminCopyReceipt = (app: any) => {
+    const html = '<!DOCTYPE html><html><head><title>AIRAVAT Receipt</title><style>body{font-family:sans-serif;padding:30px;background:#f8fafc;color:#0f172a}.card{max-width:550px;margin:auto;background:#fff;padding:25px;border-radius:16px;border:1px solid #e2e8f0;box-shadow:0 4px 6px -1px rgba(0,0,0,0.1)}h2{color:#0284c7;margin-top:0}.row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f1f5f9;font-size:13px}.total{font-size:16px;font-weight:bold;color:#10b981;border-top:2px solid #0f172a;margin-top:10px}</style></head><body><div class="card"><h2>AIRAVAT - Official Payment Receipt</h2><div class="row"><span>Application ID:</span><b>' + (app.id || 'AIR-2026') + '</b></div><div class="row"><span>Applicant Name:</span><b>' + (app.applicantName || '-') + '</b></div><div class="row"><span>Mobile Number:</span><b>' + (app.mobile || '-') + '</b></div><div class="row"><span>Service:</span><b>' + (app.serviceName || '-') + '</b></div><div class="row"><span>Category & Gender:</span><b>' + (app.category || '-') + ' • ' + (app.gender || '-') + '</b></div><div class="row"><span>12-Digit UTR:</span><b>' + (app.utr || '-') + '</b></div><div class="row"><span>Govt Fee:</span><b>Rs.' + (app.govtFee || '0') + '</b></div><div class="row"><span>AIRAVAT Fee:</span><b>Rs.' + (app.serviceFee || '100') + '</b></div><div class="row total"><span>Total Paid:</span><span>Rs.' + (app.totalFee || '0') + '</span></div><div class="row"><span>Date & Time:</span><span>' + (app.createdAt || new Date().toLocaleString()) + '</span></div></div><script>window.print();</script></body></html>';
+    const blob = new Blob([html], { type: 'text/html' });
+    const u = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = u;
+    a.download = (app.id || 'Receipt') + '-Receipt.html';
+    a.click();
+  };
+
+  const [filterStatus, setFilterStatus] = useState<string>('All');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+
+  const [applications, setApplications] = useState<ApplicationItem[]>([]);
+  const [selectedApp, setSelectedApp] = useState<ApplicationItem | null>(null);
+  const [docPreviewModal, setDocPreviewModal] = useState<{ name: string; url: string } | null>(null);
+
+  const [chatAccounts, setChatAccounts] = useState<{ [email: string]: UserChatAccount }>({});
+  const [activeChatEmail, setActiveChatEmail] = useState<string>('');
+  const [adminReplyText, setAdminReplyText] = useState<string>('');
+  const [showDeleteMenu, setShowDeleteMenu] = useState<boolean>(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState<boolean>(false);
+  const [selectedMsgIdToDelete, setSelectedMsgIdToDelete] = useState<string | null>(null);
+
+ const loadAdminData = async () => {
     try {
-      const { data, error } = await supabase
-        .from("service_requests")
-        .select("*")
-        .order("id", { ascending: false });
+      const savedApps = JSON.parse(localStorage.getItem('AIRAVAT_ALL_APPLICATIONS') || '[]');
+      if (Array.isArray(savedApps)) {
+        const realApps = savedApps.filter((a: any) => !String(a.id || '').startsWith('AIR-'));
+        setApplications(realApps);
+      }
 
-      if (error) throw error;
-      setRequests(data || []);
-    } catch (err: any) {
-      alert("डेटा आणताना एरर आला: " + err.message);
-    } finally {
-      setLoading(false);
-    }
+      // 1. LocalStorage मधून चॅट्स वाचणे
+      let combinedChats: { [email: string]: UserChatAccount } = {};
+      try {
+        const savedChats = JSON.parse(localStorage.getItem('AIRAVAT_SUPPORT_CHATS') || '{}');
+        if (savedChats && typeof savedChats === 'object') {
+          combinedChats = { ...savedChats };
+        }
+      } catch(e) {}
+
+      // 2. Supabase च्या messages टेबलमधून सर्व युझर्सचे मेसेज आणणे
+      try {
+        const { data: dbMsgs, error } = await (supabase as any)
+          .from('messages')
+          .select('*')
+          .order('created_at', { ascending: true });
+
+        if (dbMsgs && !error && Array.isArray(dbMsgs)) {
+          dbMsgs.forEach((m: any) => {
+            const rawUser = m.sender_email === 'admin' ? m.receiver_email : m.sender_email;
+            if (!rawUser) return;
+            const uEmail = String(rawUser).trim().toLowerCase();
+
+            if (!combinedChats[uEmail]) {
+              combinedChats[uEmail] = {
+                name: uEmail.split('@')[0].toUpperCase(),
+                email: uEmail,
+                messages: []
+              };
+            }
+
+            const isDuplicate = combinedChats[uEmail].messages.some((msg: any) => String(msg.id) === String(m.id));
+            if (!isDuplicate) {
+              combinedChats[uEmail].messages.push({
+                id: String(m.id),
+                sender: m.sender_email === 'admin' ? 'admin' : 'user',
+                text: m.message || '',
+                time: new Date(m.created_at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                date: new Date(m.created_at || Date.now()).toLocaleDateString()
+              });
+            }
+          });
+        }
+      } catch (dbErr) {
+        console.error('Supabase fetch error:', dbErr);
+      }
+
+      // 3. स्टेट अपडेट करणे व बाय-डिफॉल्ट पहिले खाते सिलेक्ट करणे
+      if (Object.keys(combinedChats).length > 0) {
+        setChatAccounts(combinedChats);
+        setActiveChatEmail((prev) => prev || Object.keys(combinedChats)[0]);
+      }
+    } catch (e) {}
   };
 
   useEffect(() => {
-    if (isAuthenticated) {
-      fetchRequests();
-    }
-  }, [isAuthenticated]);
+    loadAdminData();
+    const interval = setInterval(loadAdminData, 1500);
+    return () => clearInterval(interval);
+  }, []);
 
-  // 2. पिन पडताळणी
-  const handlePinSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (pinInput === "1234") {
-      setIsAuthenticated(true);
-      setPinError("");
-    } else {
-      setPinError("चुकीचा ॲडमिन पिन!");
+  const [rejectModalAppId, setRejectModalAppId] = useState<string | null>(null);
+  const [customRejectReason, setCustomRejectReason] = useState<string>('');
+
+const updateStatusWithReason = (id: any, newStatus: ApplicationItem['status'], reason: string = '') => {
+    const targetId = String(id || '');
+    if (!targetId) return;
+
+    // 1. ज्या फॉर्मचा आयडी मॅच होतो, त्याचाच स्टेटस बदलणे
+    const updated = applications.map((a: ApplicationItem) => {
+      const aId = String(a.id || '');
+      const aReq = String((a as any).req_code || (a as any).requestCode || '');
+      if (aId === targetId || (aReq && aReq === targetId)) {
+        return { ...a, status: newStatus, rejectionReason: reason };
+      }
+      return a;
+    });
+
+    setApplications(updated);
+
+    // 2. LocalStorage मध्ये दोन्ही चाव्या (keys) स्वतंत्र सेव्ह करणे
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('AIRAVAT_ALL_APPLICATIONS', JSON.stringify(updated));
+        
+        // Target ID साठी सेव्ह
+        localStorage.setItem(`STATUS_${targetId}`, String(newStatus));
+        if (reason) localStorage.setItem(`REASON_${targetId}`, String(reason));
+
+        // जर या ॲप्लिकेशनला दुसरा आयडी/कोड असेल (उदा. 51 किंवा ARV-...) तर त्यालाही स्वतंत्र सेव्ह करा
+        const matched = applications.find(
+          (a: any) => String(a.id) === targetId || String(a.req_code || a.requestCode) === targetId
+        );
+        if (matched) {
+          if (matched.id) localStorage.setItem(`STATUS_${String(matched.id)}`, String(newStatus));
+          if ((matched as any).req_code) localStorage.setItem(`STATUS_${String((matched as any).req_code)}`, String(newStatus));
+          if ((matched as any).requestCode) localStorage.setItem(`STATUS_${String((matched as any).requestCode)}`, String(newStatus));
+        }
+
+        window.dispatchEvent(new Event('storage'));
+      } catch (err) {
+        console.error('Storage error:', err);
+      }
     }
+
+    if (selectedApp && (String(selectedApp.id) === targetId || String((selectedApp as any).req_code) === targetId)) {
+      setSelectedApp({ ...selectedApp, status: newStatus, rejectionReason: reason } as any);
+    }
+    setRejectModalAppId(null);
+    setCustomRejectReason('');
   };
 
-  // 3. स्टेटस बदलणे (Pending <-> Completed)
-  const handleStatusChange = async (id: number, currentStatus: string) => {
-    setActionLoadingId(id);
-    const newStatus = currentStatus === "Completed" ? "Pending" : "Completed";
+  const handleOpenDocument = (docItem: any) => {
+    let dName = 'Document';
+    let dUrl = '';
 
+    if (typeof docItem === 'string') {
+      dName = docItem;
+      try {
+        const vault = JSON.parse(localStorage.getItem('airavat_vault_docs') || '[]');
+        const found = vault.find((v: any) => v.name === docItem || v.fileName === docItem || v.id === docItem);
+        if (found && (found.data_url || found.url)) dUrl = found.data_url || found.url;
+      } catch (e) {}
+    } else if (typeof docItem === 'object' && docItem !== null) {
+      dName = docItem.name || 'Document';
+      dUrl = docItem.url || docItem.data_url || '';
+    }
+
+    setDocPreviewModal({ name: dName, url: dUrl });
+  };
+
+  const handleDeleteSingleMessage = (msgId: string) => {
+    if (!activeChatEmail || !chatAccounts[activeChatEmail]) return;
+    const cur = chatAccounts[activeChatEmail];
+    const filtered = (cur.messages || []).filter(m => m.id !== msgId);
+    const updated = { ...chatAccounts, [activeChatEmail]: { ...cur, messages: filtered } };
+    setChatAccounts(updated);
+    localStorage.setItem('AIRAVAT_SUPPORT_CHATS', JSON.stringify(updated));
+    setSelectedMsgIdToDelete(null);
+    setShowDeleteMenu(false);
+  };
+
+  const handleDeleteAllChat = () => {
+    if (!activeChatEmail || !chatAccounts[activeChatEmail]) return;
+    const cur = chatAccounts[activeChatEmail];
+    const updated = { ...chatAccounts, [activeChatEmail]: { ...cur, messages: [] } };
+    setChatAccounts(updated);
+    localStorage.setItem('AIRAVAT_SUPPORT_CHATS', JSON.stringify(updated));
+    setDeleteConfirmOpen(false);
+    setShowDeleteMenu(false);
+  };
+
+  const handleSendAdminReply = () => {
+    if (!adminReplyText.trim() || !activeChatEmail) return;
+    const targetEmail = activeChatEmail.trim().toLowerCase();
+    const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+    const newMsg = {
+      id: 'admin-' + Date.now(),
+      sender: 'admin',
+      sender_role: 'admin',
+      text: adminReplyText.trim(),
+      message: adminReplyText.trim(),
+      time: nowTime,
+      timestamp: nowTime,
+      date: new Date().toLocaleDateString()
+    };
+
+    let allChats: any = {};
     try {
-      const { error } = await supabase
-        .from("service_requests")
-        .update({ status: newStatus })
-        .eq("id", id);
+      allChats = JSON.parse(localStorage.getItem('AIRAVAT_SUPPORT_CHATS') || '{}');
+    } catch(e) {}
 
-      if (error) throw error;
+    const cur = allChats[targetEmail] || {
+      name: targetEmail.split('@')[0],
+      email: targetEmail,
+      messages: []
+    };
 
-      setRequests((prev) =>
-        prev.map((req) => (req.id === id ? { ...req, status: newStatus } : req))
-      );
-    } catch (err: any) {
-      alert("स्टेटस बदलता आले नाही: " + err.message);
-    } finally {
-      setActionLoadingId(null);
-    }
+    cur.messages = cur.messages || [];
+    cur.messages.push(newMsg);
+    allChats[targetEmail] = cur;
+
+    localStorage.setItem('AIRAVAT_SUPPORT_CHATS', JSON.stringify(allChats));
+    setChatAccounts({ ...allChats });
+    setAdminReplyText('');
   };
 
-  // 4. रेकॉर्ड डिलीट करणे
-  const handleDelete = async (id: number) => {
-    const confirmDelete = window.confirm("हा अर्ज कायमचा डिलीट करायचा आहे का?");
-    if (!confirmDelete) return;
+  const filteredApps = applications.filter(app => {
+    // Fakt ARV walya real requests dakhva, AIR wale duplicate kadha
+    if (app.id && app.id.startsWith('AIR-')) return false;
 
-    setActionLoadingId(id);
-    try {
-      const { error } = await supabase
-        .from("service_requests")
-        .delete()
-        .eq("id", id);
-
-      if (error) throw error;
-
-      setRequests((prev) => prev.filter((req) => req.id !== id));
-    } catch (err: any) {
-      alert("डिलीट करताना त्रुटी आली: " + err.message);
-    } finally {
-      setActionLoadingId(null);
-    }
-  };
-
-  // जर लॉगिन नसेल तर पिन स्क्रीन दाखवा
-  if (!isAuthenticated) {
-    return (
-      <main className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-4">
-        <div className="max-w-xs w-full bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center shadow-2xl">
-          <h2 className="text-xl font-bold mb-1">AIRAVAT Admin</h2>
-          <p className="text-slate-400 text-xs mb-4">फक्त मालकांसाठी (Secret PIN)</p>
-
-          {pinError && (
-            <div className="text-red-400 text-xs bg-red-500/10 border border-red-500/20 p-2 rounded-lg mb-3">
-              {pinError}
-            </div>
-          )}
-
-          <form onSubmit={handlePinSubmit} className="space-y-3">
-            <input
-              type="password"
-              maxLength={4}
-              value={pinInput}
-              onChange={(e) => setPinInput(e.target.value)}
-              placeholder="पिन टाका (1234)"
-              className="w-full text-center text-lg tracking-widest font-mono px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-blue-500"
-            />
-            <button
-              type="submit"
-              className="w-full bg-blue-600 hover:bg-blue-500 text-white font-medium py-2 rounded-xl text-sm transition"
-            >
-              डॅशबोर्ड उघडा
-            </button>
-          </form>
-        </div>
-      </main>
+    const matchesFilter = filterStatus === 'All' ? true : app.status === filterStatus;
+    const q = searchQuery.toLowerCase();
+    return matchesFilter && (
+      (app.applicantName || '').toLowerCase().includes(q) ||
+      (app.serviceName || '').toLowerCase().includes(q) ||
+      (app.utr || '').includes(q) ||
+      (app.id || '').toLowerCase().includes(q)
     );
-  }
+  });
 
-  // ॲडमिन डॅशबोर्ड व्ह्यू
+  const chatEmailsList = Object.keys(chatAccounts);
+  const activeChat = chatAccounts[activeChatEmail];
   return (
-    <main className="min-h-screen bg-slate-950 text-slate-100 p-4 md:p-8">
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-8 pb-4 border-b border-slate-800">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
+      <nav className="h-16 bg-slate-900 border-b border-slate-800 px-6 flex items-center justify-between sticky top-0 z-40">
+        <div className="flex items-center gap-3">
           <div>
-            <h1 className="text-2xl font-bold text-white">AIRAVAT Admin Portal</h1>
-            <p className="text-slate-400 text-xs">
-              सर्व ग्राहकांचे अर्ज आणि कागदपत्रे व्यवस्थापन
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            <button
-              onClick={fetchRequests}
-              className="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-xl transition"
-            >
-              🔄 Refresh
-            </button>
-            <button
-              onClick={() => router.push("/")}
-              className="text-xs border border-slate-800 hover:bg-slate-900 text-slate-400 px-3 py-2 rounded-xl transition"
-            >
-              होमपेजवर जा
-            </button>
+            <h1 className="text-base font-bold text-white tracking-wide flex items-center gap-2">
+              <img
+  src="/airavat-logo.png"
+  alt="AIRAVAT SEVA Logo"
+  className="w-10 h-10 rounded-xl object-cover border border-cyan-500/30 shadow-[0_0_12px_rgba(6,182,212,0.45)] shrink-0"
+/>
+              AIRAVAT SEVA
+              <span className="text-[10px] bg-rose-500/20 text-rose-400 border border-rose-500/30 px-2 py-0.5 rounded-full font-mono">ADMIN PANEL</span>
+            </h1>
+            <p className="text-[11px] text-slate-400">Applications Management & WhatsApp Chat Desk</p>
           </div>
         </div>
 
-        {/* Requests Table */}
-        {loading ? (
-          <div className="text-center py-16 text-slate-400 text-sm">
-            अर्ज लोड होत आहेत...
+        <div className="flex items-center gap-4">
+          <Link
+            href="/"
+            className="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 border border-slate-700 transition-all flex items-center gap-1.5"
+          >
+            <span>🌐</span>
+            <span>Customer Portal</span>
+          </Link>
+          <div className="w-8 h-8 rounded-full bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 flex items-center justify-center text-xs font-bold font-mono">
+            AD
           </div>
-        ) : requests.length === 0 ? (
-          <div className="text-center py-16 text-slate-500 text-sm bg-slate-900/50 rounded-2xl border border-slate-800/80">
-            सध्या कोणताही अर्ज आलेला नाही.
+        </div>
+      </nav>
+
+      <div className="flex-1 flex max-w-7xl w-full mx-auto p-6 gap-6">
+        <aside className="w-64 space-y-2 shrink-0">
+          <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl mb-4">
+            <span className="text-[11px] text-slate-400 font-mono uppercase block">Active Portal</span>
+            <span className="text-sm font-bold text-white mt-1 block">AIRAVAT Core v2.0</span>
+            <div className="mt-3 flex items-center gap-2 text-xs text-emerald-400">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span>Live Sync Active</span>
+            </div>
           </div>
-        ) : (
-          <div className="overflow-x-auto bg-slate-900 border border-slate-800 rounded-2xl shadow-xl">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="border-b border-slate-800 bg-slate-950/50 text-slate-400">
-                  <th className="p-3.5">तारीख</th>
-                  <th className="p-3.5">ट्रॅकिंग ID</th>
-                  <th className="p-3.5">ग्राहकाचे नांव</th>
-                  <th className="p-3.5">मोबाईल नंबर</th>
-                  <th className="p-3.5">सेवा</th>
-                  <th className="p-3.5">सूचना (Notes)</th>
-                  <th className="p-3.5">डॉक्युमेंट</th>
-                  <th className="p-3.5">स्टेटस</th>
-                  <th className="p-3.5 text-right">कृती</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800 text-slate-300">
-                {requests.map((req) => (
-                  <tr key={req.id} className="hover:bg-slate-800/40 transition">
-                    <td className="p-3.5 text-slate-400 whitespace-nowrap">
-                      {new Date(req.created_at).toLocaleDateString("en-IN", {
-                        day: "2-digit",
-                        month: "short",
-                      })}
-                    </td>
-                    <td className="p-3.5 font-mono text-blue-400 font-semibold whitespace-nowrap">
-                      {req.tracking_id}
-                    </td>
-                    <td className="p-3.5 font-medium text-white whitespace-nowrap">
-                      {req.full_name}
-                    </td>
-                    <td className="p-3.5 font-mono whitespace-nowrap">
-                      <a
-                        href={`https://wa.me/91${req.mobile_number}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-green-400 hover:underline"
-                      >
-                        {req.mobile_number}
-                      </a>
-                    </td>
-                    <td className="p-3.5">
-                      <span className="text-white block font-medium">{req.service_name}</span>
-                      <span className="text-[10px] text-slate-500">{req.category}</span>
-                    </td>
-                    <td className="p-3.5 max-w-xs truncate text-slate-400">
-                      {req.notes || "-"}
-                    </td>
-                    <td className="p-3.5 whitespace-nowrap">
-                      {req.document_url ? (
-                        <a
-                          href={req.document_url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="bg-blue-600/20 text-blue-400 border border-blue-500/30 px-2.5 py-1 rounded-lg text-[11px] hover:bg-blue-600 hover:text-white transition inline-block"
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('applications')}
+            className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-xs font-bold border transition-all cursor-pointer ${
+              activeTab === 'applications'
+                ? 'bg-cyan-500/10 border-cyan-500/50 text-cyan-300 shadow'
+                : 'bg-slate-900/60 border-slate-800 text-slate-400 hover:text-white'
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              <span>📋</span>
+              <span>Applications</span>
+            </div>
+            <span className="bg-slate-800 text-cyan-400 px-2 py-0.5 rounded-full text-[10px] font-mono">
+              {isClientMounted ? applications.length : 0}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('users')}
+            className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-xs font-bold border transition-all cursor-pointer ${
+              activeTab === 'users'
+                ? 'bg-cyan-500/10 border-cyan-500/50 text-cyan-300 shadow'
+                : 'bg-slate-900/60 border-slate-800 text-slate-400 hover:text-white'
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              <span>👥</span>
+              <span>Registered Accounts</span>
+            </div>
+            <span className="bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full text-[10px] font-mono">
+              Live
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('support')}
+            className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-xs font-bold border transition-all cursor-pointer ${
+              activeTab === 'support'
+                ? 'bg-cyan-500/10 border-cyan-500/50 text-cyan-300 shadow'
+                : 'bg-slate-900/60 border-slate-800 text-slate-400 hover:text-white'
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              <span>💬</span>
+              <span>WhatsApp Chat Desk</span>
+            </div>
+            <span className="bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full text-[10px] font-mono">
+              {isClientMounted ? chatEmailsList.length : 0}
+            </span>
+          </button>
+        </aside>
+
+        <main className="flex-1">
+          {activeTab === 'users' ? (
+            <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div>
+                  <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                    <span>👥</span>
+                    <span>All Registered Users & Activity Tracking</span>
+                  </h2>
+                  <p className="text-[11px] text-slate-400">Click Total, Pending, Progress, or Done to view applicant forms</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {(() => {
+                  let activeUser: any = null;
+                  try {
+                    const raw = localStorage.getItem('AIRAVAT_CURRENT_USER');
+                    if (raw) activeUser = JSON.parse(raw);
+                  } catch (e) {}
+
+                  const masterName = activeUser?.name || 'SARTHAK NIKAM';
+                  const masterEmail = activeUser?.email || 'sarthaknikam039@gmail.com';
+                  const masterMobile = activeUser?.contact || activeUser?.mobile || (applications[0]?.mobile || 'Registered');
+
+                  const userForms = applications || [];
+                  const pendingForms = userForms.filter(a => a.status === 'Pending');
+                  const progressForms = userForms.filter(a => a.status === 'In Progress');
+                  const doneForms = userForms.filter(a => a.status === 'Completed');
+
+                  const displayedForms = userAppFilter === 'Pending' ? pendingForms :
+                                         userAppFilter === 'In Progress' ? progressForms :
+                                         userAppFilter === 'Completed' ? doneForms : userForms;
+
+                  const isSelected = selectedUserEmail === masterEmail;
+
+                  let raw: string | null = null;
+                  try { raw = localStorage.getItem("AIRAVAT_CURRENT_USER"); } catch(e) {}
+                  let isOnline = false;
+                  try {
+                    const activeEmail = localStorage.getItem("AIRAVAT_ACTIVE_USER_EMAIL");
+                    const logFlag = localStorage.getItem("isLoggedIn");
+                    const isExplicitLogout = localStorage.getItem("AIRAVAT_LOGGED_OUT") === "true";
+                    if (!isExplicitLogout && logFlag === "true" && raw && raw !== "null" && raw !== "{}") {
+                      isOnline = true;
+                    }
+                  } catch(e) {}
+
+                  return (
+                    <div className="p-4 bg-slate-950 border border-slate-800 rounded-2xl space-y-3 shadow-lg col-span-1 md:col-span-2 max-w-2xl">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-10 h-10 rounded-xl bg-cyan-500/20 text-cyan-400 font-black flex items-center justify-center text-sm shadow-sm">
+                            {masterName.charAt(0).toUpperCase()}
+                          </div>
+                          <div>
+                            <span className="text-xs font-bold text-white block uppercase">{masterName}</span>
+                            <span className="text-[10px] text-cyan-400 font-mono block">{masterEmail}</span>
+                            <span className="text-[10px] text-slate-400 font-mono block">{masterMobile}</span>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const cur = localStorage.getItem("AIRAVAT_LOGGED_OUT") === "true";
+                            if (cur) {
+                              localStorage.removeItem("AIRAVAT_LOGGED_OUT");
+                              localStorage.setItem("isLoggedIn", "true");
+                            } else {
+                              localStorage.setItem("AIRAVAT_LOGGED_OUT", "true");
+                              localStorage.setItem("isLoggedIn", "false");
+                            }
+                            window.location.reload();
+                          }}
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-mono font-bold flex items-center gap-1.5 cursor-pointer transition-all ${
+                            isOnline
+                              ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 hover:bg-emerald-500/30"
+                              : "bg-rose-500/10 text-rose-400 border border-rose-500/30 hover:bg-rose-500/20"
+                          }`}
                         >
-                          फाईल पाहा ↗
-                        </a>
-                      ) : (
-                        <span className="text-slate-600">नाही</span>
+                          <span className={`w-2 h-2 rounded-full ${isOnline ? "bg-emerald-400 animate-pulse" : "bg-rose-500"}`}></span>
+                          {isOnline ? "● Active Now" : "● Not Active / Logged Out"}
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-4 gap-1.5 text-center bg-slate-900 p-2 rounded-xl border border-slate-800 text-[10px] font-mono">
+                        <button
+                          type="button"
+                          onClick={() => { setSelectedUserEmail(isSelected && userAppFilter === 'All' ? null : masterEmail); setUserAppFilter('All'); }}
+                          className={`p-1.5 rounded-lg transition-all cursor-pointer ${
+                            isSelected && userAppFilter === 'All' ? 'bg-cyan-500/20 border border-cyan-500/50' : 'hover:bg-slate-800'
+                          }`}
+                        >
+                          <span className="text-slate-400 block">Total</span>
+                          <b className="text-white text-xs">{userForms.length}</b>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => { setSelectedUserEmail(masterEmail); setUserAppFilter('Pending'); }}
+                          className={`p-1.5 rounded-lg transition-all cursor-pointer ${
+                            isSelected && userAppFilter === 'Pending' ? 'bg-amber-500/20 border border-amber-500/50' : 'hover:bg-slate-800'
+                          }`}
+                        >
+                          <span className="text-amber-400 block">Pending</span>
+                          <b className="text-amber-300 text-xs">{pendingForms.length}</b>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => { setSelectedUserEmail(masterEmail); setUserAppFilter('In Progress'); }}
+                          className={`p-1.5 rounded-lg transition-all cursor-pointer ${
+                            isSelected && userAppFilter === 'In Progress' ? 'bg-blue-500/20 border border-blue-500/50' : 'hover:bg-slate-800'
+                          }`}
+                        >
+                          <span className="text-blue-400 block">Progress</span>
+                          <b className="text-blue-300 text-xs">{progressForms.length}</b>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => { setSelectedUserEmail(masterEmail); setUserAppFilter('Completed'); }}
+                          className={`p-1.5 rounded-lg transition-all cursor-pointer ${
+                            isSelected && userAppFilter === 'Completed' ? 'bg-emerald-500/20 border border-emerald-500/50' : 'hover:bg-slate-800'
+                          }`}
+                        >
+                          <span className="text-emerald-400 block">Done</span>
+                          <b className="text-emerald-300 text-xs">{doneForms.length}</b>
+                        </button>
+                      </div>
+
+                      {isSelected && (
+                        <div className="space-y-1.5 pt-2 border-t border-slate-800/80">
+                          <div className="flex justify-between items-center text-[10px] text-slate-400 font-mono">
+                            <span>Showing: <b>{userAppFilter}</b> ({displayedForms.length})</span>
+                            <button
+                              type="button"
+                              onClick={() => setSelectedUserEmail(null)}
+                              className="text-cyan-400 hover:underline cursor-pointer"
+                            >
+                              Hide
+                            </button>
+                          </div>
+
+                          {displayedForms.length === 0 ? (
+                            <p className="text-[11px] text-slate-500 italic py-1 text-center">No forms found for {userAppFilter}.</p>
+                          ) : (
+                            displayedForms.map(appItem => (
+                              <div
+                                key={appItem.id}
+                                onClick={() => setSelectedApp(appItem)}
+                                className="flex justify-between items-center text-[10px] bg-slate-900 px-3 py-2 rounded-xl border border-slate-800 hover:border-cyan-500/40 cursor-pointer transition-all shadow-sm"
+                              >
+                                <div>
+                                  <span className="text-white font-semibold block truncate max-w-[200px]">{appItem.serviceName}</span>
+                                  <span className="text-[9px] text-slate-500 font-mono">{appItem.id} • {appItem.mobile}</span>
+                                </div>
+                                <span className={`font-mono font-bold px-2 py-0.5 rounded-md ${
+                                  appItem.status === 'Completed' ? 'bg-emerald-500/10 text-emerald-400' :
+                                  appItem.status === 'In Progress' ? 'bg-blue-500/10 text-blue-400' :
+                                  appItem.status === 'Rejected' ? 'bg-rose-500/10 text-rose-400' : 'bg-amber-500/10 text-amber-400'
+                                }`}>
+                                  {appItem.status} →
+                                </span>
+                              </div>
+                            ))
+                          )}
+                        </div>
                       )}
-                    </td>
-                    <td className="p-3.5 whitespace-nowrap">
+                    </div>
+                  );
+                })()}
+              </div>
+            </div>
+          ) : activeTab === 'applications' ? (
+            <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl">
+              <div className="flex items-center justify-between gap-4 mb-5 pb-4 border-b border-slate-800">
+                <div className="relative flex-1 max-w-sm">
+                  <span className="absolute left-3.5 top-2.5 text-xs text-slate-500">🔍</span>
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search applicant name, UTR, ID..."
+                    className="w-full pl-9 pr-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 outline-none focus:border-cyan-400"
+                  />
+                </div>
+
+                <div className="flex items-center gap-1.5 bg-slate-950 border border-slate-800 rounded-xl p-1">
+                  {['All', 'Pending', 'In Progress', 'Completed', 'Rejected'].map(st => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => setFilterStatus(st)}
+                      className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                        filterStatus === st ? 'bg-cyan-500 text-slate-950 shadow' : 'text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      {st}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="text-[10px] uppercase font-mono text-slate-400 bg-slate-950/60 border-b border-slate-800">
+                    <tr>
+                      <th className="py-3 px-3">App ID</th>
+                      <th className="py-3 px-3">Applicant</th>
+                      <th className="py-3 px-3">Service</th>
+                      <th className="py-3 px-3">Date & Time</th>
+                      <th className="py-3 px-3">Total Fee</th>
+                      <th className="py-3 px-3">12-Digit UTR</th>
+                      <th className="py-3 px-3">Status</th>
+                      <th className="py-3 px-3 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60" suppressHydrationWarning>
+                    {filteredApps.length === 0 ? (
+                      <tr>
+                        <td colSpan={8} className="py-6 text-center text-slate-500 italic">
+                          No applications found for current filter.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredApps.map(item => (
+                        <tr key={item.id} className="hover:bg-slate-800/30 transition-colors">
+                          <td className="py-3 px-3 font-mono text-cyan-400 font-bold">{item.id}</td>
+                          <td className="py-3 px-3">
+                            <div className="font-semibold text-white">{item.applicantName}</div>
+                            <div className="text-[10px] text-slate-500 font-mono">{item.mobile}</div>
+                          </td>
+                          <td className="py-3 px-3">
+                            <div className="text-slate-200">{item.serviceName}</div>
+                            <div className="text-[10px] text-slate-400">{item.gender} • {item.category}</div>
+                          </td>
+                          <td className="py-3 px-3 font-mono text-[11px] text-slate-300">
+                            {item.createdAt || '25 Nov 2026, 09:50 PM'}
+                          </td>
+                          <td className="py-3 px-3 font-bold text-emerald-400 font-mono">
+                            ₹{item.totalFee}
+                          </td>
+                          <td className="py-3 px-3 font-mono text-amber-300 font-bold">
+                            {item.utr || 'Pending'}
+                          </td>
+                          <td className="py-3 px-3">
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              item.status === 'Completed'
+                                ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                                : item.status === 'In Progress'
+                                ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
+                                : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                            }`}>
+                              {item.status}
+                            </span>
+                          </td>
+                          <td className="py-3 px-3 text-right">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedApp(item)}
+                              className="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-cyan-400 text-xs font-bold rounded-lg border border-slate-700 transition-all cursor-pointer"
+                            >
+                              Inspect
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ) : (
+            <div className="bg-slate-900 border border-slate-800 rounded-3xl shadow-xl h-[620px] flex overflow-hidden">
+              <div className="w-72 bg-slate-950/80 border-r border-slate-800 flex flex-col shrink-0">
+                <div className="p-3.5 border-b border-slate-800 bg-slate-900/70">
+                  <span className="text-xs font-bold text-white flex items-center justify-between">
+                    <span>Conversations</span>
+                    <span className="text-[10px] bg-cyan-500/20 text-cyan-400 font-mono px-2 py-0.5 rounded-full">
+                      {isClientMounted ? chatEmailsList.length : 0} Accounts
+                    </span>
+                  </span>
+                </div>
+
+                <div className="flex-1 overflow-y-auto divide-y divide-slate-800/60">
+                  {chatEmailsList.map(emailKey => {
+                    const acc = chatAccounts[emailKey];
+                    const lastMsg = acc?.messages?.[acc.messages.length - 1];
+                    const isSelected = activeChatEmail === emailKey;
+                    return (
                       <button
-                        onClick={() => handleStatusChange(req.id, req.status)}
-                        disabled={actionLoadingId === req.id}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition ${
-                          req.status === "Completed"
-                            ? "bg-green-500/10 border-green-500/30 text-green-400"
-                            : "bg-amber-500/10 border-amber-500/30 text-amber-400"
+                        key={emailKey}
+                        type="button"
+                        onClick={() => setActiveChatEmail(emailKey)}
+                        className={`w-full p-3.5 text-left flex items-start gap-3 transition-all cursor-pointer ${
+                          isSelected ? 'bg-slate-800/90 border-l-4 border-cyan-400' : 'hover:bg-slate-900/50'
                         }`}
                       >
-                        {req.status}
+                        <div className="w-9 h-9 rounded-full bg-gradient-to-br from-cyan-600 to-blue-700 flex items-center justify-center font-bold text-white text-xs shrink-0 shadow-sm">
+                          {(acc?.name || emailKey).charAt(0).toUpperCase()}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex justify-between items-baseline mb-0.5">
+                            <span className="text-xs font-bold text-white truncate max-w-[130px]">
+                              {acc?.name || emailKey.split('@')[0]}
+                            </span>
+                            <span className="text-[9px] text-slate-500 font-mono shrink-0">
+                              {lastMsg?.time || ''}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-slate-400 truncate">
+                            {lastMsg ? (lastMsg.sender === 'admin' ? 'You: ' + lastMsg.text : lastMsg.text) : 'No messages'}
+                          </p>
+                        </div>
                       </button>
-                    </td>
-                    <td className="p-3.5 text-right whitespace-nowrap">
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex-1 flex flex-col bg-slate-900/40">
+                {activeChat ? (
+                  <>
+                    <div className="h-14 px-5 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-full bg-cyan-600/30 text-cyan-400 border border-cyan-500/40 flex items-center justify-center font-bold text-xs">
+                          {(activeChat.name || activeChat.email).charAt(0).toUpperCase()}
+                        </div>
+                        <div>
+                          <h3 className="text-xs font-bold text-white leading-tight">{activeChat.name || activeChat.email}</h3>
+                          <span className="text-[10px] text-emerald-400 flex items-center gap-1 font-mono">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                            {activeChat.email}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="relative">
+                        <button
+                          type="button"
+                          onClick={() => setShowDeleteMenu(!showDeleteMenu)}
+                          className="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-lg text-xs font-mono font-bold border border-slate-700 flex items-center gap-1.5 transition-all"
+                        >
+                          <span>⚙️ Chat Options</span>
+                          <span className="text-[9px]">▼</span>
+                        </button>
+
+                        {showDeleteMenu && (
+                          <div className="absolute right-0 mt-2 w-48 bg-slate-950 border border-slate-800 rounded-2xl shadow-2xl py-1.5 z-50">
+                            <button
+                              type="button"
+                              onClick={() => { setShowDeleteMenu(false); setDeleteConfirmOpen(true); }}
+                              className="w-full text-left px-3.5 py-2 text-xs font-bold text-rose-400 hover:bg-rose-500/10 flex items-center gap-2"
+                            >
+                              <span>🗑️</span>
+                              <span>Delete All Chat</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex-1 p-5 overflow-y-auto space-y-3.5 bg-slate-950/40">
+                      {(activeChat.messages || []).map(msg => {
+                        const isAdmin = msg.sender === 'admin' || (msg as any).sender_role === 'admin';
+                        return (
+                          <div key={msg.id} className={`flex flex-col ${isAdmin ? 'items-end' : 'items-start'}`}>
+                            <div className={`max-w-md px-4 py-2.5 rounded-2xl text-xs leading-relaxed shadow-md ${
+                              isAdmin ? 'bg-cyan-600 text-white rounded-tr-none' : 'bg-slate-800 text-slate-200 rounded-tl-none border border-slate-700/80'
+                            }`}>
+                              <p>{msg.text}</p>
+                              <div className="flex items-center justify-between gap-4 mt-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteSingleMessage(msg.id)}
+                                    title="Delete this message"
+                                    className="text-[10px] text-rose-400/60 hover:text-rose-400 opacity-60 hover:opacity-100 transition-all font-mono"
+                                  >
+                                    ✕ delete
+                                  </button>
+                                  <span className={`text-[9px] font-mono ${isAdmin ? 'text-cyan-100 font-semibold' : 'text-slate-400'}`}>
+                                    {msg.time} {isAdmin ? '✓✓' : ''}
+                                  </span>
+                                </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <div className="p-3 bg-slate-900 border-t border-slate-800 flex items-center gap-2.5">
+                      <input
+                        type="text"
+                        value={adminReplyText}
+                        onChange={(e) => setAdminReplyText(e.target.value)}
+                        onKeyDown={(e) => { if (e.key === 'Enter') handleSendAdminReply(); }}
+                        placeholder={`Reply directly to ${activeChat.name || 'user'}...`}
+                        className="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-4 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-cyan-400"
+                      />
                       <button
-                        onClick={() => handleDelete(req.id)}
-                        disabled={actionLoadingId === req.id}
-                        className="text-red-400 hover:text-red-300 text-xs px-2 py-1"
+                        type="button"
+                        onClick={handleSendAdminReply}
+                        className="px-5 py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-black rounded-xl transition-all shadow-md cursor-pointer"
                       >
-                        Delete
+                        Send
                       </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex-1 flex items-center justify-center text-slate-500 text-xs italic">
+                    Select a conversation from the left to start chatting.
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </main>
       </div>
-    </main>
+      {deleteConfirmOpen && (
+        <div className="fixed inset-0 z-[160] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 p-6 rounded-3xl max-w-sm w-full space-y-4 shadow-2xl">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-rose-500/20 text-rose-400 flex items-center justify-center text-lg font-bold">
+                ⚠️
+              </div>
+              <div>
+                <h4 className="text-sm font-bold text-white">Chat History Delete?</h4>
+                <p className="text-xs text-slate-400">तुम्हाला पूर्ण चॅट डिलीट करायची आहे का?</p>
+              </div>
+            </div>
+
+            <p className="text-[11px] text-slate-400 bg-slate-950 p-3 rounded-xl border border-slate-800">
+              ही कृती केल्यावर या युझरचे सर्व मेसेजेस कायमचे निघून जातील.
+            </p>
+
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={handleDeleteAllChat}
+                className="flex-1 py-2 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold rounded-xl transition-all"
+              >
+                OK (Delete All)
+              </button>
+              <button
+                type="button"
+                onClick={() => setDeleteConfirmOpen(false)}
+                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl transition-all"
+              >
+                Back
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Slide-over Inspection Modal for Selected Application */}
+      {selectedApp && (
+        <div
+          onClick={() => setSelectedApp(null)}
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-end animate-fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg bg-slate-950 border-l border-slate-800 h-full p-6 overflow-y-auto space-y-5"
+          >
+            <div className="flex justify-between items-center pb-4 border-b border-slate-800">
+              <div>
+                <span className="text-[10px] font-mono text-cyan-400">{selectedApp.id}</span>
+                <h3 className="text-base font-bold text-white">{selectedApp.serviceName}</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedApp(null)}
+                className="w-8 h-8 rounded-full bg-slate-900 text-slate-400 hover:text-white flex items-center justify-center text-xs font-bold cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Applicant Details */}
+            <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl space-y-2 text-xs">
+              <span className="text-[10px] text-slate-400 uppercase font-mono block">Applicant Information</span>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Name:</span>
+                <span className="font-bold text-white">{selectedApp.applicantName}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Mobile:</span>
+                <span className="font-mono text-white">{selectedApp.mobile}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Gender & Category:</span>
+                <span className="text-cyan-300 font-semibold">{selectedApp.gender} • {selectedApp.category}</span>
+              </div>
+            </div>
+
+            {/* Payment Details */}
+            <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl space-y-2 text-xs">
+              <span className="text-[10px] text-slate-400 uppercase font-mono block">Payment & Fee Details</span>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Govt Fee:</span>
+                <span className="font-mono text-white">₹{selectedApp.govtFee}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">AIRAVAT Fee:</span>
+                <span className="font-mono text-cyan-400">₹{selectedApp.serviceFee}</span>
+              </div>
+              <div className="flex justify-between pt-1 border-t border-slate-800 font-bold text-sm text-emerald-400">
+                <span>Total Amount:</span>
+                <span>₹{selectedApp.totalFee}</span>
+              </div>
+              <div className="flex justify-between items-center pt-2 mt-1 border-t border-slate-800">
+                <span className="text-slate-400">12-Digit UTR:</span>
+                <span className="font-mono font-bold text-amber-300 text-xs bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800">
+                  {selectedApp.utr}
+                </span>
+              </div>
+            </div>
+            {/* Customer Uploaded Payment Receipt Screenshot */}
+            <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl space-y-2.5 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] text-slate-400 uppercase font-mono block">📸 Customer Payment Proof (Screenshot)</span>
+                {selectedApp.paymentProof && (
+                  <span className="text-[10px] text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+                    Uploaded ✓
+                  </span>
+                )}
+              </div>
+
+              {selectedApp.paymentProof ? (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] text-slate-300 font-medium">Customer Proof Image:</span>
+                    <a
+                      href={selectedApp.paymentProof}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-3 py-1 bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/40 text-cyan-300 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5"
+                    >
+                      <span>🖼️</span>
+                      <span>Open Full Image</span>
+                    </a>
+                  </div>
+                  <div 
+                    onClick={() => window.open(selectedApp.paymentProof, '_blank')}
+                    className="cursor-pointer border border-slate-800 hover:border-cyan-500/50 rounded-xl overflow-hidden bg-slate-950 flex items-center justify-center p-2 transition-all"
+                  >
+                    <img
+                      src={selectedApp.paymentProof}
+                      alt="Payment Receipt Proof"
+                      className="w-full h-auto object-contain rounded-lg shadow-md"
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 text-rose-400/80 text-xs font-mono flex items-center gap-2">
+                  <span>⚠️</span>
+                  <span>Customer ne payment cha photo upload kela nahiye.</span>
+                </div>
+              )}
+            </div>
+
+            <div className="p-3 bg-slate-900 border border-emerald-900/40 rounded-2xl flex items-center justify-between">
+              <div>
+                <span className="text-[11px] font-bold text-emerald-400 block">Customer Payment Receipt</span>
+                <span className="text-[10px] text-slate-400">Download copy given to applicant</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => downloadAdminCopyReceipt(selectedApp)}
+                className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black rounded-xl transition-all cursor-pointer shadow-md flex items-center gap-1.5"
+              >
+                <span>📥</span>
+                <span>Download Receipt</span>
+              </button>
+            </div>
+
+            {/* Customer Primary Attached Documents */}
+            <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl space-y-2 text-xs">
+              <div className="flex justify-between items-center pb-1">
+                <span className="text-[10px] text-slate-400 uppercase font-mono block">Primary Application Documents (Original)</span>
+                <span className="text-[10px] bg-slate-800 text-cyan-400 font-mono px-2 py-0.5 rounded-full">{(selectedApp.docs || []).length} Files</span>
+              </div>
+              <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                {(selectedApp.docs || []).map((docItem: any, idx: number) => {
+                  const dName = typeof docItem === 'string' ? docItem : (docItem?.name || 'Document ' + (idx + 1));
+                  return (
+                    <div key={idx} className="p-2.5 bg-slate-950 border border-slate-800/80 rounded-xl flex items-center justify-between">
+                      <span className="font-mono text-slate-300 truncate max-w-[200px]">📄 {dName}</span>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenDocument(docItem)}
+                          className="px-2.5 py-1 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 rounded-lg text-xs font-bold cursor-pointer transition-all"
+                        >
+                          View
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Customer Additional Uploaded Documents */}
+            <div className="p-4 bg-slate-900 border border-cyan-900/40 rounded-2xl space-y-2 text-xs">
+              <div className="flex justify-between items-center pb-1">
+                <span className="text-[10px] text-cyan-400 uppercase font-mono font-bold flex items-center gap-1.5">
+                  <span>📎</span>
+                  <span>Customer Additional Documents</span>
+                </span>
+                <span className="text-[10px] bg-cyan-950 text-cyan-300 border border-cyan-800/60 font-mono px-2 py-0.5 rounded-full">                   {(selectedApp.additionalDocs || []).length} Files
+                </span>
+              </div>
+              {(selectedApp.additionalDocs || []).length === 0 ? (
+                <p className="text-[11px] text-slate-500 italic py-1">No additional documents uploaded yet by applicant.</p>
+              ) : (
+                <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
+                  {(selectedApp.additionalDocs || []).map((extraDoc: any, xIdx: number) => (
+                    <div key={xIdx} className="p-2.5 bg-slate-950 border border-slate-800 rounded-xl flex items-center justify-between">
+                      <span className="font-mono text-cyan-200 truncate max-w-[200px]">📌 {extraDoc.name}</span>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenDocument(extraDoc)}
+                          className="px-2.5 py-1 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 rounded-lg text-xs font-bold cursor-pointer transition-all"
+                        >
+                          View
+                        </button>
+                        <a
+                          href={extraDoc.url || '#'}
+                          download={extraDoc.name}
+                          className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-bold transition-all"
+                        >
+                          Download
+                        </a>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Status Control with Reject Reason Capture */}
+            <div className="space-y-2 pt-2">
+              <span className="text-[10px] text-slate-400 uppercase font-mono block">Application Status Control</span>
+              <div className="grid grid-cols-3 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => updateStatusWithReason(selectedApp.id, 'In Progress')}
+                  className={`py-2.5 rounded-xl text-xs font-bold transition-all duration-300 cursor-pointer shadow-lg transform active:scale-95 ${
+                    selectedApp.status === 'In Progress'
+                      ? 'bg-blue-600 text-white ring-2 ring-blue-400 shadow-blue-500/30'
+                      : 'bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800'
+                  }`}
+                >
+                  ⏳ In Progress (50%)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => updateStatusWithReason(selectedApp.id, 'Completed')}
+                  className={`py-2.5 rounded-xl text-xs font-bold transition-all duration-300 cursor-pointer shadow-lg transform active:scale-95 ${
+                    selectedApp.status === 'Completed'
+                      ? 'bg-emerald-600 text-white ring-2 ring-emerald-400 shadow-emerald-500/30'
+                      : 'bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800'
+                  }`}
+                >
+                  ✓ Approve / Done (100%)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRejectModalAppId(selectedApp.id)}
+                  className={`py-2.5 rounded-xl text-xs font-bold transition-all duration-300 cursor-pointer shadow-lg transform active:scale-95 ${
+                    selectedApp.status === 'Rejected'
+                      ? 'bg-rose-600 text-white ring-2 ring-rose-400 shadow-rose-500/30'
+                      : 'bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800'
+                  }`}
+                >
+                  ✕ Reject (With Reason)
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Dedicated Document Full View Modal */}
+      {docPreviewModal && (
+        <div
+          onClick={() => setDocPreviewModal(null)}
+          className="fixed inset-0 z-[120] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-slate-900 border border-slate-800 rounded-3xl max-w-xl w-full p-5 shadow-2xl relative"
+          >
+            <div className="flex justify-between items-center pb-3 border-b border-slate-800 mb-3">
+              <h3 className="text-sm font-bold text-white truncate max-w-[350px]">
+                📄 Attached Document: {docPreviewModal.name}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setDocPreviewModal(null)}
+                className="w-7 h-7 rounded-full bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center text-xs font-bold cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="flex justify-center items-center bg-slate-950 rounded-2xl p-4 min-h-[350px] max-h-[70vh] overflow-auto border border-slate-800 mb-4">
+              {docPreviewModal.url ? (
+                docPreviewModal.url.startsWith('data:application/pdf') ? (
+                  <iframe src={docPreviewModal.url} className="w-full h-[60vh] rounded-xl border border-slate-800" title={docPreviewModal.name} />
+                ) : (
+                  <img src={docPreviewModal.url} alt={docPreviewModal.name} className="max-h-[60vh] max-w-full rounded-xl object-contain shadow-2xl" />
+                )
+              ) : (
+                <div className="flex flex-col items-center justify-center p-8 text-center">
+                  <div className="w-16 h-16 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-3xl mb-3">📄</div>
+                  <span className="text-sm font-bold text-white mb-1">{docPreviewModal.name}</span>
+                  <span className="text-xs text-amber-400 bg-amber-500/10 border border-amber-500/20 px-3 py-1 rounded-full mt-2">
+                    डॉक्युमेंट अपलोड झाले आहे (नवीन फॉर्ममध्ये थेट फोटो दिसेल)
+                  </span>
+                </div>
+              )}
+            </div>
+            <div className="flex gap-2">
+              <a
+                href={docPreviewModal.url}
+                download={docPreviewModal.name}
+                className="flex-1 py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-black rounded-xl text-center shadow-md cursor-pointer transition-all"
+              >
+                Download Document
+              </a>
+              <button
+                type="button"
+                onClick={() => setDocPreviewModal(null)}
+                className="px-5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Reject Reason Modal */}
+      {rejectModalAppId && (
+        <div className="fixed inset-0 z-[150] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-rose-900/50 p-6 rounded-3xl max-w-md w-full space-y-4 shadow-2xl">
+            <h3 className="text-sm font-bold text-rose-400 flex items-center gap-2">
+              <span>⚠️</span> रिजेक्ट करण्याचे कारण द्या (Specify Rejection Reason)
+            </h3>
+            <p className="text-xs text-slate-400">हे कारण थेट कस्टमरच्या डॅशबोर्डवर लाल रंगात दिसेल.</p>
+            <textarea
+              rows={3}
+              value={customRejectReason}
+              onChange={(e) => setCustomRejectReason(e.target.value)}
+              placeholder="उदा. आधार कार्ड अस्पष्ट आहे / सही जुळत नाही / १०वी मार्कशीट परत अपलोड करा..."
+              className="w-full p-3 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white outline-none focus:border-rose-500"
+            ></textarea>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => updateStatusWithReason(rejectModalAppId, 'Rejected', customRejectReason || 'दस्तावेज अपूर्ण आहेत.')}
+                className="flex-1 py-2.5 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold rounded-xl shadow cursor-pointer transition-all"
+              >
+                Confirm Reject
+              </button>
+              <button
+                type="button"
+                onClick={() => setRejectModalAppId(null)}
+                className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
+
+export default function AdminDashboardPage() {
+  return <AdminConsole />;
+} 

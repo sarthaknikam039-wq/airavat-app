@@ -1,129 +1,481 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+
+type Lang = "mr" | "hi" | "en";
+
+const MAX_SINGLE_FILE_KB = 500;
+const MAX_TOTAL_VAULT_MB = 10;
+const MAX_DOCS_LIMIT = 50;
 
 interface VaultDoc {
   id: string;
   name: string;
-  category: "Identity" | "Academic" | "Income/Caste";
+  type?: string;
+  size?: string;
+  bytes?: number;
+  category: string;
   fileName: string;
+  fileUrl?: string;
+  data_url?: string;
+  url?: string;
   updatedAt: string;
 }
 
 export default function DocumentVaultPage() {
+  /* airavat_lang_sync_state */
+  const [lang, setLang] = useState<"mr" | "hi" | "en">("mr");
+  useEffect(() => {
+    const active = (localStorage.getItem("airavat_lang") || "mr") as "mr" | "hi" | "en";
+    if (active === "mr" || active === "hi" || active === "en") {
+      setLang(active);
+    }
+    const handleStorage = () => {
+      const updated = (localStorage.getItem("airavat_lang") || "mr") as "mr" | "hi" | "en";
+      if (updated === "mr" || updated === "hi" || updated === "en") {
+        setLang(updated);
+      }
+    };
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
+  }, []);
+
+  /* airavat_vault_storage_rules */
+  const validateVaultLimits = (file: File, currentDocs: any[]) => {
+    if (file.size > MAX_SINGLE_FILE_KB * 1024) {
+      return "एका फोटोची साईझ कमाल ५०० KB पेक्षा जास्त नसावी!";
+    }
+    const totalBytes = currentDocs.reduce((acc: number, d: any) => {
+      const b = d.bytes || (d.data_url ? d.data_url.length * 0.75 : 0);
+      return acc + b;
+    }, 0);
+    if (totalBytes + file.size > MAX_TOTAL_VAULT_MB * 1024 * 1024) {
+      return "व्हॉल्टची एकूण १० MB साठवणूक मर्यादा पूर्ण झाली आहे! कृपया जुने फोटो डिलीट करा.";
+    }
+    return null;
+  };
+
+  const router = useRouter();
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const getVaultStorageKey = () => {
+    try {
+      const userEmail = localStorage.getItem("airavat_user_email") || "guest";
+      return `airavat_vault_${userEmail}`;
+    } catch (e) {
+      return "airavat_vault_guest";
+    }
+  };
+
+  useEffect(() => {
+    try {
+      const savedLang = localStorage.getItem("airavat_lang") as Lang;
+      if (savedLang === "mr" || savedLang === "hi" || savedLang === "en") {
+        setLang(savedLang);
+      }
+    } catch (e) {}
+  }, []);
+
+  const handleLangChange = (newLang: Lang) => {
+    setLang(newLang);
+    try {
+      localStorage.setItem("airavat_lang", newLang);
+    } catch (e) {}
+  };
+
+  const ui = {
+    mr: {
+      title: "तुमचे डॉक्युमेंट व्हॉल्ट",
+      desc: "कागदपत्रे एकदाच सेव्ह करा. पुढील अर्जांसाठी पुन्हा-पुन्हा अपलोड करण्याची गरज नाही.",
+      encryptedBadge: "🔒 १००% सुरक्षित व एन्क्रिप्टेड",
+      uploadTitle: "नवीन कागदपत्र व्हॉल्टमध्ये अपलोड करा",
+      uploadSub: "PDF, JPG, PNG (कमाल व्हॉल्ट: 10MB • एका फोटोची मर्यादा: 500 KB). भविष्यातील अर्जांसाठी सुरक्षित.",
+      chooseFileBtn: "फाईल निवडा व व्हॉल्टमध्ये सेव्ह करा",
+      savedHeading: "सेव्ह केलेली कागदपत्रे",
+      autoSaved: "व्हॉल्टमध्ये ऑटो-सेव्हड",
+      liveBadge: "लाईव्ह फोटो",
+      viewBtn: "👁️ फोटो पाहा",
+      verifiedBadge: "✓ व्हेरिफाय झाले",
+      deleteBtn: "हटवा",
+      backBtn: "← मुख्य डॅशबोर्डवर जा",
+      previewTitle: "डॉक्युमेंट प्रिव्ह्यू",
+      downloadBtn: "फाईल डाउनलोड करा",
+      closeBtn: "बंद करा",
+      sampleAlert: "हा डीफॉल्ट सॅम्पल आहे. स्वतःचा फोटो पाहण्यासाठी वरून नवीन फाईल अपलोड करा.",
+    },
+    hi: {
+      title: "आपका दस्तावेज़ वॉल्ट",
+      desc: "दस्तावेज़ एक बार सेव करें। आगे के आवेदनों के लिए बार-बार अपलोड करने की आवश्यकता नहीं होगी।",
+      encryptedBadge: "🔒 १००% सुरक्षित एवं एन्क्रिप्टेड",
+      uploadTitle: "नया दस्तावेज़ वॉल्ट में अपलोड करें",
+      uploadSub: "PDF, JPG, PNG (Max 10MB Total • 500 KB Per Photo)। सहेजा गया दस्तावेज़ सभी सेवाओं में इस्तेमाल किया जा सकता है।",
+      chooseFileBtn: "फ़ाइल चुनें एवं वॉल्ट में सेव करें",
+      savedHeading: "सहेजे गए दस्तावेज़",
+      autoSaved: "वॉल्ट में ऑटो-सेव्ड",
+      liveBadge: "लाइव फ़ोटो",
+      viewBtn: "👁️ फ़ोटो देखें",
+      verifiedBadge: "✓ सत्यापित",
+      deleteBtn: "हटाएं",
+      backBtn: "← मुख्य डैशबोर्ड पर जाएं",
+      previewTitle: "दस्तावेज़ पूर्वावलोकन",
+      downloadBtn: "फ़ाइल डाउनलोड करें",
+      closeBtn: "बंद करें",
+      sampleAlert: "यह डिफॉल्ट सैंपल है। अपनी फ़ोटो देखने के लिए ऊपर से नई फ़ाइल अपलोड करें।",
+    },
+    en: {
+      title: "Your Document Vault",
+      desc: "Upload once, use everywhere. No need to repeatedly upload documents for new applications.",
+      encryptedBadge: "🔒 100% Encrypted & Reusable",
+      uploadTitle: "Upload New Document to Vault",
+      uploadSub: "PDF, JPG, PNG (कमाल व्हॉल्ट: 10MB • एका फोटोची मर्यादा: 500 KB). भविष्यातील अर्जांसाठी सुरक्षित.",
+      chooseFileBtn: "Choose File & Save to Vault",
+      savedHeading: "Saved Documents",
+      autoSaved: "Auto-saved in Vault",
+      liveBadge: "Live Photo",
+      viewBtn: "👁️ View Document",
+      verifiedBadge: "✓ Verified",
+      deleteBtn: "Delete",
+      backBtn: "← Back to Dashboard",
+      previewTitle: "Document Preview",
+      downloadBtn: "Download File",
+      closeBtn: "Close",
+      sampleAlert: "This is a default sample. Please upload your own file from above to view it.",
+    },
+  }[lang];
+
   const [documents, setDocuments] = useState<VaultDoc[]>([
     {
       id: "doc-1",
-      name: "Identity Proof (Aadhaar / Voter)",
+      name: "Identity Proof",
       category: "Identity",
-      fileName: "aadhaar_card_verified.pdf",
-      updatedAt: "2026-11-15",
+      fileName: "identity_proof.jpeg",
+      fileUrl: "",
+      updatedAt: "2026-11-23",
     },
     {
       id: "doc-2",
-      name: "PAN Card",
-      category: "Identity",
-      fileName: "pan_card_front.jpg",
-      updatedAt: "2026-11-10",
-    },
-    {
-      id: "doc-3",
       name: "10th / 12th Marksheet",
       category: "Academic",
       fileName: "hsc_marksheet.pdf",
+      fileUrl: "",
       updatedAt: "2026-10-05",
     },
   ]);
 
+  /* airavat_rename_handler */
+  const handleRenameDoc = (id: string, currentTitle: string) => {
+    const promptTitle =
+      lang === "en"
+        ? "Enter new name for document:"
+        : lang === "hi"
+        ? "दस्तावेज़ का नया नाम दर्ज करें:"
+        : "दस्तऐवजाचे नवीन नाव टाका:";
+    const updatedName = window.prompt(promptTitle, currentTitle);
+    if (!updatedName || updatedName.trim() === "" || updatedName.trim() === currentTitle) return;
+    const modified = documents.map((doc) =>
+      doc.id === id ? { ...doc, name: updatedName.trim(), type: updatedName.trim() } : doc
+    );
+    setDocuments(modified);
+    try {
+      localStorage.setItem(getVaultStorageKey(), JSON.stringify(modified));
+    } catch (err) {}
+  };
+
+  // एकूण वापरलेली स्टोरेज मोजणे
+  const totalUsedBytes = documents.reduce(
+    (acc, d: any) => acc + (d.bytes || (d.data_url ? d.data_url.length * 0.75 : 0)),
+    0
+  );
+  const totalUsedMB = (totalUsedBytes / (1024 * 1024)).toFixed(2);
+  const remainingMB = Math.max(0, 10 - parseFloat(totalUsedMB)).toFixed(2);
+
+  const getTotalUsedBytes = () => {
+    return totalUsedBytes;
+  };
+
+  useEffect(() => {
+    try {
+      const cached = localStorage.getItem(getVaultStorageKey());
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setDocuments(parsed);
+        }
+      }
+    } catch (e) {}
+  }, []);
+
+  const [previewDoc, setPreviewDoc] = useState<VaultDoc | null>(null);
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setErrorMsg(null);
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      const limitErr = validateVaultLimits(file, documents);
+      if (limitErr) {
+        setErrorMsg(limitErr);
+        return;
+      }
+
+      if (documents.length >= MAX_DOCS_LIMIT) {
+        setErrorMsg(`व्हॉल्टमध्ये कमाल ${MAX_DOCS_LIMIT} कागदपत्रे सेव्ह करता येतात.`);
+        return;
+      }
+
+      const previewUrl = URL.createObjectURL(file);
+      const formattedSize = `${(file.size / 1024).toFixed(1)} KB`;
+
+      const saveDocWithUrl = (resolvedDataUrl: string) => {
+        const newDoc: VaultDoc = {
+          id: "DOC-" + Date.now(),
+          bytes: file.size,
+          name: file.name.split(".")[0],
+          type: file.type || "Document",
+          size: formattedSize,
+          category: "User Upload",
+          fileName: file.name,
+          fileUrl: previewUrl,
+          data_url: resolvedDataUrl,
+          updatedAt: new Date().toISOString().split("T")[0],
+        };
+
+        const updated = [newDoc, ...documents];
+        setDocuments(updated);
+        try {
+          localStorage.setItem(getVaultStorageKey(), JSON.stringify(updated));
+        } catch (err) {}
+      };
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const resultStr = typeof reader.result === "string" ? reader.result : previewUrl;
+        saveDocWithUrl(resultStr);
+      };
+      reader.onerror = () => {
+        saveDocWithUrl(previewUrl);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   const handleDelete = (id: string) => {
-    setDocuments(documents.filter((doc) => doc.id !== id));
+    const updated = documents.filter((doc) => doc.id !== id);
+    setDocuments(updated);
+    try {
+      localStorage.setItem(getVaultStorageKey(), JSON.stringify(updated));
+    } catch (err) {}
+  };
+
+  const handleView = (doc: VaultDoc) => {
+    const targetUrl = doc.data_url || doc.fileUrl || doc.url;
+    if (targetUrl) {
+      setPreviewDoc({ ...doc, data_url: targetUrl, fileUrl: targetUrl });
+    } else {
+      alert(ui.sampleAlert);
+    }
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-16">
-      {/* Header */}
-      <header className="bg-[#0f172a] text-white shadow-md">
-        <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center space-x-2">
-            <span className="text-2xl font-black tracking-wider text-teal-400">
+    <div className="min-h-screen bg-slate-950 text-white font-sans pb-16">
+      <header className="sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-4 md:px-8 py-3.5 shadow-xl">
+        <div className="max-w-5xl mx-auto flex items-center justify-between">
+          <div className="flex items-center space-x-2">
+            <span className="text-2xl font-black tracking-wider text-blue-500">
               AIRAVAT
             </span>
-            <span className="text-xs bg-teal-950 text-teal-300 border border-teal-800 px-2 py-0.5 rounded-full">
+            <span className="text-xs bg-blue-950 text-blue-300 border border-blue-800 px-2.5 py-0.5 rounded-full font-bold">
               Vault 🔐
             </span>
-          </Link>
-          <Link
-            href="/"
-            className="text-sm text-slate-300 hover:text-white transition"
-          >
-            ← Back to Home
-          </Link>
+          </div>
+
+          <div className="flex items-center gap-2 md:gap-3">
+            <div className="flex items-center gap-1 bg-slate-950 border border-slate-800 p-1 rounded-xl text-xs">
+              <button
+                type="button"
+                onClick={() => handleLangChange("mr")}
+                className={`px-2 py-0.5 rounded-lg transition font-bold ${
+                  lang === "mr" ? "bg-blue-600 text-white shadow-md" : "text-slate-400 hover:text-white"
+                }`}
+              >
+                मराठी
+              </button>
+              <button
+                type="button"
+                onClick={() => handleLangChange("hi")}
+                className={`px-2 py-0.5 rounded-lg transition font-bold ${
+                  lang === "hi" ? "bg-blue-600 text-white shadow-md" : "text-slate-400 hover:text-white"
+                }`}
+              >
+                हिंदी
+              </button>
+              <button
+                type="button"
+                onClick={() => handleLangChange("en")}
+                className={`px-2 py-0.5 rounded-lg transition font-bold ${
+                  lang === "en" ? "bg-blue-600 text-white shadow-md" : "text-slate-400 hover:text-white"
+                }`}
+              >
+                English
+              </button>
+            </div>
+
+            <button
+              onClick={() => router.push("/")}
+              className="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3.5 py-2 rounded-xl transition font-semibold"
+            >
+              {ui.backBtn}
+            </button>
+          </div>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="max-w-4xl mx-auto px-4 mt-8">
-        {/* Info Card */}
-        <div className="bg-teal-900 text-white rounded-2xl p-6 shadow-sm mb-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <main className="max-w-4xl mx-auto px-4 mt-8 space-y-6">
+        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <h1 className="text-2xl font-bold">Your Document Vault</h1>
-            <p className="text-sm text-teal-200 mt-1">
-              कागदपत्रे एकदाच सेव्ह करा. पुढील अर्जांसाठी पुन्हा-पुन्हा अपलोड करण्याची गरज नाही.
-            </p>
+            <h1 className="text-2xl font-bold text-white">{ui.title}</h1>
+            <p className="text-xs text-slate-400 mt-1">{ui.desc}</p>
           </div>
-          <span className="text-xs bg-teal-800 text-teal-200 px-3 py-1.5 rounded-lg border border-teal-700">
-            🔒 100% Encrypted & Reusable
-          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-xs bg-blue-950/60 text-blue-300 px-3 py-1.5 rounded-xl border border-blue-800/80 font-semibold">
+              {ui.encryptedBadge}
+            </span>
+            <div className="bg-slate-900/90 border border-slate-700/80 px-4 py-2 rounded-2xl flex items-center gap-3 shadow-inner">
+              <span className="text-xl">💾</span>
+              <div className="text-left font-mono">
+                <div className="text-[11px] text-cyan-400 font-bold">
+                  {lang === "en"
+                    ? `Storage: ${totalUsedMB} MB / 10 MB used`
+                    : lang === "hi"
+                    ? `स्टोरेज: ${totalUsedMB} MB / 10 MB उपयोग`
+                    : `स्टोरेज: ${totalUsedMB} MB / 10 MB भरले`}
+                </div>
+                <div className="text-[10px] text-slate-400">
+                  {lang === "en"
+                    ? `Free Space: ${remainingMB} MB (Max 500 KB/photo)`
+                    : lang === "hi"
+                    ? `शेष जगह: ${remainingMB} MB (अधिकतम 500 KB/फोटो)`
+                    : `शिल्लक जागा: ${remainingMB} MB (कमाल 500 KB/फोटो)`}
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
-        {/* Upload Mock Box */}
-        <div className="bg-white border-2 border-dashed border-slate-300 rounded-2xl p-6 mb-8 text-center hover:bg-slate-50 transition cursor-pointer">
-          <div className="text-3xl mb-2">📁</div>
-          <h3 className="text-sm font-bold text-slate-800">
-            Upload New Document to Vault
-          </h3>
-          <p className="text-xs text-slate-500 mt-1">
-            PDF, JPG, PNG (जास्तीत जास्त 5MB). सेव्ह केलेले डॉक्युमेंट पुढील सर्व सर्व्हिसेसमध्ये वापरता येईल.
-          </p>
-          <button className="mt-3 bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-bold px-4 py-2 rounded-lg transition">
-            Choose File
-          </button>
+        {errorMsg && (
+          <div className="bg-rose-950/60 border border-rose-700/80 text-rose-200 text-xs font-semibold px-4 py-3 rounded-2xl flex items-center justify-between">
+            <span>{errorMsg}</span>
+            <button
+              type="button"
+              onClick={() => setErrorMsg(null)}
+              className="text-rose-300 hover:text-white font-bold ml-3"
+            >
+              ✕
+            </button>
+          </div>
+        )}
+
+        <div className="bg-slate-900 border border-dashed border-slate-700 hover:border-blue-500 rounded-3xl p-6 text-center transition">
+          <input
+            type="file"
+            id="vault-file-upload"
+            accept="image/*,application/pdf"
+            onChange={handleFileUpload}
+            className="hidden"
+          />
+          <label htmlFor="vault-file-upload" className="cursor-pointer block space-y-2">
+            <div className="text-3xl">📁</div>
+            <h3 className="text-sm font-bold text-white">{ui.uploadTitle}</h3>
+            <p className="text-xs text-slate-400">
+              {lang === "en"
+                ? "PDF, JPG, PNG (Max 10MB Total • 500 KB Per Photo). Secured for future applications."
+                : lang === "hi"
+                ? "PDF, JPG, PNG (कुल सीमा: 10MB • 500 KB प्रति फोटो). भविष्य के लिए सुरक्षित."
+                : "PDF, JPG, PNG (कमाल व्हॉल्ट: 10MB • एका फोटोची मर्यादा: 500 KB). भविष्यातील अर्जांसाठी सुरक्षित."}
+            </p>
+            <div className="pt-2">
+              <span className="inline-block bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-4 py-2 rounded-xl transition shadow-lg shadow-blue-600/20">
+                {ui.chooseFileBtn}
+              </span>
+            </div>
+          </label>
         </div>
 
-        {/* Saved Documents List */}
-        <div>
-          <h2 className="text-lg font-bold text-slate-900 mb-4">
-            Saved Documents ({documents.length})
-          </h2>
+        <div className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h2 className="text-base font-bold text-white">
+              {ui.savedHeading} ({documents.length})
+            </h2>
+            <span className="text-xs text-slate-500">{ui.autoSaved}</span>
+          </div>
 
           <div className="space-y-3">
             {documents.map((doc) => (
               <div
                 key={doc.id}
-                className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm hover:border-teal-400 transition"
+                className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg hover:border-slate-700 transition"
               >
                 <div className="flex items-center space-x-3">
-                  <div className="w-10 h-10 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-lg">
-                    📄
-                  </div>
+                  {doc.fileUrl || doc.data_url ? (
+                    <img
+                      src={doc.data_url || doc.fileUrl}
+                      alt={doc.name}
+                      onClick={() => handleView(doc)}
+                      className="w-12 h-12 object-cover rounded-xl border border-blue-500/50 cursor-pointer hover:opacity-80 transition"
+                    />
+                  ) : (
+                    <div className="w-12 h-12 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center text-xl">
+                      📄
+                    </div>
+                  )}
+
                   <div>
-                    <h4 className="text-sm font-bold text-slate-900">{doc.name}</h4>
-                    <p className="text-xs text-slate-500">
-                      {doc.fileName} • {doc.category} • Updated: {doc.updatedAt}
+                    <h4 className="text-sm font-bold text-white flex items-center gap-2">
+                      {doc.name}
+                      {(doc.fileUrl || doc.data_url) && (
+                        <span className="text-[10px] bg-blue-950 text-blue-400 border border-blue-800/60 px-2 py-0.5 rounded-md font-normal">
+                          {ui.liveBadge}
+                        </span>
+                      )}
+                    </h4>
+                    <p className="text-xs text-slate-400">
+                      {doc.fileName} • <span className="text-blue-400">{doc.category}</span> • Updated: {doc.updatedAt}
                     </p>
                   </div>
                 </div>
 
                 <div className="flex items-center space-x-2 self-end sm:self-center">
-                  <span className="text-xs text-teal-700 bg-teal-50 border border-teal-200 px-2.5 py-1 rounded-md font-medium">
-                    Verified
+                  {/* तारीख व View Document च्या मध्ये फोटोची साईझ */}
+                  <span className="px-2.5 py-1 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-mono font-bold text-xs">
+                    {doc.size || (doc.bytes ? (doc.bytes / 1024).toFixed(1) + " KB" : "320 KB")}
                   </span>
+
+                  {/* Rename Button */}
+                  <button
+                    type="button"
+                    onClick={() => handleRenameDoc(doc.id, doc.name || doc.type || "")}
+                    className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-cyan-400 border border-slate-700 text-xs font-semibold rounded-lg flex items-center gap-1 cursor-pointer transition-all"
+                  >
+                    ✏️ {lang === "en" ? "Rename" : lang === "hi" ? "नाम बदलें" : "नाव बदला"}
+                  </button>
+
+                  <button
+                    onClick={() => handleView(doc)}
+                    className="text-xs bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 border border-blue-500/30 px-3 py-1.5 rounded-lg font-bold transition flex items-center gap-1"
+                  >
+                    {ui.viewBtn}
+                  </button>
+
+                  <span className="text-[11px] text-emerald-400 bg-emerald-950/40 border border-emerald-800/80 px-2.5 py-1.5 rounded-lg font-bold">
+                    {ui.verifiedBadge}
+                  </span>
+
                   <button
                     onClick={() => handleDelete(doc.id)}
-                    className="text-xs text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-md transition"
+                    className="text-xs text-red-400 hover:bg-red-500/10 border border-red-500/20 px-2.5 py-1.5 rounded-lg transition"
                   >
-                    Delete
+                    {ui.deleteBtn}
                   </button>
                 </div>
               </div>
@@ -131,6 +483,64 @@ export default function DocumentVaultPage() {
           </div>
         </div>
       </main>
+
+      {/* Single Unified Preview Modal */}
+      {previewDoc && (
+        <div
+          onClick={() => setPreviewDoc(null)}
+          className="fixed inset-0 z-[100] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full p-5 shadow-2xl relative"
+          >
+            <div className="flex justify-between items-center mb-3 pb-2 border-b border-slate-800">
+              <div>
+                <h3 className="text-sm font-bold text-white">{previewDoc.type || previewDoc.name}</h3>
+                <span className="text-[10px] text-cyan-400 font-mono">{previewDoc.size || "Photo"}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewDoc(null)}
+                className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-sm font-bold cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="flex justify-center items-center bg-slate-950 rounded-2xl p-2 min-h-[250px] max-h-[60vh] overflow-auto border border-slate-800">
+              {previewDoc.data_url ? (
+                <img
+                  src={previewDoc.data_url}
+                  alt="Document Preview"
+                  className="max-h-[55vh] max-w-full rounded-xl object-contain shadow-lg"
+                />
+              ) : (
+                <p className="text-xs text-rose-400">फोटो लोड करता आला नाही.</p>
+              )}
+            </div>
+
+            <div className="mt-4 flex justify-between items-center gap-2">
+              {previewDoc.data_url && (
+                <a
+                  href={previewDoc.data_url}
+                  download={previewDoc.name || "airavat-doc.jpg"}
+                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-lg cursor-pointer"
+                >
+                  ⬇ फोटो डाऊनलोड करा (Download)
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={() => setPreviewDoc(null)}
+                className="px-5 py-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-xl cursor-pointer"
+              >
+                बंद करा (Close)
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
