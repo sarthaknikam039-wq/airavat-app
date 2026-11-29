@@ -1341,18 +1341,43 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
         { event: 'INSERT', schema: 'public', table: 'messages' },
         (payload: any) => {
           const newMsg = payload.new;
-          if (newMsg && (newMsg.sender_email === targetEmail || newMsg.receiver_email === targetEmail)) {
-            if (typeof setChatMessages === "function") {
-              const formattedNew = {
-                id: newMsg.id,
-                sender: newMsg.sender_email === 'admin' ? 'admin' : 'user',
-                sender_role: newMsg.sender_email === 'admin' ? 'admin' : 'customer',
-                text: newMsg.message,
-                message: newMsg.message,
-                time: new Date(newMsg.created_at || Date.now()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-                created_at: newMsg.created_at
-              };
-              setChatMessages((prev: any[]) => [...prev, formattedNew]);
+          if (
+            newMsg &&
+            (newMsg.sender_email === targetEmail || newMsg.receiver_email === targetEmail)
+          ) {
+            const formattedNew = {
+              id: newMsg.id,
+              sender: newMsg.sender_email === 'admin' ? 'admin' : 'user',
+              sender_role: newMsg.sender_email === 'admin' ? 'admin' : 'customer',
+              text: newMsg.message,
+              message: newMsg.message,
+              time: new Date(newMsg.created_at || Date.now()).toLocaleTimeString([], {
+                hour: '2-digit',
+                minute: '2-digit'
+              }),
+              created_at: newMsg.created_at
+            };
+
+            // LocalStorage me save karna taaki state refresh hone par gayab na ho
+            try {
+              let all = JSON.parse(localStorage.getItem('AIRAVAT_SUPPORT_CHATS') || '{}');
+              if (!all[targetEmail]) {
+                all[targetEmail] = { name: 'SARTHAK NIKAM', email: targetEmail, messages: [] };
+              }
+              const exists = all[targetEmail].messages.some((m: any) => String(m.id) === String(newMsg.id));
+              if (!exists) {
+                all[targetEmail].messages.push(formattedNew);
+                localStorage.setItem('AIRAVAT_SUPPORT_CHATS', JSON.stringify(all));
+              }
+            } catch (e) {}
+
+            // UI state update
+            if (typeof setChatMessages === 'function') {
+              setChatMessages((prev: any[]) => {
+                const alreadyPresent = prev.some((m: any) => String(m.id) === String(newMsg.id));
+                if (alreadyPresent) return prev;
+                return [...prev, formattedNew];
+              });
             }
           }
         }
