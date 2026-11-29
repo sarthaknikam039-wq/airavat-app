@@ -1305,7 +1305,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
       }
     } catch (e) {}
 
-    // 1. Purviche sarv messages Supabase madhun aanane
+    // 1. Purane messages Supabase se laana aur LocalStorage me update rakhna
     const fetchChatMessages = async () => {
       try {
         const { data, error } = await (supabase as any)
@@ -1316,7 +1316,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 
         if (data && !error && typeof setChatMessages === "function") {
           const formatted = data.map((m: any) => ({
-            id: m.id,
+            id: String(m.id),
             sender: m.sender_email === 'admin' ? 'admin' : 'user',
             sender_role: m.sender_email === 'admin' ? 'admin' : 'customer',
             text: m.message,
@@ -1324,7 +1324,18 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
             time: new Date(m.created_at || Date.now()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
             created_at: m.created_at
           }));
+
           setChatMessages(formatted);
+
+          // LocalStorage sync
+          try {
+            let all = JSON.parse(localStorage.getItem('AIRAVAT_SUPPORT_CHATS') || '{}');
+            if (!all[targetEmail]) {
+              all[targetEmail] = { name: "SARTHAK NIKAM", email: targetEmail, messages: [] };
+            }
+            all[targetEmail].messages = formatted;
+            localStorage.setItem('AIRAVAT_SUPPORT_CHATS', JSON.stringify(all));
+          } catch (e) {}
         }
       } catch (err) {
         console.error("Fetch error:", err);
@@ -1333,46 +1344,40 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 
     fetchChatMessages();
 
-    // 2. Real-time live messages aikat rahane
+    // 2. Real-time live messages aana
     const channel = (supabase as any)
-      .channel('live_customer_chat')
+      .channel('live_chat_' + targetEmail)
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'messages' },
         (payload: any) => {
           const newMsg = payload.new;
-          if (
-            newMsg &&
-            (newMsg.sender_email === targetEmail || newMsg.receiver_email === targetEmail)
-          ) {
+          if (newMsg && (newMsg.sender_email === targetEmail || newMsg.receiver_email === targetEmail)) {
             const formattedNew = {
-              id: newMsg.id,
+              id: String(newMsg.id),
               sender: newMsg.sender_email === 'admin' ? 'admin' : 'user',
               sender_role: newMsg.sender_email === 'admin' ? 'admin' : 'customer',
               text: newMsg.message,
               message: newMsg.message,
-              time: new Date(newMsg.created_at || Date.now()).toLocaleTimeString([], {
-                hour: '2-digit',
-                minute: '2-digit'
-              }),
+              time: new Date(newMsg.created_at || Date.now()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
               created_at: newMsg.created_at
             };
 
-            // LocalStorage me save karna taaki state refresh hone par gayab na ho
+            // LocalStorage me append karo taaki 1 second me gayab na ho
             try {
               let all = JSON.parse(localStorage.getItem('AIRAVAT_SUPPORT_CHATS') || '{}');
               if (!all[targetEmail]) {
-                all[targetEmail] = { name: 'SARTHAK NIKAM', email: targetEmail, messages: [] };
+                all[targetEmail] = { name: "SARTHAK NIKAM", email: targetEmail, messages: [] };
               }
-              const exists = all[targetEmail].messages.some((m: any) => String(m.id) === String(newMsg.id));
+              const exists = (all[targetEmail].messages || []).some((m: any) => String(m.id) === String(newMsg.id));
               if (!exists) {
-                all[targetEmail].messages.push(formattedNew);
+                all[targetEmail].messages = [...(all[targetEmail].messages || []), formattedNew];
                 localStorage.setItem('AIRAVAT_SUPPORT_CHATS', JSON.stringify(all));
               }
             } catch (e) {}
 
-            // UI state update
-            if (typeof setChatMessages === 'function') {
+            // Screen UI update karo
+            if (typeof setChatMessages === "function") {
               setChatMessages((prev: any[]) => {
                 const alreadyPresent = prev.some((m: any) => String(m.id) === String(newMsg.id));
                 if (alreadyPresent) return prev;
