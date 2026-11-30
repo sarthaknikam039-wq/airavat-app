@@ -291,7 +291,7 @@ const updateStatusWithReason = (id: any, newStatus: ApplicationItem['status'], r
 
   const filteredApps = applications.filter(app => {
     // Fakt ARV walya real requests dakhva, AIR wale duplicate kadha
-    if (app.id && app.id.startsWith('AIR-')) return false;
+   if (app.id && String(app.id).startsWith('AIR-')) return false;
 
     const matchesFilter = filterStatus === 'All' ? true : app.status === filterStatus;
     const q = searchQuery.toLowerCase();
