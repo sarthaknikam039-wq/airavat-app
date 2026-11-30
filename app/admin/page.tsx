@@ -1,6 +1,7 @@
 ﻿'use client';
 
 import React, { useState, useEffect } from 'react';
+
 import Link from 'next/link';
 import { createClient } from '@supabase/supabase-js';
 
@@ -79,25 +80,61 @@ function AdminConsole() {
   const [showDeleteMenu, setShowDeleteMenu] = useState<boolean>(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState<boolean>(false);
   const [selectedMsgIdToDelete, setSelectedMsgIdToDelete] = useState<string | null>(null);
+  
 
  const loadAdminData = async () => {
     try {
-      const savedApps = JSON.parse(localStorage.getItem('AIRAVAT_ALL_APPLICATIONS') || '[]');
-      if (Array.isArray(savedApps)) {
-        const realApps = savedApps.filter((a: any) => !String(a.id || '').startsWith('AIR-'));
-        setApplications(realApps);
+      // १. आधी Supabase मधून सर्व कस्टमरचे फॉर्म्स (applications) लोड करा
+      let dbApplications: any[] = [];
+      try {
+        const { data: dbApps, error: appErr } = await (supabase as any)
+          .from('applications')
+          .select('*')
+          .order('created_at', { ascending: false });
+
+        if (dbApps && !appErr && Array.isArray(dbApps)) {
+          dbApplications = dbApps.map((a: any) => ({
+            id: String(a.id || a.req_code || ''),
+            applicantName: a.applicant_name || a.user_name || a.name || 'Customer',
+            serviceName: a.service_name || a.title || 'Form Service',
+            totalFee: a.total_fee || a.fee || '₹50',
+            date: a.created_at ? new Date(a.created_at).toLocaleDateString() : 'Today',
+            time: a.created_at ? new Date(a.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
+            utr: a.utr || a.transaction_id || 'UPI-DIRECT',
+            status: a.status || 'Pending',
+            details: a.details || {}
+          }));
+        }
+      } catch (appFetchErr) {
+        console.error('Supabase application fetch error:', appFetchErr);
       }
 
-      // 1. LocalStorage मधून चॅट्स वाचणे
-      let combinedChats: { [email: string]: UserChatAccount } = {};
+      // २. सोबत LocalStorage मधील अर्जही वाचा
+      let localApps: any[] = [];
+      try {
+        const savedApps = JSON.parse(localStorage.getItem('AIRAVAT_ALL_APPLICATIONS') || '[]');
+        if (Array.isArray(savedApps)) {
+          localApps = savedApps.filter((a: any) => !String(a.id || '').startsWith('AIR-'));
+        }
+      } catch (e) {}
+
+      // ३. Supabase आणि LocalStorage एकत्र करणे
+      if (dbApplications.length > 0) {
+        setApplications(dbApplications as any);
+      } else if (localApps.length > 0) {
+        setApplications(localApps as any);
+      }
+
+      // ४. LocalStorage मधून चॅट्स वाचणे
+      let combinedChats: any = {};
       try {
         const savedChats = JSON.parse(localStorage.getItem('AIRAVAT_SUPPORT_CHATS') || '{}');
         if (savedChats && typeof savedChats === 'object') {
           combinedChats = { ...savedChats };
         }
-      } catch(e) {}
+      } catch (e) {}
 
-      // 2. Supabase च्या messages टेबलमधून सर्व युझर्सचे मेसेज आणणे
+      // ५. Supabase च्या messages टेबलमधून मेसेज आणणे (ड्युप्लिकेट टाळून)
       try {
         const { data: dbMsgs, error } = await (supabase as any)
           .from('messages')
@@ -118,7 +155,9 @@ function AdminConsole() {
               };
             }
 
-            const isDuplicate = combinedChats[uEmail].messages.some((msg: any) => String(msg.id) === String(m.id));
+            const isDuplicate = (combinedChats[uEmail].messages || []).some(
+              (msg: any) => String(msg.id) === String(m.id)
+            );
             if (!isDuplicate) {
               combinedChats[uEmail].messages.push({
                 id: String(m.id),
@@ -134,10 +173,10 @@ function AdminConsole() {
         console.error('Supabase fetch error:', dbErr);
       }
 
-      // 3. स्टेट अपडेट करणे व बाय-डिफॉल्ट पहिले खाते सिलेक्ट करणे
+      // ६. स्टेट अपडेट व डिफॉल्ट युझर निवडणे
       if (Object.keys(combinedChats).length > 0) {
         setChatAccounts(combinedChats);
-        setActiveChatEmail((prev) => prev || Object.keys(combinedChats)[0]);
+        setActiveChatEmail((prev: string) => prev || Object.keys(combinedChats)[0]);
       }
     } catch (e) {}
   };
@@ -239,46 +278,14 @@ const updateStatusWithReason = (id: any, newStatus: ApplicationItem['status'], r
     setShowDeleteMenu(false);
   };
 
-  const handleSendAdminReply = async () => {
-    const text = adminReplyText.trim();
+ const handleSendAdminReply = async () => {
+    const text = (adminReplyText || "").trim();
     if (!text || !activeChatEmail) return;
     const targetEmail = activeChatEmail.trim().toLowerCase();
-    const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-    const newMsg = {
-      id: 'admin-' + Date.now(),
-      sender: 'admin',
-      sender_role: 'admin',
-      text: text,
-      message: text,
-      time: nowTime,
-      timestamp: nowTime,
-      date: new Date().toLocaleDateString()
-    };
-
-    // 1. LocalStorage UI update
-    let allChats: any = {};
-    try {
-      allChats = JSON.parse(localStorage.getItem('AIRAVAT_SUPPORT_CHATS') || '{}');
-    } catch(e) {}
-
-    const cur = allChats[targetEmail] || {
-      name: targetEmail.split('@')[0],
-      email: targetEmail,
-      messages: []
-    };
-
-    cur.messages = cur.messages || [];
-    cur.messages.push(newMsg);
-    allChats[targetEmail] = cur;
-
-    localStorage.setItem('AIRAVAT_SUPPORT_CHATS', JSON.stringify(allChats));
-    setChatAccounts({ ...allChats });
     setAdminReplyText('');
 
-    // 2. Mobile paryant live pohachnyasathi Supabase insert
     try {
-      const { error } = await (supabase as any)
+      const { data, error } = await (supabase as any)
         .from('messages')
         .insert([
           {
@@ -286,13 +293,40 @@ const updateStatusWithReason = (id: any, newStatus: ApplicationItem['status'], r
             receiver_email: targetEmail,
             message: text
           }
-        ]);
+        ])
+        .select();
 
-      if (error) {
-        console.error("Admin Supabase Insert Error:", error);
+      if (!error && data && data.length > 0) {
+        const inserted = data[0];
+        const newMsg: any = {
+          id: String(inserted.id),
+          sender: 'admin',
+          sender_role: 'admin',
+          text: inserted.message,
+          message: inserted.message,
+          time: new Date(inserted.created_at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          date: new Date(inserted.created_at || Date.now()).toLocaleDateString()
+        };
+
+        setChatAccounts((prev: any) => {
+          const cur = prev[targetEmail] || { name: targetEmail.split('@')[0], email: targetEmail, messages: [] };
+          const already = (cur.messages || []).some((m: any) => String(m.id) === String(newMsg.id));
+          if (already) return prev;
+          const updated = {
+            ...prev,
+            [targetEmail]: {
+              ...cur,
+              messages: [...(cur.messages || []), newMsg]
+            }
+          };
+          try {
+            localStorage.setItem('AIRAVAT_SUPPORT_CHATS', JSON.stringify(updated));
+          } catch (e) {}
+          return updated;
+        });
       }
-    } catch (dbErr) {
-      console.error("Admin send failed:", dbErr);
+    } catch (err) {
+      console.error("Admin send failed:", err);
     }
   };
 
@@ -319,12 +353,14 @@ const updateStatusWithReason = (id: any, newStatus: ApplicationItem['status'], r
           <div>
             <h1 className="text-base font-bold text-white tracking-wide flex items-center gap-2">
               <img
-  src="/airavat-logo.png"
-  alt="AIRAVAT SEVA Logo"
-  className="w-10 h-10 rounded-xl object-cover border border-cyan-500/30 shadow-[0_0_12px_rgba(6,182,212,0.45)] shrink-0"
-/>
+                src="/airavat-logo.png"
+                alt="AIRAVAT SEVA Logo"
+                className="w-10 h-10 rounded-xl object-cover border border-cyan-500/30 shadow-[0_0_12px_rgba(6,182,212,0.45)] shrink-0"
+              />
               AIRAVAT SEVA
-              <span className="text-[10px] bg-rose-500/20 text-rose-400 border border-rose-500/30 px-2 py-0.5 rounded-full font-mono">ADMIN PANEL</span>
+              <span className="text-[10px] bg-rose-500/20 text-rose-400 border border-rose-500/30 px-2 py-0.5 rounded-full font-mono">
+                ADMIN PANEL
+              </span>
             </h1>
             <p className="text-[11px] text-slate-400">Applications Management & WhatsApp Chat Desk</p>
           </div>
@@ -732,10 +768,10 @@ const updateStatusWithReason = (id: any, newStatus: ApplicationItem['status'], r
                 </div>
               </div>
 
-              <div className="flex-1 flex flex-col bg-slate-900/40">
+             <div className="flex-1 flex flex-col h-full bg-slate-900/40 overflow-hidden">
                 {activeChat ? (
                   <>
-                    <div className="h-14 px-5 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+                    <div className="h-14 px-5 bg-slate-900 border-b border-slate-800 flex items-center justify-between shrink-0">
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded-full bg-cyan-600/30 text-cyan-400 border border-cyan-500/40 flex items-center justify-center font-bold text-xs">
                           {(activeChat.name || activeChat.email).charAt(0).toUpperCase()}
@@ -773,7 +809,11 @@ const updateStatusWithReason = (id: any, newStatus: ApplicationItem['status'], r
                       </div>
                     </div>
 
-                    <div className="flex-1 p-5 overflow-y-auto space-y-3.5 bg-slate-950/40">
+                    {/* मेसेज लिस्ट: आपोआप लेटेस्ट मेसेजवर स्क्रोल होईल */}
+                    <div 
+                      ref={(el) => { if (el) { el.scrollTop = el.scrollHeight; } }}
+                      className="flex-1 p-5 overflow-y-auto space-y-3.5 bg-slate-950/40 min-h-0"
+                    >
                       {(activeChat.messages || []).map(msg => {
                         const isAdmin = msg.sender === 'admin' || (msg as any).sender_role === 'admin';
                         return (
@@ -783,37 +823,38 @@ const updateStatusWithReason = (id: any, newStatus: ApplicationItem['status'], r
                             }`}>
                               <p>{msg.text}</p>
                               <div className="flex items-center justify-between gap-4 mt-1">
-                                  <button
-                                    type="button"
-                                    onClick={() => handleDeleteSingleMessage(msg.id)}
-                                    title="Delete this message"
-                                    className="text-[10px] text-rose-400/60 hover:text-rose-400 opacity-60 hover:opacity-100 transition-all font-mono"
-                                  >
-                                    ✕ delete
-                                  </button>
-                                  <span className={`text-[9px] font-mono ${isAdmin ? 'text-cyan-100 font-semibold' : 'text-slate-400'}`}>
-                                    {msg.time} {isAdmin ? '✓✓' : ''}
-                                  </span>
-                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteSingleMessage(msg.id)}
+                                  title="Delete this message"
+                                  className="text-[10px] text-rose-400/60 hover:text-rose-400 opacity-60 hover:opacity-100 transition-all font-mono"
+                                >
+                                  ✕ delete
+                                </button>
+                                <span className={`text-[9px] font-mono ${isAdmin ? 'text-cyan-100 font-semibold' : 'text-slate-400'}`}>
+                                  {msg.time} {isAdmin ? '✓✓' : ''}
+                                </span>
+                              </div>
                             </div>
                           </div>
                         );
                       })}
                     </div>
 
-                    <div className="p-3 bg-slate-900 border-t border-slate-800 flex items-center gap-2.5">
+                    {/* व्हॉट्सॲपसारखा खाली फिक्स इनपुट बार */}
+                    <div className="p-3 bg-slate-900 border-t border-slate-800 flex items-center gap-2.5 shrink-0">
                       <input
                         type="text"
                         value={adminReplyText}
                         onChange={(e) => setAdminReplyText(e.target.value)}
                         onKeyDown={(e) => { if (e.key === 'Enter') handleSendAdminReply(); }}
                         placeholder={`Reply directly to ${activeChat.name || 'user'}...`}
-                        className="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-4 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-cyan-400"
+                        className="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-500 outline-none focus:border-cyan-400"
                       />
                       <button
                         type="button"
                         onClick={handleSendAdminReply}
-                        className="px-5 py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-black rounded-xl transition-all shadow-md cursor-pointer"
+                        className="px-5 py-2.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-black rounded-xl transition-all shadow-md cursor-pointer shrink-0"
                       >
                         Send
                       </button>

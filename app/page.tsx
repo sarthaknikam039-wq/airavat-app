@@ -1206,14 +1206,16 @@ setSelectedOrder((prev: any) => {
     setAttachedFilesList((prev) => prev.filter((item) => item.name !== targetName));
   };
 
-  const syncApplicationToAdmin = (newApp: any) => {
+ const syncApplicationToAdmin = async (newApp: any) => {
     try {
       let existingList: any[] = [];
       try {
         existingList = JSON.parse(localStorage.getItem('AIRAVAT_ALL_APPLICATIONS') || '[]');
-      } catch (e) { existingList = []; }
+      } catch (e) {
+        existingList = [];
+      }
 
-      const updatedList = [newApp, ...existingList.filter((a: any) => a.id !== newApp.id)].slice(0, 20);
+      const updatedList = [newApp, ...existingList.filter((a: any) => a.id !== newApp.id)].slice(0, 50);
       localStorage.setItem('AIRAVAT_ALL_APPLICATIONS', JSON.stringify(updatedList));
 
       registerUserActivity({
@@ -1221,6 +1223,25 @@ setSelectedOrder((prev: any) => {
         contact: newApp.mobile || newApp.email || 'Registered User',
         isOnline: true
       });
+
+      try {
+        await (supabase as any)
+          .from('applications')
+          .insert([
+            {
+              applicant_name: newApp.applicantName || 'Customer',
+              user_name: newApp.applicantName || 'Customer',
+              service_name: newApp.serviceName || 'Govt Form Service',
+              total_fee: newApp.totalFee || '₹50',
+              utr: newApp.utr || 'DIRECT',
+              status: newApp.status || 'Pending',
+              details: newApp,
+              created_at: new Date().toISOString()
+            }
+          ]);
+      } catch (dbErr) {
+        console.error("Supabase application insert failed:", dbErr);
+      }
     } catch (err) {
       console.warn('Storage sync failed fallback', err);
     }
@@ -1248,47 +1269,10 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
     return () => clearInterval(syncInterval);
   }, []);
 
-  const [chatMessages, setChatMessages] = useState<any[]>([]);
+ const [chatMessages, setChatMessages] = useState<any[]>([]);
   const [inputChatMessage, setInputChatMessage] = useState('');
-  const handleSendMessage = () => {
-    const val = (inputChatMessage || "").trim();
-    if (!val) return;
 
-    let targetEmail = "sarthaknikam039@gmail.com";
-    try {
-      const u = JSON.parse(localStorage.getItem("AIRAVAT_CURRENT_USER") || "{}");
-      if (u && u.email) targetEmail = u.email.trim().toLowerCase();
-    } catch(e) {}
-
-    const nowTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    const userMsg = {
-      id: "cust-" + Date.now(),
-      sender: "user",
-      sender_role: "customer",
-      text: val,
-      message: val,
-      time: nowTime,
-      timestamp: nowTime,
-      date: new Date().toLocaleDateString()
-    };
-
-    let all: Record<string, any> = {};
-    try {
-      all = (JSON.parse(localStorage.getItem('AIRAVAT_SUPPORT_CHATS') || '{}') as Record<string, any>);
-    } catch(e) {}
-
-    if (!all[targetEmail]) {
-      all[targetEmail] = { name: "SARTHAK NIKAM", email: targetEmail, messages: [] };
-    }
-    all[targetEmail].messages = all[targetEmail].messages || [];
-    all[targetEmail].messages.push(userMsg);
-
-    localStorage.setItem("AIRAVAT_SUPPORT_CHATS", JSON.stringify(all));
-    setChatMessages([...all[targetEmail].messages]);
-    setInputChatMessage("");
-  };
-
-   // Real-time Chat Sync with Supabase (messages table)
+  // Real-time Chat Sync with Supabase (messages table)
   useEffect(() => {
     if (!isAdminHelpOpen) return;
 
@@ -1305,7 +1289,6 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
       }
     } catch (e) {}
 
-    // 1. Purane messages Supabase se laana aur LocalStorage me update rakhna
     const fetchChatMessages = async () => {
       try {
         const { data, error } = await (supabase as any)
@@ -1327,7 +1310,6 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 
           setChatMessages(formatted);
 
-          // LocalStorage sync
           try {
             let all = JSON.parse(localStorage.getItem('AIRAVAT_SUPPORT_CHATS') || '{}');
             if (!all[targetEmail]) {
@@ -1344,7 +1326,6 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 
     fetchChatMessages();
 
-    // 2. Real-time live messages aana
     const channel = (supabase as any)
       .channel('live_chat_' + targetEmail)
       .on(
@@ -1363,7 +1344,6 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
               created_at: newMsg.created_at
             };
 
-            // LocalStorage me append karo taaki 1 second me gayab na ho
             try {
               let all = JSON.parse(localStorage.getItem('AIRAVAT_SUPPORT_CHATS') || '{}');
               if (!all[targetEmail]) {
@@ -1376,7 +1356,6 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
               }
             } catch (e) {}
 
-            // Screen UI update karo
             if (typeof setChatMessages === "function") {
               setChatMessages((prev: any[]) => {
                 const alreadyPresent = prev.some((m: any) => String(m.id) === String(newMsg.id));
@@ -1393,7 +1372,8 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
       (supabase as any).removeChannel(channel);
     };
   }, [isAdminHelpOpen]);
-  // Send Message to Admin via Supabase & LocalStorage
+
+  // Unified single handler (duplicates thambavnyasathi)
   const handleSendCustomerMessage = async () => {
     const textToSend = (inputChatMessage || "").trim();
     if (!textToSend) return;
@@ -1410,8 +1390,9 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
     } catch(e) {}
 
     const nowTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const tempId = "cust-" + Date.now();
     const userMsg = {
-      id: "cust-" + Date.now(),
+      id: tempId,
       sender: "user",
       sender_role: "customer",
       text: textToSend,
@@ -1421,25 +1402,30 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
       date: new Date().toLocaleDateString()
     };
 
-    // 1. UI sathi LocalStorage update
-    let all: Record<string, any> = {};
-    try {
-      all = (JSON.parse(localStorage.getItem('AIRAVAT_SUPPORT_CHATS') || '{}') as Record<string, any>);
-    } catch(e) {}
-
-    if (!all[targetEmail]) {
-      all[targetEmail] = { name: "SARTHAK NIKAM", email: targetEmail, messages: [] };
-    }
-    all[targetEmail].messages = all[targetEmail].messages || [];
-    all[targetEmail].messages.push(userMsg);
-
-    localStorage.setItem("AIRAVAT_SUPPORT_CHATS", JSON.stringify(all));
-    setChatMessages([...all[targetEmail].messages]);
     setInputChatMessage("");
 
-    // 2. Supabase messages table madhye live insert
+    // UI var ekdach dakhavne
+    setChatMessages((prev: any[]) => {
+      const exists = prev.some((m: any) => String(m.id) === String(userMsg.id));
+      if (exists) return prev;
+      return [...prev, userMsg];
+    });
+
     try {
-      const { error } = await supabase
+      let all: Record<string, any> = JSON.parse(localStorage.getItem('AIRAVAT_SUPPORT_CHATS') || '{}');
+      if (!all[targetEmail]) {
+        all[targetEmail] = { name: "SARTHAK NIKAM", email: targetEmail, messages: [] };
+      }
+      const isDuplicate = (all[targetEmail].messages || []).some((m: any) => String(m.id) === String(userMsg.id));
+      if (!isDuplicate) {
+        all[targetEmail].messages.push(userMsg);
+        localStorage.setItem("AIRAVAT_SUPPORT_CHATS", JSON.stringify(all));
+      }
+    } catch(e) {}
+
+    // Supabase insert (alert kadhun takle aahe)
+    try {
+      await (supabase as any)
         .from('messages')
         .insert([
           {
@@ -1448,18 +1434,12 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
             message: textToSend
           }
         ]);
-
-      if (error) {
-        console.error("Supabase insert error:", error);
-        alert("Supabase Error: " + error.message);
-      } else {
-        alert("Message Supabase madhe gela! ✓");
-      }
     } catch (err: any) {
       console.error("Supabase sending failed:", err);
-      alert("Catch Error: " + err.message);
     }
   };
+
+  const handleSendMessage = handleSendCustomerMessage;
 
   const [galleryPreviewModal, setGalleryPreviewModal] = useState<{ name: string; url: string } | null>(null);
   const [attachedFilesList, setAttachedFilesList] = useState<{ name: string; url?: string; source: 'vault' | 'gallery' }[]>([]);
@@ -3501,18 +3481,22 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                                 docs: (Array.isArray(selectedDocs) && selectedDocs.length > 0) ? selectedDocs : (attachedFilesList || [])
                               };
 
-                              // ३. Supabase Database मध्ये कायमस्वरूपी सेव्ह करणे
+                              // ३. Supabase Database मध्ये कायमस्वरूपी सेव्ह करणे (Admin Panel Sync)
                               try {
-                                await supabase.from('applications').insert([{
-                                  id: finalApp.id,
-                                  service_name: finalApp.serviceName,
+                                const userEmail = localStorage.getItem('airavat_user_email') || 'sarthaknikam039@gmail.com';
+                                await (supabase as any).from('applications').insert([{
+                                  req_code: finalApp.id,
                                   applicant_name: finalApp.applicantName,
+                                  applicant_email: userEmail,
+                                  service_name: finalApp.serviceName,
                                   mobile: finalApp.mobile,
-                                  total_fee: finalApp.totalFee,
+                                  total_fee: String(finalApp.totalFee || '₹50'),
                                   utr: finalApp.utr,
-                                  payment_proof: uploadedProofUrl,
-                                  status: finalApp.status,
-                                  docs: finalApp.docs
+                                  payment_proof: uploadedProofUrl || '',
+                                  status: 'Pending Verification',
+                                  details: finalApp,
+                                  docs: finalApp.docs,
+                                  created_at: new Date().toISOString()
                                 }]);
                               } catch (dbErr) {
                                 console.error('Database save error:', dbErr);
