@@ -84,107 +84,66 @@ function AdminConsole() {
 
  const loadAdminData = async () => {
     try {
-      // १. आधी Supabase मधून सर्व कस्टमरचे फॉर्म्स (applications) लोड करा
-      let dbApplications: any[] = [];
-      try {
-        const { data: dbApps, error: appErr } = await (supabase as any)
-          .from('applications')
-          .select('*')
-          .order('created_at', { ascending: false });
+      // 1. Supabase madhun customer applications aanne
+      const { data: dbApps } = await (supabase as any)
+        .from('applications')
+        .select('*')
+        .order('created_at', { ascending: false });
 
-        if (dbApps && !appErr && Array.isArray(dbApps)) {
-          dbApplications = dbApps.map((a: any) => ({
-            id: String(a.id || a.req_code || ''),
-            applicantName: a.applicant_name || a.user_name || a.name || 'Customer',
-            serviceName: a.service_name || a.title || 'Form Service',
-            totalFee: a.total_fee || a.fee || '₹50',
-            date: a.created_at ? new Date(a.created_at).toLocaleDateString() : 'Today',
-            time: a.created_at ? new Date(a.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
-            utr: a.utr || a.transaction_id || 'UPI-DIRECT',
-            status: a.status || 'Pending',
-            details: a.details || {}
-          }));
-        }
-      } catch (appFetchErr) {
-        console.error('Supabase application fetch error:', appFetchErr);
-      }
-
-      // २. सोबत LocalStorage मधील अर्जही वाचा
-      let localApps: any[] = [];
+      // 2. Local fallback
+      let localList: any[] = [];
       try {
-        const savedApps = JSON.parse(localStorage.getItem('AIRAVAT_ALL_APPLICATIONS') || '[]');
-        if (Array.isArray(savedApps)) {
-          localApps = savedApps.filter((a: any) => !String(a.id || '').startsWith('AIR-'));
-        }
+        localList = JSON.parse(localStorage.getItem('AIRAVAT_ALL_APPLICATIONS') || '[]');
       } catch (e) {}
 
-      // ३. Supabase आणि LocalStorage एकत्र करणे
-      if (dbApplications.length > 0) {
-        setApplications(dbApplications as any);
-      } else if (localApps.length > 0) {
-        setApplications(localApps as any);
+      let combined: any[] = [];
+      if (dbApps && Array.isArray(dbApps) && dbApps.length > 0) {
+        const formattedDb = dbApps.map((item: any) => ({
+          id: item.req_code || item.id || `ARV-${item.id}`,
+          applicantName: item.applicant_name || item.user_name || 'Applicant',
+          applicantEmail: item.applicant_email || '',
+          serviceName: item.service_name || 'Govt Service',
+          mobile: item.mobile || '-',
+          totalFee: item.total_fee || '₹50',
+          utr: item.utr || '-',
+          status: item.status || 'Pending Verification',
+          paymentProof: item.payment_proof || '',
+          docs: item.docs || [],
+          createdAt: item.created_at ? new Date(item.created_at).toLocaleString('en-IN') : '-'
+        }));
+        combined = [...formattedDb];
       }
 
-      // ४. LocalStorage मधून चॅट्स वाचणे
-      let combinedChats: any = {};
-      try {
-        const savedChats = JSON.parse(localStorage.getItem('AIRAVAT_SUPPORT_CHATS') || '{}');
-        if (savedChats && typeof savedChats === 'object') {
-          combinedChats = { ...savedChats };
+      localList.forEach((loc: any) => {
+        if (!combined.some((c: any) => String(c.id) === String(loc.id))) {
+          combined.push(loc);
         }
-      } catch (e) {}
+      });
 
-      // ५. Supabase च्या messages टेबलमधून मेसेज आणणे (ड्युप्लिकेट टाळून)
-      try {
-        const { data: dbMsgs, error } = await (supabase as any)
-          .from('messages')
-          .select('*')
-          .order('created_at', { ascending: true });
-
-        if (dbMsgs && !error && Array.isArray(dbMsgs)) {
-          dbMsgs.forEach((m: any) => {
-            const rawUser = m.sender_email === 'admin' ? m.receiver_email : m.sender_email;
-            if (!rawUser) return;
-            const uEmail = String(rawUser).trim().toLowerCase();
-
-            if (!combinedChats[uEmail]) {
-              combinedChats[uEmail] = {
-                name: uEmail.split('@')[0].toUpperCase(),
-                email: uEmail,
-                messages: []
-              };
-            }
-
-            const isDuplicate = (combinedChats[uEmail].messages || []).some(
-              (msg: any) => String(msg.id) === String(m.id)
-            );
-            if (!isDuplicate) {
-              combinedChats[uEmail].messages.push({
-                id: String(m.id),
-                sender: m.sender_email === 'admin' ? 'admin' : 'user',
-                text: m.message || '',
-                time: new Date(m.created_at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                date: new Date(m.created_at || Date.now()).toLocaleDateString()
-              });
-            }
-          });
-        }
-      } catch (dbErr) {
-        console.error('Supabase fetch error:', dbErr);
-      }
-
-      // ६. स्टेट अपडेट व डिफॉल्ट युझर निवडणे
-      if (Object.keys(combinedChats).length > 0) {
-        setChatAccounts(combinedChats);
-        setActiveChatEmail((prev: string) => prev || Object.keys(combinedChats)[0]);
-      }
-    } catch (e) {}
+      setApplications(combined);
+    } catch (err) {
+      console.error('loadAdminData error:', err);
+    }
   };
 
   useEffect(() => {
     loadAdminData();
-    const interval = setInterval(loadAdminData, 1500);
-    return () => clearInterval(interval);
+
+    // Customer ne mobile var form bhartach admin screen var instant refresh
+    const appChannel = (supabase as any)
+      .channel('realtime_applications_sync')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'applications' },
+        () => {
+          loadAdminData();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      (supabase as any).removeChannel(appChannel);
+    };
   }, []);
 
   const [rejectModalAppId, setRejectModalAppId] = useState<string | null>(null);
