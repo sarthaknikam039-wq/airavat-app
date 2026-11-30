@@ -149,52 +149,67 @@ function AdminConsole() {
   const [rejectModalAppId, setRejectModalAppId] = useState<string | null>(null);
   const [customRejectReason, setCustomRejectReason] = useState<string>('');
 
-const updateStatusWithReason = (id: any, newStatus: ApplicationItem['status'], reason: string = '') => {
+const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['status'], reason: string = '') => {
     const targetId = String(id || '');
     if (!targetId) return;
 
-    // 1. ज्या फॉर्मचा आयडी मॅच होतो, त्याचाच स्टेटस बदलणे
+    // 1. UI var instant reflect vhava mhanun state update
     const updated = applications.map((a: ApplicationItem) => {
-      const aId = String(a.id || '');
-      const aReq = String((a as any).req_code || (a as any).requestCode || '');
-      if (aId === targetId || (aReq && aReq === targetId)) {
-        return { ...a, status: newStatus, rejectionReason: reason };
+      if (String(a.id) === targetId) {
+        return {
+          ...a,
+          status: newStatus,
+          rejectionReason: newStatus === 'Rejected' ? reason : undefined
+        };
       }
       return a;
     });
 
     setApplications(updated);
 
-    // 2. LocalStorage मध्ये दोन्ही चाव्या (keys) स्वतंत्र सेव्ह करणे
-    if (typeof window !== 'undefined') {
-      try {
-        localStorage.setItem('AIRAVAT_ALL_APPLICATIONS', JSON.stringify(updated));
-        
-        // Target ID साठी सेव्ह
-        localStorage.setItem(`STATUS_${targetId}`, String(newStatus));
-        if (reason) localStorage.setItem(`REASON_${targetId}`, String(reason));
+    // Selected modal view update
+    if (selectedApp && String(selectedApp.id) === targetId) {
+      setSelectedApp({
+        ...selectedApp,
+        status: newStatus,
+        rejectionReason: newStatus === 'Rejected' ? reason : undefined
+      });
+    }
 
-        // जर या ॲप्लिकेशनला दुसरा आयडी/कोड असेल (उदा. 51 किंवा ARV-...) तर त्यालाही स्वतंत्र सेव्ह करा
-        const matched = applications.find(
-          (a: any) => String(a.id) === targetId || String(a.req_code || a.requestCode) === targetId
-        );
-        if (matched) {
-          if (matched.id) localStorage.setItem(`STATUS_${String(matched.id)}`, String(newStatus));
-          if ((matched as any).req_code) localStorage.setItem(`STATUS_${String((matched as any).req_code)}`, String(newStatus));
-          if ((matched as any).requestCode) localStorage.setItem(`STATUS_${String((matched as any).requestCode)}`, String(newStatus));
-        }
+    // 2. LocalStorage sync (fallback sathi)
+    try {
+      localStorage.setItem('AIRAVAT_ALL_APPLICATIONS', JSON.stringify(updated));
+    } catch (e) {
+      console.warn('LocalStorage status sync warning:', e);
+    }
 
-        window.dispatchEvent(new Event('storage'));
-      } catch (err) {
-        console.error('Storage error:', err);
+    // 3. Supabase Database madhye permanently update (Permanent fix sathi)
+    try {
+      const cleanDbId = targetId.startsWith('ARV-') ? targetId.replace('ARV-', '') : targetId;
+      
+      const updatePayload: Record<string, any> = {
+        status: newStatus
+      };
+      if (newStatus === 'Rejected') {
+        updatePayload.rejection_reason = reason;
       }
-    }
 
-    if (selectedApp && (String(selectedApp.id) === targetId || String((selectedApp as any).req_code) === targetId)) {
-      setSelectedApp({ ...selectedApp, status: newStatus, rejectionReason: reason } as any);
+      // Numeric ID aani req_code donhi column sathi safe match
+      const isNum = !isNaN(Number(cleanDbId));
+      if (isNum) {
+        await (supabase as any)
+          .from('applications')
+          .update(updatePayload)
+          .or(`id.eq.${Number(cleanDbId)},req_code.eq.${targetId}`);
+      } else {
+        await (supabase as any)
+          .from('applications')
+          .update(updatePayload)
+          .or(`req_code.eq.${targetId},id.eq.${targetId}`);
+      }
+    } catch (dbErr) {
+      console.error('Supabase status update failed:', dbErr);
     }
-    setRejectModalAppId(null);
-    setCustomRejectReason('');
   };
 
   const handleOpenDocument = (docItem: any) => {
@@ -768,9 +783,17 @@ const updateStatusWithReason = (id: any, newStatus: ApplicationItem['status'], r
                       </div>
                     </div>
 
-                    {/* मेसेज लिस्ट: आपोआप लेटेस्ट मेसेजवर स्क्रोल होईल */}
+                   {/* मेसेज लिस्ट: स्मार्ट ऑटो-स्क्रोल (वर स्क्रोल केल्यास स्क्रीन उडणार नाही) */}
                     <div 
-                      ref={(el) => { if (el) { el.scrollTop = el.scrollHeight; } }}
+                      ref={(el) => {
+                        if (el) {
+                          // युझर तळापासून १००px च्या कक्षेत असेल तरच खाली स्क्रोल करणे
+                          const isNearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 100;
+                          if (isNearBottom) {
+                            el.scrollTop = el.scrollHeight;
+                          }
+                        }
+                      }}
                       className="flex-1 p-5 overflow-y-auto space-y-3.5 bg-slate-950/40 min-h-0"
                     >
                       {(activeChat.messages || []).map(msg => {

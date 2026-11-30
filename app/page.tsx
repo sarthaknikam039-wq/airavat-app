@@ -1969,15 +1969,20 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
   }, []);
 
   const loadOrders = useCallback(async () => {
-    if (!sessionUser?.email) return;
+    let currentEmail = sessionUser?.email;
+    if (!currentEmail && typeof window !== 'undefined') {
+      currentEmail = localStorage.getItem('airavat_user_email') || 'sarthaknikam039@gmail.com';
+    }
+    if (!currentEmail) return;
+
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from('applications')
         .select('*')
-        .eq('user_email', sessionUser.email)
+        .or(`applicant_email.eq.${currentEmail},user_email.eq.${currentEmail}`)
         .order('id', { ascending: false });
 
-      if (!error && data) {
+      if (!error && data && Array.isArray(data)) {
         // Pratyek application cha individual live status merge karne
         const merged = data.map((item: any) => {
           const directCode = item.req_code || item.requestCode || item.id;
@@ -1991,10 +1996,9 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
           };
         });
 
-        setOrders(merged);
+        setOrders(merged as any);
         setSelectedOrder((prev: any) => {
           if (!prev) return merged[0] || null;
-          // ID, req_code kiva service name nusar match kara, kitihi refresh jhale tari prev order preserve rahil
           const matched = merged.find((item: any) => 
             String(item.id) === String(prev.id) ||
             (item.req_code && prev.req_code && item.req_code === prev.req_code) ||
@@ -2005,7 +2009,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
         });
       }
     } catch (e) {
-      console.error(e);
+      console.error('loadOrders fetch error:', e);
     }
   }, [sessionUser?.email]);
 
