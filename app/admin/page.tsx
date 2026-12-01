@@ -84,43 +84,68 @@ function AdminConsole() {
 
  const loadAdminData = async () => {
     try {
-      // 1. Supabase madhun customer applications aanne
-      const { data: dbApps } = await (supabase as any)
+      // 1. Supabase मधून सर्व रिअल कस्टमर ॲप्लिकेशन्स आणणे
+      const { data: dbApps, error } = await (supabase as any)
         .from('applications')
         .select('*')
         .order('created_at', { ascending: false });
 
-      // 2. Local fallback
+      let formattedDbApps: any[] = [];
+
+      if (!error && Array.isArray(dbApps)) {
+        formattedDbApps = dbApps.map((item: any) => {
+          const rawId = item.id ? String(item.id) : '';
+          const reqCode = item.req_code || item.requestCode || '';
+          const displayId = reqCode || (rawId ? `ARV-${rawId}` : 'ARV-REQ');
+
+          // LocalStorage मधील तात्पुरता स्टेटस ओव्हरराईड चेक
+          let effectiveStatus = item.status || 'Pending Verification';
+          if (typeof window !== 'undefined') {
+            const cachedStatus = localStorage.getItem(`STATUS_${rawId}`) || localStorage.getItem(`STATUS_${displayId}`);
+            if (cachedStatus) {
+              effectiveStatus = cachedStatus;
+            }
+          }
+
+          return {
+            id: displayId,
+            applicantName: item.applicant_name || item.applicantName || 'ग्राहक',
+            serviceName: item.service_name || item.serviceName || 'शासकीय सेवा',
+            mobile: item.mobile || item.contact || '-',
+            email: item.user_email || item.applicant_email || '',
+            totalFee: item.total_fee || item.fee || '₹50',
+            utr: item.utr || '-',
+            paymentProof: item.payment_proof || '',
+            status: effectiveStatus,
+            rejectionReason: item.rejection_reason || item.rejectionReason || '',
+            date: item.created_at ? new Date(item.created_at).toLocaleDateString('mr-IN') : new Date().toLocaleDateString('mr-IN'),
+            createdAt: item.created_at ? new Date(item.created_at).toLocaleString('en-IN') : '-',
+            docs: item.docs || [],
+            details: item.details || {},
+            category: item.category || '-',
+            gender: item.gender || '-',
+            govtFee: item.govt_fee || '0',
+            serviceFee: item.service_fee || '100'
+          };
+        });
+      }
+
+      // 2. LocalStorage बॅकअप (फक्त अतिरिक्त लोकल अर्ज असतील तरच)
       let localList: any[] = [];
       try {
         localList = JSON.parse(localStorage.getItem('AIRAVAT_ALL_APPLICATIONS') || '[]');
-      } catch (e) {}
-
-      let combined: any[] = [];
-      if (dbApps && Array.isArray(dbApps) && dbApps.length > 0) {
-        const formattedDb = dbApps.map((item: any) => ({
-          id: item.req_code || item.id || `ARV-${item.id}`,
-          applicantName: item.applicant_name || item.user_name || 'Applicant',
-          applicantEmail: item.applicant_email || '',
-          serviceName: item.service_name || 'Govt Service',
-          mobile: item.mobile || '-',
-          totalFee: item.total_fee || '₹50',
-          utr: item.utr || '-',
-          status: item.status || 'Pending Verification',
-          paymentProof: item.payment_proof || '',
-          docs: item.docs || [],
-          createdAt: item.created_at ? new Date(item.created_at).toLocaleString('en-IN') : '-'
-        }));
-        combined = [...formattedDb];
+      } catch (e) {
+        localList = [];
       }
 
-      localList.forEach((loc: any) => {
-        if (!combined.some((c: any) => String(c.id) === String(loc.id))) {
-          combined.push(loc);
-        }
+      const existingIds = new Set(formattedDbApps.map((a: any) => String(a.id)));
+      const extraLocals = localList.filter((loc: any) => {
+        const lId = String(loc.id || '');
+        return lId && !existingIds.has(lId) && !lId.startsWith('AIR-');
       });
 
-      setApplications(combined);
+      const finalApplications = [...formattedDbApps, ...extraLocals];
+      setApplications(finalApplications as any);
     } catch (err) {
       console.error('loadAdminData error:', err);
     }

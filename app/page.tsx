@@ -3487,11 +3487,12 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 
                               // ३. Supabase Database मध्ये कायमस्वरूपी सेव्ह करणे (Admin Panel Sync)
                               try {
-                                const userEmail = localStorage.getItem('airavat_user_email') || 'sarthaknikam039@gmail.com';
-                                await (supabase as any).from('applications').insert([{
+                                const userEmail = localStorage.getItem('airavat_user_email') || sessionUser?.email || 'sarthaknikam039@gmail.com';
+                                const appRecord = {
                                   req_code: finalApp.id,
                                   applicant_name: finalApp.applicantName,
                                   applicant_email: userEmail,
+                                  user_email: userEmail, // दोन्ही कॉलम्स भरल्यामुळे माय ॲप्लिकेशन्स व ॲडमिन दोन्हीकडे १००% दिसेल
                                   service_name: finalApp.serviceName,
                                   mobile: finalApp.mobile,
                                   total_fee: String(finalApp.totalFee || '₹50'),
@@ -3501,7 +3502,25 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                                   details: finalApp,
                                   docs: finalApp.docs,
                                   created_at: new Date().toISOString()
-                                }]);
+                                };
+
+                                const { data: insertedData, error: insErr } = await (supabase as any)
+                                  .from('applications')
+                                  .insert([appRecord])
+                                  .select();
+
+                                if (!insErr && insertedData && insertedData[0]) {
+                                  // त्वरित 'My Applications' स्टेट अपडेट करणे (पेज रिफ्रेश न करता दिसेल)
+                                  setOrders((prevOrders: any[]) => [insertedData[0], ...(prevOrders || [])]);
+                                  setSelectedOrder(insertedData[0]);
+                                } else {
+                                  // Fallback: लोकल ऑब्जेक्ट ॲड करणे
+                                  setOrders((prevOrders: any[]) => [{ ...finalApp, ...appRecord }, ...(prevOrders || [])]);
+                                }
+
+                                if (typeof loadOrders === 'function') {
+                                  loadOrders();
+                                }
                               } catch (dbErr) {
                                 console.error('Database save error:', dbErr);
                               }
