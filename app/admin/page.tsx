@@ -84,42 +84,37 @@ function AdminConsole() {
 
  const loadAdminData = async () => {
     try {
-      // 1. Supabase मधून सर्व रिअल कस्टमर ॲप्लिकेशन्स आणणे
+      // थेट क्लाउड सुपबेस (Supabase) मधून सर्व युझर्सचे रिअल अर्ज खेचणे
       const { data: dbApps, error } = await (supabase as any)
         .from('applications')
         .select('*')
-        .order('created_at', { ascending: false });
+        .order('id', { ascending: false });
 
-      let formattedDbApps: any[] = [];
+      if (error) {
+        console.error('Supabase fetch applications error:', error);
+        return;
+      }
 
-      if (!error && Array.isArray(dbApps)) {
-        formattedDbApps = dbApps.map((item: any) => {
-          const rawId = item.id ? String(item.id) : '';
+      if (Array.isArray(dbApps)) {
+        const formatted = dbApps.map((item: any) => {
+          const rawId = String(item.id || '');
           const reqCode = item.req_code || item.requestCode || '';
-          const displayId = reqCode || (rawId ? `ARV-${rawId}` : 'ARV-REQ');
-
-          // LocalStorage मधील तात्पुरता स्टेटस ओव्हरराईड चेक
-          let effectiveStatus = item.status || 'Pending Verification';
-          if (typeof window !== 'undefined') {
-            const cachedStatus = localStorage.getItem(`STATUS_${rawId}`) || localStorage.getItem(`STATUS_${displayId}`);
-            if (cachedStatus) {
-              effectiveStatus = cachedStatus;
-            }
-          }
+          const displayId = reqCode || (rawId.startsWith('ARV-') ? rawId : `ARV-${rawId}`);
 
           return {
             id: displayId,
-            applicantName: item.applicant_name || item.applicantName || 'ग्राहक',
+            dbId: item.id,
+            applicantName: item.applicant_name || item.applicantName || item.user_name || item.name || 'ग्राहक',
             serviceName: item.service_name || item.serviceName || 'शासकीय सेवा',
             mobile: item.mobile || item.contact || '-',
-            email: item.user_email || item.applicant_email || '',
+            email: item.applicant_email || item.user_email || '',
             totalFee: item.total_fee || item.fee || '₹50',
             utr: item.utr || '-',
             paymentProof: item.payment_proof || '',
-            status: effectiveStatus,
-            rejectionReason: item.rejection_reason || item.rejectionReason || '',
-            date: item.created_at ? new Date(item.created_at).toLocaleDateString('mr-IN') : new Date().toLocaleDateString('mr-IN'),
-            createdAt: item.created_at ? new Date(item.created_at).toLocaleString('en-IN') : '-',
+            status: item.status || 'Pending Verification',
+            rejectionReason: item.rejection_reason || '',
+            date: item.created_at ? new Date(item.created_at).toLocaleString('mr-IN') : '-',
+            createdAt: item.created_at || new Date().toISOString(),
             docs: item.docs || [],
             details: item.details || {},
             category: item.category || '-',
@@ -128,24 +123,10 @@ function AdminConsole() {
             serviceFee: item.service_fee || '100'
           };
         });
+
+        // डुप्लिकेट्स न येता थेट सर्व रिअल अर्ज स्टेटमध्ये सेट करणे
+        setApplications(formatted as any);
       }
-
-      // 2. LocalStorage बॅकअप (फक्त अतिरिक्त लोकल अर्ज असतील तरच)
-      let localList: any[] = [];
-      try {
-        localList = JSON.parse(localStorage.getItem('AIRAVAT_ALL_APPLICATIONS') || '[]');
-      } catch (e) {
-        localList = [];
-      }
-
-      const existingIds = new Set(formattedDbApps.map((a: any) => String(a.id)));
-      const extraLocals = localList.filter((loc: any) => {
-        const lId = String(loc.id || '');
-        return lId && !existingIds.has(lId) && !lId.startsWith('AIR-');
-      });
-
-      const finalApplications = [...formattedDbApps, ...extraLocals];
-      setApplications(finalApplications as any);
     } catch (err) {
       console.error('loadAdminData error:', err);
     }

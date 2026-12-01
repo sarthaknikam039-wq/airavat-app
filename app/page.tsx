@@ -2621,6 +2621,80 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                           <span>Application Completed & Submitted to Portal</span>
                         </div>
                       </div>
+
+                      {/* Download Official Receipt Button */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const recId = selectedOrder.req_code || selectedOrder.requestCode || selectedOrder.id || 'ARV-ORDER';
+                          const recName = selectedOrder.applicant_name || selectedOrder.applicantName || 'ग्राहक';
+                          const recService = selectedOrder.service_name || selectedOrder.serviceName || 'शासकीय सेवा';
+                          const recUtr = selectedOrder.utr || '-';
+                          const recFee = selectedOrder.total_fee || selectedOrder.totalFee || selectedOrder.fee || '₹50';
+                          const recStatus = selectedOrder.status || 'Submitted';
+                          const recDate = selectedOrder.created_at 
+                            ? new Date(selectedOrder.created_at).toLocaleString('mr-IN') 
+                            : new Date().toLocaleString('mr-IN');
+
+                          const receiptWindow = window.open('', '_blank');
+                          if (receiptWindow) {
+                            receiptWindow.document.write(`
+                              <!DOCTYPE html>
+                              <html>
+                                <head>
+                                  <title>AIRAVAT पावती - ${recId}</title>
+                                  <meta charset="utf-8" />
+                                  <style>
+                                    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 30px; background: #f1f5f9; color: #0f172a; }
+                                    .receipt-card { max-width: 520px; margin: auto; background: #ffffff; padding: 28px; border-radius: 20px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1); border: 1px solid #e2e8f0; }
+                                    .header { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px dashed #cbd5e1; padding-bottom: 16px; margin-bottom: 16px; }
+                                    .title { font-size: 18px; font-weight: 800; color: #0284c7; }
+                                    .badge { background: #e0f2fe; color: #0369a1; padding: 4px 10px; border-radius: 9999px; font-size: 11px; font-weight: bold; }
+                                    .row { display: flex; justify-content: space-between; padding: 9px 0; font-size: 13px; border-bottom: 1px solid #f8fafc; }
+                                    .row span { color: #64748b; }
+                                    .row b { color: #1e293b; font-weight: 600; }
+                                    .total-box { margin-top: 16px; padding: 14px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; }
+                                    .total-box span { font-weight: bold; color: #166534; font-size: 14px; }
+                                    .total-box b { font-size: 18px; color: #15803d; }
+                                    .footer { text-align: center; margin-top: 20px; font-size: 11px; color: #94a3b8; }
+                                  </style>
+                                </head>
+                                <body>
+                                  <div class="receipt-card">
+                                    <div class="header">
+                                      <div>
+                                        <div class="title">AIRAVAT SEVA</div>
+                                        <div style="font-size: 11px; color: #64748b;">अधिकृत अर्ज पावती</div>
+                                      </div>
+                                      <div class="badge">${recStatus}</div>
+                                    </div>
+                                    <div class="row"><span>अर्ज क्रमांक (Application ID):</span><b>${recId}</b></div>
+                                    <div class="row"><span>अर्जदाराचे नाव:</span><b>${recName}</b></div>
+                                    <div class="row"><span>निवडलेली सेवा:</span><b>${recService}</b></div>
+                                    <div class="row"><span>12-Digit UTR:</span><b>${recUtr}</b></div>
+                                    <div class="row"><span>तारीख व वेळ:</span><b>${recDate}</b></div>
+                                    <div class="total-box">
+                                      <span>एकूण भरलेली फी:</span>
+                                      <b>${recFee}</b>
+                                    </div>
+                                    <div class="footer">ही अधिकृत डिजिटल पावती आहे. स्वाक्षरीची आवश्यकता नाही.</div>
+                                  </div>
+                                  <script>
+                                    window.onload = function() {
+                                      window.print();
+                                    };
+                                  </script>
+                                </body>
+                              </html>
+                            `);
+                            receiptWindow.document.close();
+                          }
+                        }}
+                        className="mt-4 w-full py-2.5 px-4 bg-gradient-to-r from-cyan-600 to-sky-600 hover:from-cyan-500 hover:to-sky-500 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-lg shadow-cyan-900/30 transition-all cursor-pointer border border-cyan-400/20 active:scale-[0.98]"
+                      >
+                        <span>📄 अधिकृत पावती डाउनलोड करा (Download Receipt)</span>
+                      </button>
+
                     </div>
                   </div>
                 </div>
