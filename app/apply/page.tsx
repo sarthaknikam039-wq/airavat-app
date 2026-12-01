@@ -84,12 +84,12 @@ function ApplyForm() {
     }));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+ const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg("");
 
     if (!paymentUtr || paymentUtr.trim().length < 6) {
-      setErrorMsg("कृपया किमान ६ ते १२ अंकी वैध UPI UTR नंबर टाका.");
+      alert("Krupaya 6 te 12 digit UTR number taka.");
       return;
     }
 
@@ -101,13 +101,8 @@ function ApplyForm() {
         .insert([
           {
             service_name: serviceParam,
-            applicant_name: fullName.trim() || "ग्राहक",
-            mobile_number: mobileNumber.trim() || null,
-            fee: Number(feeParam) || 50,
-            utr_number: paymentUtr.trim(),
+            applicant_name: fullName.trim() || "Grahak",
             status: "Submitted",
-            progress_percent: 25,
-            instructions: instructions.trim() || null,
           },
         ])
         .select()
@@ -116,21 +111,21 @@ function ApplyForm() {
       setUploading(false);
 
       if (error) {
-        console.error("Supabase Error:", error);
-        setErrorMsg("डेटाबेस त्रुटी: " + error.message);
+        alert("Supabase Error:\nMessage: " + error.message + "\nDetails: " + (error.details || "None") + "\nHint: " + (error.hint || "None"));
+        setErrorMsg(error.message);
       } else {
-        const generatedToken = `ARV-${data?.id || Math.floor(100 + Math.random() * 900)}`;
-        setSuccessToken(generatedToken);
+        alert("Form successfully submit jhala! New ID: " + data?.id);
+        setSuccessToken(`ARV-${data?.id}`);
         setTimeout(() => {
-          router.push(`/track?id=${data?.id || ""}`);
+          router.push(`/admin`);
         }, 1200);
       }
     } catch (err: any) {
       setUploading(false);
-      setErrorMsg(err.message || "सबमिट करताना त्रुटी आली.");
+      alert("Network / System Catch Error: " + err.message);
+      setErrorMsg(err.message || "Submitting error.");
     }
   };
-
   return (
     <main className="min-h-screen bg-slate-950 text-white font-sans p-4 md:p-8 flex items-center justify-center">
       <div className="max-w-2xl w-full bg-slate-900 border border-slate-800 p-6 md:p-8 rounded-3xl shadow-2xl space-y-6">
