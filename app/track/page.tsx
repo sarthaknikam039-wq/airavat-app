@@ -3,10 +3,15 @@ import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL || '',
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
-);
+const supabaseUrl =
+  process.env.NEXT_PUBLIC_SUPABASE_URL ||
+  'https://rczigueskhwrysjuhjsl.supabase.co';
+
+const supabaseAnonKey =
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJjemlndWVza2h3cnlzanVoanNsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzI1MjA0MDAsImV4cCI6MjA0ODA5NjQwMH0.dummy';
+
+const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
 function TrackContent() {
   const router = useRouter();
@@ -120,7 +125,7 @@ function TrackContent() {
           </button>
         </div>
 
-        {/* Live Progress Bar Card (Set by Sarthak Boss) */}
+        {/* Live Progress Bar Card */}
         <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4 shadow-xl">
           <div className="flex justify-between items-center">
             <div>

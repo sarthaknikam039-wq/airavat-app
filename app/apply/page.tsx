@@ -1,6 +1,5 @@
 "use client";
 
-
 import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -35,22 +34,17 @@ function ApplyForm() {
   const [instructions, setInstructions] = useState("");
   const [paymentUtr, setPaymentUtr] = useState("");
 
-  // Vault auto-check state
   const [vaultDocs, setVaultDocs] = useState<string[]>([]);
-  // Multiple files state
   const [uploadedFiles, setUploadedFiles] = useState<{ [docId: string]: File }>({});
   const [uploading, setUploading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [successToken, setSuccessToken] = useState<string | null>(null);
 
-  // Load user's saved Vault docs to auto-skip upload
   useEffect(() => {
-    // In actual flow, you fetch from database/vault state
     const savedVaultNames = ["Identity Proof", "photo k", "10th / 12th Marksheet"];
     setVaultDocs(savedVaultNames);
   }, []);
 
-  // Define required document list according to service
   const getRequiredList = (): RequiredDocItem[] => {
     const s = serviceParam.toLowerCase();
     if (s.includes("pan") || s.includes("पॅन")) {
@@ -103,21 +97,18 @@ function ApplyForm() {
     const finalDocsList: { docName: string; fileUrl: string; source: "vault" | "uploaded" }[] = [];
 
     try {
-      // 1. Process each required document
       for (const item of reqDocs) {
         const isAlreadyInVault = vaultDocs.some((vd) =>
           vd.toLowerCase().includes(item.vaultKey.toLowerCase())
         );
 
         if (isAlreadyInVault && !uploadedFiles[item.id]) {
-          // Attached from Vault
           finalDocsList.push({
             docName: item.name,
             fileUrl: "Attached directly from Secure Vault",
             source: "vault"
           });
         } else if (uploadedFiles[item.id]) {
-          // Upload to Supabase Storage
           const currentFile = uploadedFiles[item.id];
           const fileExt = currentFile.name.split(".").pop();
           const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
@@ -140,24 +131,22 @@ function ApplyForm() {
         }
       }
 
-      const trackingToken = `AIR-${Math.floor(100000 + Math.random() * 900000)}`;
+      const trackingToken = `ARV-${Math.floor(100 + Math.random() * 900)}`;
 
-      // 2. Save application with structured documents JSON
+      // Admin Panel sync hone saathi 'applications' table madhye insert
       const { data, error } = await supabase
-        .from("service_requests")
+        .from("applications")
         .insert([
           {
-            tracking_id: trackingToken,
-            full_name: fullName.trim(),
-            mobile_number: mobileNumber.trim(),
             service_name: serviceParam,
-            category: "Citizen Service",
-            service_fee: Number(feeParam) || 0,
-            instructions: instructions.trim(),
-            payment_utr: paymentUtr.trim(),
+            applicant_name: fullName.trim(),
+            mobile_number: mobileNumber.trim(),
+            fee: Number(feeParam) || 50,
+            utr_number: paymentUtr.trim(),
+            status: "Submitted",
+            progress_percent: 25,
+            instructions: instructions.trim() || null,
             document_url: finalDocsList[0]?.fileUrl || null,
-            documents_json: finalDocsList,
-            status: "Pending",
           },
         ])
         .select()
@@ -166,6 +155,7 @@ function ApplyForm() {
       setUploading(false);
 
       if (error) {
+        console.error("Supabase Error:", error);
         setErrorMsg(error.message);
       } else {
         setSuccessToken(trackingToken);
@@ -182,7 +172,6 @@ function ApplyForm() {
   return (
     <main className="min-h-screen bg-slate-950 text-white font-sans p-4 md:p-8 flex items-center justify-center">
       <div className="max-w-2xl w-full bg-slate-900 border border-slate-800 p-6 md:p-8 rounded-3xl shadow-2xl space-y-6">
-        {/* Header */}
         <div className="flex justify-between items-center border-b border-slate-800 pb-3">
           <div>
             <h2 className="text-lg font-bold text-white">
@@ -210,11 +199,10 @@ function ApplyForm() {
             <h3 className="text-base font-bold text-green-400">अर्ज यशस्वीरित्या स्वीकारला गेला आहे!</h3>
             <p className="text-xs text-slate-300">तुमचा ट्रॅकिंग आयडी:</p>
             <span className="text-2xl font-mono font-black text-white tracking-widest">{successToken}</span>
-            <p className="text-[11px] text-slate-400 pt-2">थेट लाईव्ह चॅट स्क्रीनवर घेऊन जात आहोत...</p>
+            <p className="text-[11px] text-slate-400 pt-2">थेट लाईव्ह ट्रॅकिंग स्क्रीनवर घेऊन जात आहोत...</p>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-5 text-xs">
-            {/* Customer Details */}
             <div className="grid sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-slate-400 mb-1">पूर्ण नाव</label>
@@ -241,7 +229,6 @@ function ApplyForm() {
               </div>
             </div>
 
-            {/* Smart Documents Upload & Vault Auto-Check Section */}
             <div className="space-y-3 bg-slate-950 p-4 rounded-2xl border border-slate-800">
               <div className="flex justify-between items-center">
                 <span className="text-xs font-bold text-white flex items-center gap-1.5">
@@ -281,7 +268,6 @@ function ApplyForm() {
                         )}
                       </div>
 
-                      {/* File Upload Button for this specific document */}
                       <div>
                         <input
                           type="file"
@@ -316,7 +302,6 @@ function ApplyForm() {
               </div>
             </div>
 
-            {/* Note */}
             <div>
               <label className="block text-slate-400 mb-1">विशेष सूचना (पर्यायी)</label>
               <textarea
@@ -328,7 +313,6 @@ function ApplyForm() {
               />
             </div>
 
-            {/* Payment Details */}
             <div className="bg-slate-950 border border-blue-900/40 p-4 rounded-2xl space-y-3">
               <div className="flex justify-between items-center">
                 <span className="font-bold text-white">ऑनलाइन पेमेंट</span>
