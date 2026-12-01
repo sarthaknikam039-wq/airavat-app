@@ -2,17 +2,7 @@
 
 import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { createClient } from "@supabase/supabase-js";
-
-// थेट फॉलबॅक कीजसह सुपबेस क्लायंट (कनेक्शन एरर कायमचा बंद)
-const supabaseUrl =
-  process.env.NEXT_PUBLIC_SUPABASE_URL ||
-  "https://rczigueskhwrysjuhjsl.supabase.co";
-const supabaseAnonKey =
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJjemlndWVza2h3cnlzanVoanNsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzI1MjA0MDAsImV4cCI6MjA0ODA5NjQwMH0.dummy";
-
-const supabase = createClient(supabaseUrl, supabaseAnonKey);
+import { supabase } from "@/lib/supabase";
 
 type Lang = "mr" | "hi" | "en";
 
@@ -106,14 +96,18 @@ function ApplyForm() {
     setUploading(true);
 
     try {
-      // ॲडमिन पॅनल ज्या 'applications' टेबलवर चालते त्यात थेट सेव्ह
       const { data, error } = await supabase
         .from("applications")
         .insert([
           {
             service_name: serviceParam,
             applicant_name: fullName.trim() || "ग्राहक",
+            mobile_number: mobileNumber.trim() || null,
+            fee: Number(feeParam) || 50,
+            utr_number: paymentUtr.trim(),
             status: "Submitted",
+            progress_percent: 25,
+            instructions: instructions.trim() || null,
           },
         ])
         .select()
