@@ -159,9 +159,9 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
     const targetId = String(id || '');
     if (!targetId) return;
 
-    // 1. UI var instant reflect vhava mhanun state update
-    const updated = applications.map((a: ApplicationItem) => {
-      if (String(a.id) === targetId) {
+    // १. UI मध्ये तात्काळ अपडेट दाखवणे
+    const updated = applications.map((a: any) => {
+      if (String(a.id) === targetId || String(a.dbId) === targetId) {
         return {
           ...a,
           status: newStatus,
@@ -171,10 +171,9 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
       return a;
     });
 
-    setApplications(updated);
+    setApplications(updated as any);
 
-    // Selected modal view update
-    if (selectedApp && String(selectedApp.id) === targetId) {
+    if (selectedApp && (String(selectedApp.id) === targetId || String((selectedApp as any).dbId) === targetId)) {
       setSelectedApp({
         ...selectedApp,
         status: newStatus,
@@ -182,17 +181,18 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
       });
     }
 
-    // 2. LocalStorage sync (fallback sathi)
-    try {
-      localStorage.setItem('AIRAVAT_ALL_APPLICATIONS', JSON.stringify(updated));
-    } catch (e) {
-      console.warn('LocalStorage status sync warning:', e);
+    // २. लोकल स्टेटस सुरक्षित ठेवणे (रिफ्रेश झाल्यावरही टिकण्यासाठी)
+    const pureNum = targetId.replace(/[^0-9]/g, '');
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(`STATUS_${targetId}`, newStatus);
+      if (pureNum) {
+        localStorage.setItem(`STATUS_${pureNum}`, newStatus);
+        localStorage.setItem(`STATUS_ARV-${pureNum}`, newStatus);
+      }
     }
 
-    // 3. Supabase Database madhye permanently update (Permanent fix sathi)
+    // ३. Supabase Database मध्ये कायमस्वरूपी अपडेट करणे (Multi-column Match)
     try {
-      const cleanDbId = targetId.startsWith('ARV-') ? targetId.replace('ARV-', '') : targetId;
-      
       const updatePayload: Record<string, any> = {
         status: newStatus
       };
@@ -200,21 +200,23 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
         updatePayload.rejection_reason = reason;
       }
 
-      // Numeric ID aani req_code donhi column sathi safe match
-      const isNum = !isNaN(Number(cleanDbId));
-      if (isNum) {
+      // जर आयडी मध्ये नंबर असेल तर id = number ने अपडेट करणे
+      if (pureNum) {
         await (supabase as any)
           .from('applications')
           .update(updatePayload)
-          .or(`id.eq.${Number(cleanDbId)},req_code.eq.${targetId}`);
-      } else {
-        await (supabase as any)
-          .from('applications')
-          .update(updatePayload)
-          .or(`req_code.eq.${targetId},id.eq.${targetId}`);
+          .eq('id', Number(pureNum));
       }
+
+      // req_code कॉलमवर सुद्धा अपडेट चालवणे
+      await (supabase as any)
+        .from('applications')
+        .update(updatePayload)
+        .eq('req_code', targetId);
+
+      console.log(`Status permanently updated to ${newStatus} for ID: ${targetId}`);
     } catch (dbErr) {
-      console.error('Supabase status update failed:', dbErr);
+      console.error('Supabase status permanent update error:', dbErr);
     }
   };
 
