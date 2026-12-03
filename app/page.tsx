@@ -1979,7 +1979,6 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
       const { data, error } = await (supabase as any)
         .from('applications')
         .select('*')
-        .or(`applicant_email.eq.${currentEmail},user_email.eq.${currentEmail}`)
         .order('id', { ascending: false });
 
       if (!error && data && Array.isArray(data)) {
@@ -3561,20 +3560,26 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 
                               // ३. Supabase Database मध्ये कायमस्वरूपी सेव्ह करणे (Admin Panel Sync)
                               try {
-                                const userEmail = localStorage.getItem('airavat_user_email') || sessionUser?.email || 'sarthaknikam039@gmail.com';
+                                const storedEmail = typeof window !== 'undefined' ? localStorage.getItem('airavat_user_email') : null;
+                                const userEmail = storedEmail || 'sarthaknikam039@gmail.com';
+                                const activeUtr = (typeof utrNumber !== 'undefined' && utrNumber) ? String(utrNumber).trim() : ((finalApp as any)?.utr || 'DIRECT');
+
                                 const appRecord = {
-                                  req_code: finalApp.id,
-                                  applicant_name: finalApp.applicantName,
+                                  req_code: String((finalApp as any)?.id || Date.now()),
+                                  applicant_name: (finalApp as any)?.applicantName || 'Customer',
                                   applicant_email: userEmail,
-                                  user_email: userEmail, // दोन्ही कॉलम्स भरल्यामुळे माय ॲप्लिकेशन्स व ॲडमिन दोन्हीकडे १००% दिसेल
-                                  service_name: finalApp.serviceName,
-                                  mobile: finalApp.mobile,
-                                  total_fee: String(finalApp.totalFee || '₹50'),
-                                  utr: finalApp.utr,
-                                  payment_proof: uploadedProofUrl || '',
-                                  status: 'Pending Verification',
-                                  details: finalApp,
-                                  docs: finalApp.docs,
+                                  user_email: userEmail,
+                                  service_name: (finalApp as any)?.serviceName || 'Govt Service',
+                                  mobile: (finalApp as any)?.mobile || '',
+                                  total_fee: String((finalApp as any)?.totalFee || '₹50'),
+                                  fee: 50,
+                                  utr: activeUtr,
+                                  utr_number: activeUtr,
+                                  status: 'In Progress',
+                                  progress_percent: 25,
+                                  admin_notes: 'Application received and under processing',
+                                  notes: (finalApp as any)?.notes || '',
+                                  details: finalApp || {},
                                   created_at: new Date().toISOString()
                                 };
 
@@ -3583,17 +3588,28 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                                   .insert([appRecord])
                                   .select();
 
-                                if (!insErr && insertedData && insertedData[0]) {
-                                  // त्वरित 'My Applications' स्टेट अपडेट करणे (पेज रिफ्रेश न करता दिसेल)
-                                  setOrders((prevOrders: any[]) => [insertedData[0], ...(prevOrders || [])]);
-                                  setSelectedOrder(insertedData[0]);
-                                } else {
-                                  // Fallback: लोकल ऑब्जेक्ट ॲड करणे
-                                  setOrders((prevOrders: any[]) => [{ ...finalApp, ...appRecord }, ...(prevOrders || [])]);
+                                if (insErr) {
+                                  console.error('Supabase direct insert error:', insErr);
+                                }
+
+                                const savedRecord = (insertedData && insertedData[0]) ? insertedData[0] : { ...finalApp, ...appRecord, id: Date.now() };
+
+                                if (typeof setOrders === 'function') {
+                                  setOrders((prevOrders: any[]) => [savedRecord, ...(prevOrders || [])]);
+                                }
+                                if (typeof setSelectedOrder === 'function') {
+                                  setSelectedOrder(savedRecord);
+                                }
+
+                                if (typeof window !== 'undefined') {
+                                  try {
+                                    const existing = JSON.parse(localStorage.getItem('airavat_my_orders') || '[]');
+                                    localStorage.setItem('airavat_my_orders', JSON.stringify([savedRecord, ...existing]));
+                                  } catch (e) {}
                                 }
 
                                 if (typeof loadOrders === 'function') {
-                                  loadOrders();
+                                  await loadOrders();
                                 }
                               } catch (dbErr) {
                                 console.error('Database save error:', dbErr);
