@@ -1271,6 +1271,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 
  const [chatMessages, setChatMessages] = useState<any[]>([]);
   const [inputChatMessage, setInputChatMessage] = useState('');
+  const [isUserBlocked, setIsUserBlocked] = useState<boolean>(false);
 
   // Real-time Chat Sync with Supabase (messages table)
   useEffect(() => {
@@ -1373,21 +1374,39 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
     };
   }, [isAdminHelpOpen]);
 
-  // Unified single handler (duplicates thambavnyasathi)
+  // Unified single handler (duplicates thambavnyasathi + Auto Register & Block Check)
   const handleSendCustomerMessage = async () => {
     const textToSend = (inputChatMessage || "").trim();
     if (!textToSend) return;
 
     let targetEmail = "sarthaknikam039@gmail.com";
+    let targetName = "SARTHAK NIKAM";
     try {
       const u = JSON.parse(localStorage.getItem("AIRAVAT_CURRENT_USER") || "{}");
       if (u && u.email) {
         targetEmail = u.email.trim().toLowerCase();
+        if (u.name) targetName = u.name;
       } else {
         const directEmail = localStorage.getItem('airavat_user_email');
         if (directEmail) targetEmail = directEmail.trim().toLowerCase();
+        const directName = localStorage.getItem('airavat_user_name');
+        if (directName) targetName = directName;
       }
     } catch(e) {}
+
+    // 1. Spammer block check (Direct Supabase query, kontahi lal error yenar nahi)
+    try {
+      const { data: userRow } = await (supabase as any)
+        .from('chat_users')
+        .select('is_blocked')
+        .eq('email', targetEmail)
+        .maybeSingle();
+
+      if (userRow && userRow.is_blocked) {
+        alert("Admin ne tumchi chat block keli aahe. Tumhi message pathavu shakat nahi, fakt updates disnar.");
+        return;
+      }
+    } catch (bErr) {}
 
     const nowTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     const tempId = "cust-" + Date.now();
@@ -1404,7 +1423,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 
     setInputChatMessage("");
 
-    // UI var ekdach dakhavne
+    // UI var instant display
     setChatMessages((prev: any[]) => {
       const exists = prev.some((m: any) => String(m.id) === String(userMsg.id));
       if (exists) return prev;
@@ -1414,7 +1433,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
     try {
       let all: Record<string, any> = JSON.parse(localStorage.getItem('AIRAVAT_SUPPORT_CHATS') || '{}');
       if (!all[targetEmail]) {
-        all[targetEmail] = { name: "SARTHAK NIKAM", email: targetEmail, messages: [] };
+        all[targetEmail] = { name: targetName, email: targetEmail, messages: [] };
       }
       const isDuplicate = (all[targetEmail].messages || []).some((m: any) => String(m.id) === String(userMsg.id));
       if (!isDuplicate) {
@@ -1423,8 +1442,17 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
       }
     } catch(e) {}
 
-    // Supabase insert (alert kadhun takle aahe)
+    // Supabase Multi-user sync
     try {
+      // Auto-register user in admin list with online status
+      await (supabase as any).from('chat_users').upsert({
+        email: targetEmail,
+        name: targetName,
+        is_online: true,
+        last_seen: new Date().toISOString()
+      });
+
+      // Send message
       await (supabase as any)
         .from('messages')
         .insert([
@@ -4108,22 +4136,30 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
               </div>
 
               {/* Input Box */}
-              <div className="p-3 border-t border-slate-800 bg-slate-950/50 flex items-center gap-2">
-                <input
-                  type="text"
-                  value={inputChatMessage}
-                  onChange={(e) => setInputChatMessage(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleSendCustomerMessage()}
-                  placeholder="Type your message here..."
-                  className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
-                />
-                <button
-                  type="button"
-                  onClick={handleSendCustomerMessage}
-                  className="bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-xs px-4 py-2.5 rounded-xl transition-all shadow-md active:scale-95"
-                >
-                  Send
-                </button>
+              <div className="p-3 border-t border-slate-800 bg-slate-950/50">
+                {isUserBlocked ? (
+                  <div className="p-2.5 bg-rose-500/10 border border-rose-500/30 rounded-xl text-center text-xs text-rose-400 font-semibold">
+                    🚫 Admin ने चॅट तात्पुरती मर्यादित केली आहे. फक्त ॲडमिनचे मेसेज दिसतील.
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={inputChatMessage}
+                      onChange={(e) => setInputChatMessage(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && handleSendCustomerMessage()}
+                      placeholder="Type your message here..."
+                      className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleSendCustomerMessage}
+                      className="bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-xs px-4 py-2.5 rounded-xl transition-all shadow-md active:scale-95"
+                    >
+                      Send
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </div>

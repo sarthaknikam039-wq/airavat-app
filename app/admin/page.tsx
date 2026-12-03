@@ -325,6 +325,61 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
       (app.id || '').toLowerCase().includes(q)
     );
   });
+  // Supabase chat_users real-time sync (Bina message aalele sagle accounts list madhe distil)
+  useEffect(() => {
+    const fetchChatUsersAndSync = async () => {
+      try {
+        const { data: dbUsers, error } = await (supabase as any)
+          .from('chat_users')
+          .select('*')
+          .order('last_seen', { ascending: false });
+
+        if (!error && dbUsers && dbUsers.length > 0) {
+          setChatAccounts((prev: any) => {
+            const updated = { ...prev };
+            dbUsers.forEach((u: any) => {
+              const emailKey = (u.email || '').trim().toLowerCase();
+              if (!emailKey) return;
+
+              if (!updated[emailKey]) {
+                updated[emailKey] = {
+                  name: u.name || emailKey.split('@')[0],
+                  email: emailKey,
+                  messages: [],
+                  is_online: u.is_online,
+                  is_blocked: u.is_blocked
+                };
+              } else {
+                updated[emailKey] = {
+                  ...updated[emailKey],
+                  name: u.name || updated[emailKey].name,
+                  is_online: u.is_online,
+                  is_blocked: u.is_blocked
+                };
+              }
+            });
+            return updated;
+          });
+        }
+      } catch (err) {
+        console.error('Chat users sync error:', err);
+      }
+    };
+
+    fetchChatUsersAndSync();
+
+    // Supabase Real-time Listener for instant user appearance
+    const liveUsersChannel = (supabase as any)
+      .channel('admin_live_presence_feed')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_users' }, () => {
+        fetchChatUsersAndSync();
+      })
+      .subscribe();
+
+    return () => {
+      (supabase as any).removeChannel(liveUsersChannel);
+    };
+  }, []);
 
   const chatEmailsList = Object.keys(chatAccounts);
   const activeChat = chatAccounts[activeChatEmail];
@@ -753,41 +808,86 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
              <div className="flex-1 flex flex-col h-full bg-slate-900/40 overflow-hidden">
                 {activeChat ? (
                   <>
+                    {/* Header with Live Status & Block Button */}
                     <div className="h-14 px-5 bg-slate-900 border-b border-slate-800 flex items-center justify-between shrink-0">
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded-full bg-cyan-600/30 text-cyan-400 border border-cyan-500/40 flex items-center justify-center font-bold text-xs">
                           {(activeChat.name || activeChat.email).charAt(0).toUpperCase()}
                         </div>
                         <div>
-                          <h3 className="text-xs font-bold text-white leading-tight">{activeChat.name || activeChat.email}</h3>
-                          <span className="text-[10px] text-emerald-400 flex items-center gap-1 font-mono">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                          <div className="flex items-center gap-2">
+                            <h3 className="text-xs font-bold text-white leading-tight">{activeChat.name || activeChat.email}</h3>
+                            <span className={`text-[9px] px-2 py-0.5 rounded-full font-mono font-semibold ${
+                              (activeChat as any)?.is_blocked
+                                ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
+                                : (activeChat as any)?.is_online
+                                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                                : 'bg-slate-800 text-slate-400'
+                            }`}>
+                              {(activeChat as any)?.is_blocked ? '🚫 Blocked' : ((activeChat as any)?.is_online ? '● Online' : '○ Offline')}
+                            </span>
+                          </div>
+                          <span className="text-[10px] text-slate-400 flex items-center gap-1 font-mono">
                             {activeChat.email}
                           </span>
                         </div>
                       </div>
-                      <div className="relative">
+
+                      <div className="flex items-center gap-2">
+                        {/* 🚫 Block / Unblock Button */}
                         <button
                           type="button"
-                          onClick={() => setShowDeleteMenu(!showDeleteMenu)}
-                          className="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-lg text-xs font-mono font-bold border border-slate-700 flex items-center gap-1.5 transition-all"
+                          onClick={async () => {
+                            const isCurrentlyBlocked = !!(activeChat as any)?.is_blocked;
+                            const actionMsg = isCurrentlyBlocked 
+                              ? "या युझरला UNBLOCK करायचे आहे का? तो पुन्हा मेसेज करू शकेल." 
+                              : "या युझरला BLOCK करायचे आहे का? त्याला मेसेज पाठवता येणार नाही.";
+                            if (!window.confirm(actionMsg)) return;
+
+                            try {
+                              await (supabase as any)
+                                .from('chat_users')
+                                .upsert({
+                                  email: activeChat.email.trim().toLowerCase(),
+                                  is_blocked: !isCurrentlyBlocked
+                                });
+                              alert(isCurrentlyBlocked ? "युझर Unblock केला! ✓" : "युझर Block केला! 🚫");
+                            } catch(err) {
+                              console.error(err);
+                            }
+                          }}
+                          className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                            (activeChat as any)?.is_blocked
+                              ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-md'
+                              : 'bg-rose-600/80 hover:bg-rose-600 text-white border border-rose-500/50'
+                          }`}
                         >
-                          <span>⚙️ Chat Options</span>
-                          <span className="text-[9px]">▼</span>
+                          {(activeChat as any)?.is_blocked ? '✓ Unblock' : '🚫 Block'}
                         </button>
 
-                        {showDeleteMenu && (
-                          <div className="absolute right-0 mt-2 w-48 bg-slate-950 border border-slate-800 rounded-2xl shadow-2xl py-1.5 z-50">
-                            <button
-                              type="button"
-                              onClick={() => { setShowDeleteMenu(false); setDeleteConfirmOpen(true); }}
-                              className="w-full text-left px-3.5 py-2 text-xs font-bold text-rose-400 hover:bg-rose-500/10 flex items-center gap-2"
-                            >
-                              <span>🗑️</span>
-                              <span>Delete All Chat</span>
-                            </button>
-                          </div>
-                        )}
+                        <div className="relative">
+                          <button
+                            type="button"
+                            onClick={() => setShowDeleteMenu(!showDeleteMenu)}
+                            className="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-lg text-xs font-mono font-bold border border-slate-700 flex items-center gap-1.5 transition-all"
+                          >
+                            <span>⚙️</span>
+                            <span className="text-[9px]">▼</span>
+                          </button>
+
+                          {showDeleteMenu && (
+                            <div className="absolute right-0 mt-2 w-48 bg-slate-950 border border-slate-800 rounded-2xl shadow-2xl py-1.5 z-50">
+                              <button
+                                type="button"
+                                onClick={() => { setShowDeleteMenu(false); setDeleteConfirmOpen(true); }}
+                                className="w-full text-left px-3.5 py-2 text-xs font-bold text-rose-400 hover:bg-rose-500/10 flex items-center gap-2"
+                              >
+                                <span>🗑️</span>
+                                <span>Delete All Chat</span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
 
