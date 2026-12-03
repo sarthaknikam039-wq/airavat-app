@@ -325,59 +325,87 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
       (app.id || '').toLowerCase().includes(q)
     );
   });
-  // Supabase chat_users real-time sync (Bina message aalele sagle accounts list madhe distil)
+  // Supabase messages & chat_users real-time sync (Accounts + Messages direct display)
   useEffect(() => {
-    const fetchChatUsersAndSync = async () => {
+    const fetchAllAdminChats = async () => {
       try {
-        const { data: dbUsers, error } = await (supabase as any)
-          .from('chat_users')
+        // 1. Fetch all messages
+        const { data: allMsgs } = await (supabase as any)
+          .from('messages')
           .select('*')
-          .order('last_seen', { ascending: false });
+          .order('created_at', { ascending: true });
 
-        if (!error && dbUsers && dbUsers.length > 0) {
-          setChatAccounts((prev: any) => {
-            const updated = { ...prev };
-            dbUsers.forEach((u: any) => {
-              const emailKey = (u.email || '').trim().toLowerCase();
-              if (!emailKey) return;
+        // 2. Fetch users
+        const { data: dbUsers } = await (supabase as any)
+          .from('chat_users')
+          .select('*');
 
-              if (!updated[emailKey]) {
-                updated[emailKey] = {
-                  name: u.name || emailKey.split('@')[0],
-                  email: emailKey,
-                  messages: [],
-                  is_online: u.is_online,
-                  is_blocked: u.is_blocked
-                };
-              } else {
-                updated[emailKey] = {
-                  ...updated[emailKey],
-                  name: u.name || updated[emailKey].name,
-                  is_online: u.is_online,
-                  is_blocked: u.is_blocked
-                };
-              }
-            });
-            return updated;
+        const map: any = {};
+
+        // Register users first
+        if (dbUsers) {
+          dbUsers.forEach((u: any) => {
+            const em = (u.email || '').trim().toLowerCase();
+            if (!em) return;
+            map[em] = {
+              name: u.name || em.split('@')[0],
+              email: em,
+              messages: [],
+              is_online: u.is_online,
+              is_blocked: u.is_blocked
+            };
           });
         }
+
+        // Map messages to accounts
+        if (allMsgs) {
+          allMsgs.forEach((m: any) => {
+            const customerEmail = m.sender_email === 'admin' ? m.receiver_email : m.sender_email;
+            if (!customerEmail) return;
+            const em = customerEmail.trim().toLowerCase();
+
+            if (!map[em]) {
+              map[em] = {
+                name: em.split('@')[0],
+                email: em,
+                messages: [],
+                is_online: false,
+                is_blocked: false
+              };
+            }
+
+            map[em].messages.push({
+              id: String(m.id),
+              sender: m.sender_email === 'admin' ? 'admin' : 'user',
+              sender_role: m.sender_email === 'admin' ? 'admin' : 'customer',
+              text: m.message,
+              message: m.message,
+              time: new Date(m.created_at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+              created_at: m.created_at
+            });
+          });
+        }
+
+        setChatAccounts(map);
       } catch (err) {
-        console.error('Chat users sync error:', err);
+        console.error("Admin chats sync error:", err);
       }
     };
 
-    fetchChatUsersAndSync();
+    fetchAllAdminChats();
 
-    // Supabase Real-time Listener for instant user appearance
-    const liveUsersChannel = (supabase as any)
-      .channel('admin_live_presence_feed')
+    const msgSub = (supabase as any)
+      .channel('admin_global_chat_sync')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, () => {
+        fetchAllAdminChats();
+      })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_users' }, () => {
-        fetchChatUsersAndSync();
+        fetchAllAdminChats();
       })
       .subscribe();
 
     return () => {
-      (supabase as any).removeChannel(liveUsersChannel);
+      (supabase as any).removeChannel(msgSub);
     };
   }, []);
 
