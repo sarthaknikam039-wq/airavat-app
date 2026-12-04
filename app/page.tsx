@@ -2038,9 +2038,21 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
   const loadOrders = useCallback(async () => {
     let currentEmail = sessionUser?.email;
     if (!currentEmail && typeof window !== 'undefined') {
-      currentEmail = localStorage.getItem('airavat_user_email') || 'sarthaknikam039@gmail.com';
+      try {
+        const rawU = localStorage.getItem('AIRAVAT_CURRENT_USER');
+        if (rawU && JSON.parse(rawU).email) {
+          currentEmail = JSON.parse(rawU).email;
+        }
+      } catch (e) {}
+      if (!currentEmail) {
+        currentEmail = localStorage.getItem('airavat_user_email') || '';
+      }
     }
-    if (!currentEmail) return;
+    if (!currentEmail) {
+      setOrders([]);
+      setSelectedOrder(null);
+      return;
+    }
 
     try {
       const { data, error } = await (supabase as any)
@@ -2063,17 +2075,23 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
           };
         });
 
-        setOrders(merged as any);
-        setSelectedOrder((prev: any) => {
-          if (!prev) return merged[0] || null;
-          const matched = merged.find((item: any) => 
-            String(item.id) === String(prev.id) ||
-            (item.req_code && prev.req_code && item.req_code === prev.req_code) ||
-            (item.requestCode && prev.requestCode && item.requestCode === prev.requestCode) ||
-            (item.service_name && prev.service_name && item.service_name === prev.service_name)
-          );
-          return matched || prev;
-        });
+       const list = Array.isArray(merged) ? merged : [];
+        setOrders(list as any);
+
+        if (list.length === 0) {
+          setSelectedOrder(null);
+        } else {
+          setSelectedOrder((prev: any) => {
+            if (!prev) return list[0];
+            const matched = list.find((item: any) => 
+              String(item.id) === String(prev.id) ||
+              (item.req_code && prev.req_code && item.req_code === prev.req_code) ||
+              (item.requestCode && prev.requestCode && item.requestCode === prev.requestCode) ||
+              (item.service_name && prev.service_name && item.service_name === prev.service_name)
+            );
+            return matched || list[0];
+          });
+        }
       }
     } catch (e) {
       console.error('loadOrders fetch error:', e);
