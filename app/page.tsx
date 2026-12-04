@@ -1225,12 +1225,20 @@ setSelectedOrder((prev: any) => {
       });
 
       try {
+        let currentEmail = '';
+        try {
+          const rawU = localStorage.getItem('AIRAVAT_CURRENT_USER');
+          if (rawU) currentEmail = JSON.parse(rawU).email || '';
+          if (!currentEmail) currentEmail = localStorage.getItem('airavat_user_email') || '';
+        } catch (e) {}
+
         await (supabase as any)
           .from('applications')
           .insert([
             {
               applicant_name: newApp.applicantName || 'Customer',
               user_name: newApp.applicantName || 'Customer',
+              user_email: currentEmail.trim().toLowerCase(), // ✅ ही नवीन ओळ जोडली
               service_name: newApp.serviceName || 'Govt Form Service',
               total_fee: newApp.totalFee || '₹50',
               utr: newApp.utr || 'DIRECT',
@@ -1582,8 +1590,21 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
   useEffect(() => {
     const fetchAllOrdersStatus = async () => {
       try {
-        const usrEmail = localStorage.getItem('airavat_user_email');
-        let query = (supabase as any).from('applications').select('*').order('created_at', { ascending: false });
+        let usrEmail = localStorage.getItem('airavat_user_email');
+        try {
+          const rawU = localStorage.getItem('AIRAVAT_CURRENT_USER');
+          if (rawU && JSON.parse(rawU).email) {
+            usrEmail = JSON.parse(rawU).email;
+          }
+        } catch (e) {}
+
+        let query = (supabase as any).from('applications').select('*');
+
+        if (usrEmail) {
+          query = query.eq('user_email', usrEmail.trim().toLowerCase());
+        }
+
+        query = query.order('created_at', { ascending: false });
         if (usrEmail) {
           query = query.eq('email', usrEmail.trim().toLowerCase());
         }
@@ -2023,9 +2044,10 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 
     try {
       const { data, error } = await (supabase as any)
-        .from('applications')
-        .select('*')
-        .order('id', { ascending: false });
+  .from('applications')
+  .select('*')
+  .eq('user_email', currentEmail.trim().toLowerCase())
+  .order('created_at', { ascending: false });
 
       if (!error && data && Array.isArray(data)) {
         // Pratyek application cha individual live status merge karne
