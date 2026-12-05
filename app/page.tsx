@@ -1040,7 +1040,7 @@ export default function CustomerDashboard() {
     const chatSyncTimer = setInterval(() => {
       try {
         const currentUser: any = JSON.parse(localStorage.getItem('AIRAVAT_CURRENT_USER') || '{}');
-        const userEmail = (currentUser?.email || 'sarthaknikam039@gmail.com').trim().toLowerCase();
+        const userEmail = (sessionUser?.email || currentUser?.email || '').trim().toLowerCase();
         const allChats = (JSON.parse(localStorage.getItem('AIRAVAT_SUPPORT_CHATS') || '{}') as Record<string, any>);
         if (allChats[userEmail] && Array.isArray(allChats[userEmail].messages)) {
           setChatMessages(allChats[userEmail].messages);
@@ -1173,6 +1173,16 @@ setSelectedOrder((prev: any) => {
   const handleGalleryUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const fileList = e.target.files;
     if (!fileList || fileList.length === 0) return;
+
+    // 2MB Size Validation (2 * 1024 * 1024 bytes)
+    for (let i = 0; i < fileList.length; i++) {
+      if (fileList[i].size > 2 * 1024 * 1024) {
+        alert(`"${fileList[i].name}" फाईल खूप मोठी आहे! कृपया 2MB पेक्षा लहान फाईल निवडा.`);
+        e.target.value = '';
+        return;
+      }
+    }
+
     for (let i = 0; i < fileList.length; i++) {
       const f = fileList[i];
       const compressedUrl = await compressImageFile(f);
@@ -1260,14 +1270,18 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
   useEffect(() => {
     const syncInterval = setInterval(() => {
       try {
-        let uEmail = 'sarthaknikam039@gmail.com';
-      try {
-        const rawU = localStorage.getItem('AIRAVAT_CURRENT_USER');
-        if (rawU) {
-          const parsedU = JSON.parse(rawU);
-          if (parsedU && parsedU.email) uEmail = parsedU.email.trim().toLowerCase();
-        }
-      } catch(e) {}
+        let uEmail = '';
+        try {
+          const rawU = localStorage.getItem('AIRAVAT_CURRENT_USER');
+          if (rawU) {
+            const parsedU = JSON.parse(rawU);
+            if (parsedU && parsedU.email) uEmail = parsedU.email.trim().toLowerCase();
+          }
+          if (!uEmail) {
+            uEmail = (localStorage.getItem('airavat_user_email') || '').trim().toLowerCase();
+          }
+        } catch(e) {}
+        if (!uEmail) return;
         const allChats = (JSON.parse(localStorage.getItem('AIRAVAT_SUPPORT_CHATS') || '{}') as Record<string, any>);
         if (allChats[uEmail] && Array.isArray(allChats[uEmail].messages)) {
           setChatMessages(allChats[uEmail].messages);
@@ -1285,7 +1299,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
   useEffect(() => {
     if (!isAdminHelpOpen) return;
 
-    let targetEmail = "sarthaknikam039@gmail.com";
+    let targetEmail = "";
     try {
       if (typeof window !== "undefined") {
         const u = JSON.parse(localStorage.getItem("AIRAVAT_CURRENT_USER") || "{}");
@@ -1297,6 +1311,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
         }
       }
     } catch (e) {}
+    if (!targetEmail) return;
 
     const fetchChatMessages = async () => {
       try {
@@ -1387,8 +1402,8 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
     const textToSend = (inputChatMessage || "").trim();
     if (!textToSend) return;
 
-    let targetEmail = "sarthaknikam039@gmail.com";
-    let targetName = "SARTHAK NIKAM";
+    let targetEmail = "";
+    let targetName = "Customer";
     try {
       const u = JSON.parse(localStorage.getItem("AIRAVAT_CURRENT_USER") || "{}");
       if (u && u.email) {
@@ -1401,6 +1416,11 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
         if (directName) targetName = directName;
       }
     } catch(e) {}
+
+    if (!targetEmail) {
+      alert("कृपया आधी लॉगिन करा!");
+      return;
+    }
 
     // 1. Spammer block check (Direct Supabase query, kontahi lal error yenar nahi)
     try {
@@ -1605,14 +1625,14 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
         }
 
         query = query.order('created_at', { ascending: false });
-        if (usrEmail) {
-          query = query.eq('email', usrEmail.trim().toLowerCase());
-        }
 
         const { data: dbApps, error } = await query;
-        if (!error && dbApps && dbApps.length > 0) {
+        if (!error && dbApps) {
           setOrders(dbApps);
           localStorage.setItem('AIRAVAT_ALL_APPLICATIONS', JSON.stringify(dbApps));
+          if (dbApps.length === 0) {
+            setSelectedOrder(null);
+          }
 
           if (selectedOrder?.id) {
             const currentMatch = dbApps.find((a: any) => 
