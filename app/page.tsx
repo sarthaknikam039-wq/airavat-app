@@ -1198,12 +1198,35 @@ setSelectedOrder((prev: any) => {
   };
 
   const downloadHtmlReceipt = (appData: any) => {
-    const receiptHtml = '<!DOCTYPE html><html><head><title>AIRAVAT Receipt</title><style>body{font-family:sans-serif;padding:30px;background:#f8fafc;color:#0f172a}.card{max-width:550px;margin:auto;background:#fff;padding:25px;border-radius:16px;border:1px solid #e2e8f0;box-shadow:0 4px 6px -1px rgba(0,0,0,0.1)}h2{color:#0284c7;margin-top:0}.row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f1f5f9;font-size:13px}.total{font-size:16px;font-weight:bold;color:#10b981;border-top:2px solid #0f172a;margin-top:10px}</style></head><body><div class=\"card\"><h2>AIRAVAT - Official Receipt</h2><div class=\"row\"><span>Application ID:</span><b>' + (appData.id || 'AIR-2026') + '</b></div><div class=\"row\"><span>Applicant Name:</span><b>' + (appData.applicantName || 'Sarthak Nikam') + '</b></div><div class=\"row\"><span>Mobile Number:</span><b>' + (appData.mobile || '-') + '</b></div><div class=\"row\"><span>Service:</span><b>' + (appData.serviceName || '-') + '</b></div><div class=\"row\"><span>Gender & Category:</span><b>' + (appData.gender || '-') + ' (' + (appData.category || '-') + ')</b></div><div class=\"row\"><span>12-Digit UTR:</span><b>' + (appData.utr || '-') + '</b></div><div class=\"row\"><span>Govt Fee:</span><b>Rs.' + (appData.govtFee || '0') + '</b></div><div class=\"row\"><span>AIRAVAT Fee:</span><b>Rs.' + (appData.serviceFee || '100') + '</b></div><div class=\"row total\"><span>Total Paid:</span><span>Rs.' + (appData.totalFee || '0') + '</span></div><div class=\"row\"><span>Submission Date:</span><span>' + (appData.createdAt || new Date().toLocaleString()) + '</span></div></div><script>window.print();</script></body></html>';
-    const blob = new Blob([receiptHtml], { type: 'text/html' });
+    const isMr = lang === 'mr';
+    const isHi = lang === 'hi';
+
+    const t = {
+      title: isMr ? 'AIRAVAT SEVA - अधिकृत पावती' : isHi ? 'AIRAVAT SEVA - आधिकारिक रसीद' : 'AIRAVAT SEVA - Official Receipt',
+      appId: isMr ? 'अर्ज क्रमांक (Application ID):' : isHi ? 'आवेदन क्रमांक (Application ID):' : 'Application ID:',
+      name: isMr ? 'अर्जादाराचे नाव:' : isHi ? 'आवेदक का नाम:' : 'Applicant Name:',
+      mobile: isMr ? 'मोबाईल नंबर:' : isHi ? 'मोबाइल नंबर:' : 'Mobile Number:',
+      service: isMr ? 'निवडलेली सेवा:' : isHi ? 'चुनी गई सेवा:' : 'Service:',
+      genderCat: isMr ? 'लिंग आणि प्रवर्ग:' : isHi ? 'लिंग और श्रेणी:' : 'Gender & Category:',
+      utr: isMr ? '१२-अंकी UTR (12-Digit UTR):' : isHi ? '१२-अंकीय UTR (12-Digit UTR):' : '12-Digit UTR:',
+      govtFee: isMr ? 'सरकारी फी (Govt Fee):' : isHi ? 'सरकारी शुल्क (Govt Fee):' : 'Govt Fee:',
+      airavatFee: isMr ? 'ऐरावत सेवा फी:' : isHi ? 'ऐरावत सेवा शुल्क:' : 'AIRAVAT Fee:',
+      total: isMr ? 'एकूण भरलेली फी:' : isHi ? 'कुल भुगतान शुल्क:' : 'Total Paid:',
+      date: isMr ? 'तारीख व वेळ:' : isHi ? 'दिनांक और समय:' : 'Submission Date:',
+      note: isMr ? 'ही अधिकृत डिजिटल पावती आहे. स्वाक्षरीची आवश्यकता नाही.' : isHi ? 'यह आधिकारिक डिजिटल रसीद है। हस्ताक्षर की आवश्यकता नहीं है।' : 'This is an official digital receipt. No signature required.'
+    };
+
+    const gFee = appData.govtFee !== undefined ? appData.govtFee : (appData.govt_fee || '0');
+    const aFee = appData.serviceFee !== undefined ? appData.serviceFee : (appData.airavat_fee || '100');
+    const totFee = appData.totalFee || appData.total_fee || '1400';
+
+    const receiptHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>AIRAVAT SEVA Receipt - ${appData.id || appData.req_code || 'ARV-2026'}</title><style>body{font-family:system-ui,-apple-system,sans-serif;padding:30px;background:#f8fafc;color:#0f172a}.card{max-width:550px;margin:auto;background:#fff;padding:28px;border-radius:16px;border:1px solid #e2e8f0;box-shadow:0 4px 6px -1px rgba(0,0,0,0.08)}h2{color:#0284c7;margin:0 0 4px 0;font-size:22px}.subtitle{color:#64748b;font-size:12px;margin-bottom:20px;border-bottom:1px solid #f1f5f9;padding-bottom:12px}.row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f8fafc;font-size:13px}.row span{color:#64748b}.row b{color:#0f172a;font-weight:600}.total{font-size:15px;font-weight:bold;color:#0f172a;border-top:2px solid #0f172a;margin-top:14px;padding-top:12px}.total b{color:#10b981;font-size:17px}.footer-note{margin-top:22px;text-align:center;font-size:11px;color:#94a3b8}</style></head><body><div class="card"><h2>AIRAVAT SEVA</h2><div class="subtitle">${t.title}</div><div class="row"><span>${t.appId}</span><b>${appData.req_code || appData.id || 'ARV-2026'}</b></div><div class="row"><span>${t.name}</span><b>${appData.applicant_name || appData.applicantName || appData.user_name || 'Customer'}</b></div><div class="row"><span>${t.mobile}</span><b>${appData.mobile || appData.contact || '-'}</b></div><div class="row"><span>${t.service}</span><b>${appData.service_name || appData.serviceName || '-'}</b></div><div class="row"><span>${t.genderCat}</span><b>${appData.gender || '-'} (${appData.category || 'open'})</b></div><div class="row"><span>${t.utr}</span><b>${appData.utr || '-'}</b></div><div class="row"><span>${t.govtFee}</span><b>Rs. ${gFee}</b></div><div class="row"><span>${t.airavatFee}</span><b>Rs. ${aFee}</b></div><div class="row total"><span>${t.total}</span><b>Rs. ${totFee}</b></div><div class="row"><span>${t.date}</span><b>${appData.created_at ? new Date(appData.created_at).toLocaleString('en-IN') : (appData.createdAt || new Date().toLocaleString('en-IN'))}</b></div><div class="footer-note">${t.note}</div></div><script>window.print();</script></body></html>`;
+
+    const blob = new Blob([receiptHtml], { type: 'text/html;charset=utf-8' });
     const u = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = u;
-    a.download = (appData.id || 'AIRAVAT-Receipt') + '.html';
+    a.download = (appData.req_code || appData.id || 'AIRAVAT-Receipt') + '.html';
     a.click();
   };
 
@@ -1337,7 +1360,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
           try {
             let all = JSON.parse(localStorage.getItem('AIRAVAT_SUPPORT_CHATS') || '{}');
             if (!all[targetEmail]) {
-              all[targetEmail] = { name: "SARTHAK NIKAM", email: targetEmail, messages: [] };
+              all[targetEmail] = { name: targetEmail.split('@')[0], email: targetEmail, messages: [] };
             }
             all[targetEmail].messages = formatted;
             localStorage.setItem('AIRAVAT_SUPPORT_CHATS', JSON.stringify(all));
@@ -1371,7 +1394,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
             try {
               let all = JSON.parse(localStorage.getItem('AIRAVAT_SUPPORT_CHATS') || '{}');
               if (!all[targetEmail]) {
-                all[targetEmail] = { name: "SARTHAK NIKAM", email: targetEmail, messages: [] };
+                all[targetEmail] = { name: targetEmail.split('@')[0], email: targetEmail, messages: [] };
               }
               const exists = (all[targetEmail].messages || []).some((m: any) => String(m.id) === String(newMsg.id));
               if (!exists) {
@@ -2730,74 +2753,16 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                       {/* Download Official Receipt Button */}
                       <button
                         type="button"
-                        onClick={() => {
-                          const recId = selectedOrder.req_code || selectedOrder.requestCode || selectedOrder.id || 'ARV-ORDER';
-                          const recName = selectedOrder.applicant_name || selectedOrder.applicantName || 'ग्राहक';
-                          const recService = selectedOrder.service_name || selectedOrder.serviceName || 'शासकीय सेवा';
-                          const recUtr = selectedOrder.utr || '-';
-                          const recFee = selectedOrder.total_fee || selectedOrder.totalFee || selectedOrder.fee || '₹50';
-                          const recStatus = selectedOrder.status || 'Submitted';
-                          const recDate = selectedOrder.created_at 
-                            ? new Date(selectedOrder.created_at).toLocaleString('mr-IN') 
-                            : new Date().toLocaleString('mr-IN');
-
-                          const receiptWindow = window.open('', '_blank');
-                          if (receiptWindow) {
-                            receiptWindow.document.write(`
-                              <!DOCTYPE html>
-                              <html>
-                                <head>
-                                  <title>AIRAVAT पावती - ${recId}</title>
-                                  <meta charset="utf-8" />
-                                  <style>
-                                    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 30px; background: #f1f5f9; color: #0f172a; }
-                                    .receipt-card { max-width: 520px; margin: auto; background: #ffffff; padding: 28px; border-radius: 20px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1); border: 1px solid #e2e8f0; }
-                                    .header { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px dashed #cbd5e1; padding-bottom: 16px; margin-bottom: 16px; }
-                                    .title { font-size: 18px; font-weight: 800; color: #0284c7; }
-                                    .badge { background: #e0f2fe; color: #0369a1; padding: 4px 10px; border-radius: 9999px; font-size: 11px; font-weight: bold; }
-                                    .row { display: flex; justify-content: space-between; padding: 9px 0; font-size: 13px; border-bottom: 1px solid #f8fafc; }
-                                    .row span { color: #64748b; }
-                                    .row b { color: #1e293b; font-weight: 600; }
-                                    .total-box { margin-top: 16px; padding: 14px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; }
-                                    .total-box span { font-weight: bold; color: #166534; font-size: 14px; }
-                                    .total-box b { font-size: 18px; color: #15803d; }
-                                    .footer { text-align: center; margin-top: 20px; font-size: 11px; color: #94a3b8; }
-                                  </style>
-                                </head>
-                                <body>
-                                  <div class="receipt-card">
-                                    <div class="header">
-                                      <div>
-                                        <div class="title">AIRAVAT SEVA</div>
-                                        <div style="font-size: 11px; color: #64748b;">अधिकृत अर्ज पावती</div>
-                                      </div>
-                                      <div class="badge">${recStatus}</div>
-                                    </div>
-                                    <div class="row"><span>अर्ज क्रमांक (Application ID):</span><b>${recId}</b></div>
-                                    <div class="row"><span>अर्जदाराचे नाव:</span><b>${recName}</b></div>
-                                    <div class="row"><span>निवडलेली सेवा:</span><b>${recService}</b></div>
-                                    <div class="row"><span>12-Digit UTR:</span><b>${recUtr}</b></div>
-                                    <div class="row"><span>तारीख व वेळ:</span><b>${recDate}</b></div>
-                                    <div class="total-box">
-                                      <span>एकूण भरलेली फी:</span>
-                                      <b>${recFee}</b>
-                                    </div>
-                                    <div class="footer">ही अधिकृत डिजिटल पावती आहे. स्वाक्षरीची आवश्यकता नाही.</div>
-                                  </div>
-                                  <script>
-                                    window.onload = function() {
-                                      window.print();
-                                    };
-                                  </script>
-                                </body>
-                              </html>
-                            `);
-                            receiptWindow.document.close();
-                          }
-                        }}
+                        onClick={() => downloadHtmlReceipt(selectedOrder)}
                         className="mt-4 w-full py-2.5 px-4 bg-gradient-to-r from-cyan-600 to-sky-600 hover:from-cyan-500 hover:to-sky-500 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-lg shadow-cyan-900/30 transition-all cursor-pointer border border-cyan-400/20 active:scale-[0.98]"
                       >
-                        <span>📄 अधिकृत पावती डाउनलोड करा (Download Receipt)</span>
+                        <span>
+                          📄 {lang === 'en'
+                            ? 'Download Official Receipt'
+                            : lang === 'hi'
+                            ? 'आधिकारिक रसीद डाउनलोड करें'
+                            : 'अधिकृत पावती डाउनलोड करा'}
+                        </span>
                       </button>
 
                     </div>
