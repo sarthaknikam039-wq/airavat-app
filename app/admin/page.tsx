@@ -115,7 +115,7 @@ function AdminConsole() {
             rejectionReason: item.rejection_reason || '',
             date: item.created_at ? new Date(item.created_at).toLocaleString('mr-IN') : '-',
             createdAt: item.created_at || new Date().toISOString(),
-            docs: item.docs || [],
+            docs: item.documents || item.docs || (item.details && item.details.documents) || [],
             details: item.details || {},
             category: item.category || '-',
             gender: item.gender || '-',
@@ -181,7 +181,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
       });
     }
 
-    // २. लोकल स्टेटस सुरक्षित ठेवणे (रिफ्रेश झाल्यावरही टिकण्यासाठी)
+    // २. लोकल स्टेटस सुरक्षित ठेवणे
     const pureNum = targetId.replace(/[^0-9]/g, '');
     if (typeof window !== 'undefined') {
       localStorage.setItem(`STATUS_${targetId}`, newStatus);
@@ -191,28 +191,31 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
       }
     }
 
-    // ३. Supabase Database मध्ये कायमस्वरूपी अपडेट करणे (Multi-column Match)
+    // ३. Supabase Database मध्ये थेट अचूक रो अपडेट करणे
     try {
       const updatePayload: Record<string, any> = {
-        status: newStatus
+        status: newStatus,
+        updated_at: new Date().toISOString()
       };
       if (newStatus === 'Rejected') {
+        updatePayload.reject_reason = reason;
         updatePayload.rejection_reason = reason;
       }
 
-      // जर आयडी मध्ये नंबर असेल तर id = number ने अपडेट करणे
-      if (pureNum) {
+      const targetApp: any = applications.find((a: any) => String(a.id) === targetId || String(a.dbId) === targetId);
+      const exactDbId = targetApp?.dbId || (pureNum ? Number(pureNum) : null);
+
+      if (exactDbId) {
         await (supabase as any)
           .from('applications')
           .update(updatePayload)
-          .eq('id', Number(pureNum));
+          .eq('id', exactDbId);
+      } else {
+        await (supabase as any)
+          .from('applications')
+          .update(updatePayload)
+          .or(`req_code.eq.${targetId},id.eq.${targetId}`);
       }
-
-      // req_code कॉलमवर सुद्धा अपडेट चालवणे
-      await (supabase as any)
-        .from('applications')
-        .update(updatePayload)
-        .eq('req_code', targetId);
 
       console.log(`Status permanently updated to ${newStatus} for ID: ${targetId}`);
     } catch (dbErr) {

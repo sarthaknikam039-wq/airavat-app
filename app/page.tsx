@@ -1265,18 +1265,33 @@ setSelectedOrder((prev: any) => {
           if (!currentEmail) currentEmail = localStorage.getItem('airavat_user_email') || '';
         } catch (e) {}
 
+        const parsedGovtFee = Number(newApp.govtFee) || (Number(newApp.totalFee) > 100 ? Number(newApp.totalFee) - 100 : 0);
+        const parsedAiravatFee = Number(newApp.serviceFee) || 100;
+        const parsedTotalFee = Number(newApp.totalFee) || (parsedGovtFee + parsedAiravatFee);
+
         await (supabase as any)
           .from('applications')
           .insert([
             {
               applicant_name: newApp.applicantName || 'Customer',
               user_name: newApp.applicantName || 'Customer',
-              user_email: currentEmail.trim().toLowerCase(), // ✅ ही नवीन ओळ जोडली
+              user_email: currentEmail.trim().toLowerCase(),
               service_name: newApp.serviceName || 'Govt Form Service',
-              total_fee: newApp.totalFee || '₹50',
+              govt_fee: parsedGovtFee,
+              airavat_fee: parsedAiravatFee,
+              total_fee: parsedTotalFee,
               utr: newApp.utr || 'DIRECT',
-              status: newApp.status || 'Pending',
-              details: newApp,
+              status: newApp.status || 'Submitted',
+              documents: selectedDocs || newApp.documents || [],
+              details: {
+                ...newApp,
+                govtFee: parsedGovtFee,
+                serviceFee: parsedAiravatFee,
+                totalFee: parsedTotalFee,
+                documents: selectedDocs || newApp.documents || [],
+                gender: selectedGender || newApp.gender,
+                category: selectedCategoryKey || newApp.category
+              },
               created_at: new Date().toISOString()
             }
           ]);
