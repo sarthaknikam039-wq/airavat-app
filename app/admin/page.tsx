@@ -191,30 +191,48 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
       }
     }
 
-    // ३. Supabase Database मध्ये थेट अचूक रो अपडेट करणे
+    // ३. Supabase Database मध्ये थेट अचूक रो अपडेट करणे (Safe Fallback)
     try {
-      const updatePayload: Record<string, any> = {
+      const targetApp: any = applications.find((a: any) => String(a.id) === targetId || String(a.dbId) === targetId);
+      const exactDbId = targetApp?.dbId || (pureNum ? Number(pureNum) : null);
+
+      const updateData: any = {
         status: newStatus,
         updated_at: new Date().toISOString()
       };
       if (newStatus === 'Rejected') {
-        updatePayload.reject_reason = reason;
-        updatePayload.rejection_reason = reason;
+        updateData.rejection_reason = reason;
       }
 
-      const targetApp: any = applications.find((a: any) => String(a.id) === targetId || String(a.dbId) === targetId);
-      const exactDbId = targetApp?.dbId || (pureNum ? Number(pureNum) : null);
+      let updateError = null;
 
       if (exactDbId) {
-        await (supabase as any)
+        const { error: err1 } = await (supabase as any)
           .from('applications')
-          .update(updatePayload)
+          .update(updateData)
           .eq('id', exactDbId);
+        updateError = err1;
+
+        // Fallback: जर rejection_reason कॉलम नसेल तर फक्त status अपडेट करा
+        if (err1) {
+          await (supabase as any)
+            .from('applications')
+            .update({ status: newStatus, updated_at: new Date().toISOString() })
+            .eq('id', exactDbId);
+        }
       } else {
-        await (supabase as any)
+        const { error: err2 } = await (supabase as any)
           .from('applications')
-          .update(updatePayload)
+          .update(updateData)
           .or(`req_code.eq.${targetId},id.eq.${targetId}`);
+        updateError = err2;
+
+        if (err2) {
+          await (supabase as any)
+            .from('applications')
+            .update({ status: newStatus, updated_at: new Date().toISOString() })
+            .or(`req_code.eq.${targetId},id.eq.${targetId}`);
+        }
       }
 
       console.log(`Status permanently updated to ${newStatus} for ID: ${targetId}`);
@@ -1336,7 +1354,15 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => updateStatusWithReason(rejectModalAppId, 'Rejected', customRejectReason || 'दस्तावेज अपूर्ण आहेत.')}
+                onClick={async () => {
+                  const targetId = rejectModalAppId;
+                  const reason = customRejectReason.trim() || 'दस्तावेज अपूर्ण आहेत.';
+                  setRejectModalAppId(null);
+                  setCustomRejectReason('');
+                  if (targetId) {
+                    await updateStatusWithReason(targetId, 'Rejected', reason);
+                  }
+                }}
                 className="flex-1 py-2.5 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold rounded-xl shadow cursor-pointer transition-all"
               >
                 Confirm Reject

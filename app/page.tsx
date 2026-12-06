@@ -1644,51 +1644,66 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
  const [orders, setOrders] = useState<any[]>([]);
   const [selectedOrder, setSelectedOrder] = useState<any>(null);
 
-  // सर्व फॉर्म्सचा (Orders) स्टेटस Supabase मधून रिअल-टाइम सिंक करण्यासाठी
+  // Sarva users/emails sathi realtime status sync aani rejection reason display
   useEffect(() => {
     const fetchAllOrdersStatus = async () => {
       try {
-        let usrEmail = localStorage.getItem('airavat_user_email');
+        let usrEmail = '';
         try {
           const rawU = localStorage.getItem('AIRAVAT_CURRENT_USER');
-          if (rawU && JSON.parse(rawU).email) {
-            usrEmail = JSON.parse(rawU).email;
+          if (rawU) {
+            const parsed = JSON.parse(rawU);
+            if (parsed && parsed.email) usrEmail = parsed.email;
           }
         } catch (e) {}
+        if (!usrEmail) {
+          usrEmail = localStorage.getItem('airavat_user_email') || '';
+        }
 
         let query = (supabase as any).from('applications').select('*');
 
-        if (usrEmail) {
+        if (usrEmail.trim()) {
           query = query.eq('user_email', usrEmail.trim().toLowerCase());
         }
 
         query = query.order('created_at', { ascending: false });
 
         const { data: dbApps, error } = await query;
-        if (!error && dbApps) {
-          setOrders(dbApps);
-          localStorage.setItem('AIRAVAT_ALL_APPLICATIONS', JSON.stringify(dbApps));
-          if (dbApps.length === 0) {
-            setSelectedOrder(null);
-          }
+        if (!error && Array.isArray(dbApps)) {
+          const formatted = dbApps.map((item: any) => {
+            const rawId = String(item.id || '');
+            const reqCode = item.req_code || item.requestCode || '';
+            const displayId = reqCode || (rawId.startsWith('ARV-') ? rawId : `ARV-${rawId}`);
+            const reason = item.rejection_reason || item.reject_reason || (item.details && item.details.rejectionReason) || '';
 
-          if (selectedOrder?.id) {
-            const currentMatch = dbApps.find((a: any) => 
-              String(a.id) === String(selectedOrder.id) || 
-              (a.req_code && String(a.req_code) === String(selectedOrder.req_code || selectedOrder.id))
-            );
-            if (currentMatch) {
-              setSelectedOrder((prev: any) => {
-                if (!prev) return currentMatch;
-                if (prev.status === currentMatch.status && prev.rejectionReason === currentMatch.rejectionReason) return prev;
-                return {
-                  ...prev,
-                  status: currentMatch.status,
-                  rejectionReason: currentMatch.rejectionReason || prev.rejectionReason
-                };
-              });
+            return {
+              ...item,
+              id: displayId,
+              dbId: item.id,
+              req_code: displayId,
+              requestCode: displayId,
+              status: item.status || 'Submitted',
+              rejectionReason: reason,
+              reject_reason: reason
+            };
+          });
+
+          setOrders(formatted);
+          try {
+            localStorage.setItem('AIRAVAT_ALL_APPLICATIONS', JSON.stringify(formatted));
+          } catch (e) {}
+
+          setSelectedOrder((prev: any) => {
+            if (!prev) {
+              return formatted.length > 0 ? formatted[0] : null;
             }
-          }
+            const match = formatted.find((a: any) => 
+              String(a.id) === String(prev.id) || 
+              String(a.dbId) === String(prev.dbId || prev.id) ||
+              (a.req_code && String(a.req_code) === String(prev.req_code || prev.id))
+            );
+            return match || prev;
+          });
         }
       } catch (err) {
         console.error("Orders sync error:", err);
@@ -1696,11 +1711,10 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
     };
 
     fetchAllOrdersStatus();
-    const intervalTimer = setInterval(fetchAllOrdersStatus, 2000);
+    const intervalTimer = setInterval(fetchAllOrdersStatus, 2500);
 
-    // Supabase Real-time Listener (Admin ne status badaltaach live change hoil)
     const appsLiveChannel = (supabase as any)
-      .channel('customer_applications_live_sync')
+      .channel('customer_global_orders_sync')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'applications' }, () => {
         fetchAllOrdersStatus();
       })
@@ -1710,7 +1724,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
       clearInterval(intervalTimer);
       (supabase as any).removeChannel(appsLiveChannel);
     };
-  }, [selectedOrder?.id]);
+  }, []);
   const [submitting, setSubmitting] = useState(false);
   const [activeTab, setActiveTab] = useState<'services' | 'track' | 'my_orders'>('services');
   const [selectedServicePreview, setSelectedServicePreview] = useState<any>(null);
