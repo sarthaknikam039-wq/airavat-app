@@ -1633,39 +1633,18 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isReady, setIsReady] = useState(false);
+
   useEffect(() => {
-    const u = localStorage.getItem('airavat_user_email');
-    const s = sessionStorage.getItem('airavat_session_unlocked');
-    if (!u || s !== 'true') {
-      window.location.replace('/login');
-    } else {
+    try {
+      const u = localStorage.getItem('airavat_user_email');
+      const s = sessionStorage.getItem('airavat_session_unlocked');
+      if (!u || s !== 'true') {
+        window.location.replace('/login');
+      } else {
+        setIsReady(true);
+      }
+    } catch (e) {
       setIsReady(true);
-    }
-  }, []);
-  const [isUnlocked, setIsUnlocked] = useState(false);
-
-  useEffect(() => {
-    const user = localStorage.getItem('airavat_user_email');
-    const unlocked = sessionStorage.getItem('airavat_session_unlocked');
-    if (!user || unlocked !== 'true') {
-      window.location.replace('/login');
-    } else {
-      setIsUnlocked(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    const user = localStorage.getItem('airavat_user_email');
-    const unlocked = sessionStorage.getItem('airavat_session_unlocked');
-    if (!user || unlocked !== 'true') {
-      window.location.href = '/login';
-    }
-  }, []);
-
-  useEffect(() => {
-    const user = localStorage.getItem('airavat_user_email');
-    if (!user) {
-      window.location.href = '/login';
     }
   }, []);
 
@@ -2436,7 +2415,6 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 
   const activeSrv = getActiveServiceInfo();
 
-  if (!isUnlocked) return null;
 
   if (!isReady) return null;
 
