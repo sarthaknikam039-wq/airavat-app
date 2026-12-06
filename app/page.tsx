@@ -3575,7 +3575,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 </label>
                          {paymentProofImage && (
                             <span className="text-[10px] text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                              {(language || lang) === 'en' ? '✓ Attached' : (language || lang) === 'hi' ? '✓ जोड़ा गया' : '✓ जोडले'}
+                              {lang === 'en' ? '✓ Attached' : lang === 'hi' ? '✓ जोड़ा गया' : '✓ जोडले'}
                             </span>
                           )}
                         </div>
@@ -3836,9 +3836,9 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                           disabled={paymentState === 'VERIFYING'}
                           className="flex-2 py-2.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs rounded-xl shadow-lg shadow-cyan-500/25 cursor-pointer transition-all disabled:opacity-50"
                         >
-                          {paymentState === 'VERIFYING' 
-                            ? ((language || lang) === 'en' ? 'Verifying...' : (language || lang) === 'hi' ? 'जाँच रहे हैं...' : 'तपासत आहे...') 
-                            : (fLang.submitBtn || ((language || lang) === 'en' ? 'Verify & Submit ✓' : (language || lang) === 'hi' ? 'सत्यापित करें और सबमिट करें ✓' : 'पडताळणी करा आणि सबमिट करा ✓'))}
+                          {paymentState === 'VERIFYING'
+                            ? (lang === 'en' ? 'Verifying...' : lang === 'hi' ? 'जाँच रहे हैं...' : 'तपासत आहे...')
+                            : (lang === 'en' ? 'Verify & Submit ✓' : lang === 'hi' ? 'सत्यापित करें और सबमिट करें ✓' : (fLang?.submitBtn || 'पडताळणी करा आणि सबमिट करा ✓'))}
                         </button>
                       </div>
                     </>
