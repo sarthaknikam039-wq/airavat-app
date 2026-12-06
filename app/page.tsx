@@ -2921,13 +2921,21 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 
                   <div className="flex-1 overflow-y-auto py-2.5 space-y-2 text-xs pr-1">
                     {messages.length === 0 ? (
-                      <div className="text-center py-12 text-slate-500 text-[11px]">
-  {lang === 'en'
-    ? 'No messages yet. Contact directly!'
-    : lang === 'hi'
-    ? 'अभी कोई संदेश नहीं है। सीधा संपर्क करें!'
-    : 'अजून मेसेज नाही. थेट संपर्क करा!'}
-</div>
+                      <div className="flex flex-col items-center justify-center py-12 px-4 text-center space-y-3">
+                        <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-xl shadow-[0_0_15px_rgba(6,182,212,0.15)]">
+                          ⏳
+                        </div>
+                        <span className="px-3 py-1 rounded-full text-[11px] font-mono font-bold bg-cyan-950/80 border border-cyan-700/60 text-cyan-300 tracking-wider uppercase">
+                          Feature Coming Soon
+                        </span>
+                        <p className="text-[11px] text-slate-400 max-w-[220px] leading-relaxed">
+                          {lang === 'en'
+                            ? 'Direct live support chat will be enabled in the upcoming update.'
+                            : lang === 'hi'
+                            ? 'सीधा लाइव चैट सपोर्ट आगामी अपडेट में चालू किया जाएगा।'
+                            : 'थेट लाइव्ह चॅट सपोर्ट पुढील नवीन अपडेटमध्ये सुरू केला जाईल.'}
+                        </p>
+                      </div>
                     ) : (
                       messages.map((m, i) => (
                         <div
