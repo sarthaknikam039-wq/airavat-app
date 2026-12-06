@@ -1145,7 +1145,8 @@ setSelectedOrder((prev: any) => {
         const canvas = document.createElement('canvas');
         let width = img.width;
         let height = img.height;
-        const maxDimension = 1000;
+        // Smart resize to ~1200px max dimension for clear 300KB-400KB output
+        const maxDimension = 1200;
         if (width > maxDimension || height > maxDimension) {
           if (width > height) {
             height = Math.round((height * maxDimension) / width);
@@ -1159,7 +1160,8 @@ setSelectedOrder((prev: any) => {
         canvas.height = height;
         const ctx = canvas.getContext('2d');
         ctx?.drawImage(img, 0, 0, width, height);
-        const compressedBase64 = canvas.toDataURL('image/jpeg', 0.6);
+        // Compress quality 0.7 gives crystal clear document at ~300KB
+        const compressedBase64 = canvas.toDataURL('image/jpeg', 0.7);
         resolve(compressedBase64);
       };
       img.onerror = () => {
@@ -1174,27 +1176,43 @@ setSelectedOrder((prev: any) => {
     const fileList = e.target.files;
     if (!fileList || fileList.length === 0) return;
 
-    // 2MB Size Validation (2 * 1024 * 1024 bytes)
+    // Up to 10MB direct auto-compression allowed (No reject alert!)
     for (let i = 0; i < fileList.length; i++) {
-      if (fileList[i].size > 2 * 1024 * 1024) {
-        alert(`"${fileList[i].name}" फाईल खूप मोठी आहे! कृपया 2MB पेक्षा लहान फाईल निवडा.`);
+      if (fileList[i].size > 10 * 1024 * 1024) {
+        alert(`"${fileList[i].name}" 10MB pekshe mothee aahe. Krupaya lahan file nivada.`);
         e.target.value = '';
         return;
       }
     }
 
+    // Process files one by one & enforce TOTAL 20 limit (Vault + Gallery combined)
     for (let i = 0; i < fileList.length; i++) {
       const f = fileList[i];
       const compressedUrl = await compressImageFile(f);
+      
       setSelectedDocs((curr: any) => {
         const list = Array.isArray(curr) ? curr : [];
-        if (list.length >= 20) return list;
+        if (list.length >= 20) {
+          alert('कमाल २० कागदपत्रे अनुमत आहेत (Vault + Gallery मिळून)!');
+          return list;
+        }
         const duplicate = list.some((item: any) => (typeof item === 'string' ? item : item.name) === f.name);
         if (duplicate) return list;
-        return [...list, { name: f.name, url: compressedUrl, type: f.type }];
+        return [...list, { name: f.name, url: compressedUrl, type: f.type, source: 'gallery' }];
+      });
+
+      setAttachedFilesList((curr: any) => {
+        const list = Array.isArray(curr) ? curr : [];
+        if (list.length >= 20) return list;
+        const duplicate = list.some((item: any) => item.name === f.name);
+        if (duplicate) return list;
+        return [...list, { name: f.name, url: compressedUrl, source: 'gallery' }];
       });
     }
-    e.target.value = '';
+    // Input value तुरंत रीसेट ताकि अगली बार दूसरा/तीसरा डॉक्यूमेंट चुनने पर ब्लॉक न हो
+    if (e.target) {
+      e.target.value = '';
+    }
   };
 
   const downloadHtmlReceipt = (appData: any) => {
@@ -1205,17 +1223,23 @@ setSelectedOrder((prev: any) => {
     const mob = appData.mobile || appData.contact || '-';
     const srv = appData.service_name || appData.serviceName || '-';
 
-    // Exact lowercase gender & category match (e.g. male (obc))
     const gen = String(appData.gender || appData.details?.gender || selectedGender || 'male').toLowerCase();
     const cat = String(appData.category || appData.details?.category || selectedCategoryKey || 'obc').toLowerCase();
 
-    const gFee = appData.govt_fee !== undefined ? appData.govt_fee : (appData.govtFee !== undefined ? appData.govtFee : (appData.details?.govtFee ?? 0));
-    const aFee = appData.service_fee !== undefined ? appData.service_fee : (appData.serviceFee !== undefined ? appData.serviceFee : (appData.airavat_fee ?? 10));
-    const totFee = appData.total_fee ? String(appData.total_fee).replace(/[^0-9]/g, '') : (Number(gFee) + Number(aFee));
+    // PAN Card & All Services Fee Math: Total 157 & Airavat 100 => Govt Fee automatically 57
+    const totNum = Number(String(appData.total_fee || appData.totalFee || appData.details?.totalFee || '0').replace(/[^0-9]/g, ''));
+    let aFeeNum = Number(appData.service_fee !== undefined ? appData.service_fee : (appData.serviceFee !== undefined ? appData.serviceFee : (appData.airavat_fee ?? 100)));
+    let gFeeNum = Number(appData.govt_fee !== undefined ? appData.govt_fee : (appData.govtFee !== undefined ? appData.govtFee : (appData.details?.govtFee ?? 0)));
+
+    if (totNum > 0 && gFeeNum === 0 && totNum > aFeeNum) {
+      gFeeNum = totNum - aFeeNum;
+    }
+
+    const finalTotal = totNum > 0 ? totNum : (gFeeNum + aFeeNum);
     const utr = appData.utr || '-';
     const subDate = appData.created_at ? new Date(appData.created_at).toLocaleString('en-IN') : (appData.createdAt || new Date().toLocaleString('en-IN'));
 
-    const receiptHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>AIRAVAT SEVA Receipt - ${reqId}</title><style>body{font-family:system-ui,-apple-system,sans-serif;padding:30px;background:#f8fafc;color:#0f172a}.card{max-width:550px;margin:auto;background:#fff;padding:28px;border-radius:16px;border:1px solid #e2e8f0;box-shadow:0 4px 6px -1px rgba(0,0,0,0.08)}h2{color:#0284c7;margin:0 0 4px 0;font-size:22px}.subtitle{color:#64748b;font-size:12px;margin-bottom:20px;border-bottom:1px solid #f1f5f9;padding-bottom:12px}.row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f8fafc;font-size:13px}.row span{color:#64748b}.row b{color:#0f172a;font-weight:600}.total{font-size:15px;font-weight:bold;color:#0f172a;border-top:2px solid #0f172a;margin-top:14px;padding-top:12px}.total b{color:#10b981;font-size:17px}.footer-note{margin-top:22px;text-align:center;font-size:11px;color:#94a3b8}</style></head><body><div class="card"><h2>AIRAVAT SEVA</h2><div class="subtitle">AIRAVAT SEVA - Official Receipt</div><div class="row"><span>Application ID:</span><b>${reqId}</b></div><div class="row"><span>Applicant Name:</span><b>${appName}</b></div><div class="row"><span>Mobile Number:</span><b>${mob}</b></div><div class="row"><span>Service:</span><b>${srv}</b></div><div class="row"><span>Gender & Category:</span><b>${gen} (${cat})</b></div><div class="row"><span>12-Digit UTR:</span><b>${utr}</b></div><div class="row"><span>Govt Fee:</span><b>Rs. ${gFee}</b></div><div class="row"><span>AIRAVAT Fee:</span><b>Rs. ${aFee}</b></div><div class="row total"><span>Total Paid:</span><b>Rs. ${totFee}</b></div><div class="row"><span>Submission Date:</span><b>${subDate}</b></div><div class="footer-note">This is an official digital receipt. No signature required.</div></div><script>window.print();</script></body></html>`;
+    const receiptHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>AIRAVAT SEVA Receipt - ${reqId}</title><style>body{font-family:system-ui,-apple-system,sans-serif;padding:30px;background:#f8fafc;color:#0f172a}.card{max-width:550px;margin:auto;background:#fff;padding:28px;border-radius:16px;border:1px solid #e2e8f0;box-shadow:0 4px 6px -1px rgba(0,0,0,0.08)}h2{color:#0284c7;margin:0 0 4px 0;font-size:22px}.subtitle{color:#64748b;font-size:12px;margin-bottom:20px;border-bottom:1px solid #f1f5f9;padding-bottom:12px}.row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f8fafc;font-size:13px}.row span{color:#64748b}.row b{color:#0f172a;font-weight:600}.total{font-size:15px;font-weight:bold;color:#0f172a;border-top:2px solid #0f172a;margin-top:14px;padding-top:12px}.total b{color:#10b981;font-size:17px}.footer-note{margin-top:22px;text-align:center;font-size:11px;color:#94a3b8}</style></head><body><div class="card"><h2>AIRAVAT SEVA</h2><div class="subtitle">AIRAVAT SEVA - Official Receipt</div><div class="row"><span>Application ID:</span><b>${reqId}</b></div><div class="row"><span>Applicant Name:</span><b>${appName}</b></div><div class="row"><span>Mobile Number:</span><b>${mob}</b></div><div class="row"><span>Service:</span><b>${srv}</b></div><div class="row"><span>Gender & Category:</span><b>${gen} (${cat})</b></div><div class="row"><span>12-Digit UTR:</span><b>${utr}</b></div><div class="row"><span>Govt Fee:</span><b>Rs. ${gFeeNum}</b></div><div class="row"><span>AIRAVAT Fee:</span><b>Rs. ${aFeeNum}</b></div><div class="row total"><span>Total Paid:</span><b>Rs. ${finalTotal}</b></div><div class="row"><span>Submission Date:</span><b>${subDate}</b></div><div class="footer-note">This is an official digital receipt. No signature required.</div></div><script>window.print();</script></body></html>`;
 
     const blob = new Blob([receiptHtml], { type: 'text/html;charset=utf-8' });
     const u = URL.createObjectURL(blob);
