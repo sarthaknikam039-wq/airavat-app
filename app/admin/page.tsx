@@ -535,17 +535,32 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
 
     fetchAllAdminChats();
 
+    // 1. Automatic 3-second background poll (Ctrl+F5 na dabta live message yeil)
+    const adminPollTimer = setInterval(() => {
+      fetchAllAdminChats();
+    }, 3000);
+
+    // 2. Realtime broadcast channel
     const msgSub = (supabase as any)
-      .channel('admin_global_chat_sync')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, () => {
-        fetchAllAdminChats();
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_users' }, () => {
-        fetchAllAdminChats();
-      })
+      .channel('admin_messages_live_channel')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'messages' },
+        () => {
+          fetchAllAdminChats();
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'chat_users' },
+        () => {
+          fetchAllAdminChats();
+        }
+      )
       .subscribe();
 
     return () => {
+      clearInterval(adminPollTimer);
       (supabase as any).removeChannel(msgSub);
     };
   }, []);
