@@ -119,9 +119,28 @@ function AdminConsole() {
           const displayId = reqCode || (rawId.startsWith('ARV-') ? rawId : `ARV-${rawId}`);
 
           const det = item.details || {};
-          const gFeeVal = item.govt_fee !== undefined && item.govt_fee !== null ? item.govt_fee : (det.govtFee ?? '0');
-          const sFeeVal = item.service_fee !== undefined && item.service_fee !== null ? item.service_fee : (item.airavat_fee ?? (det.serviceFee ?? '10'));
-          const tFeeVal = item.total_fee || `₹${Number(gFeeVal) + Number(sFeeVal)}`;
+
+          // Documents Multi-Layer Fallback (0 Files yene thambavnyasathi)
+          let extractedDocs: any[] = [];
+          if (Array.isArray(item.documents) && item.documents.length > 0) {
+            extractedDocs = item.documents;
+          } else if (Array.isArray(item.docs) && item.docs.length > 0) {
+            extractedDocs = item.docs;
+          } else if (Array.isArray(det.documents) && det.documents.length > 0) {
+            extractedDocs = det.documents;
+          } else if (Array.isArray(det.docs) && det.docs.length > 0) {
+            extractedDocs = det.docs;
+          }
+
+          // Fees Calculation (Govt fee 0 hou naye mhanun)
+          const sFeeVal = Number(item.service_fee !== undefined && item.service_fee !== null ? item.service_fee : (item.airavat_fee ?? (det.serviceFee ?? 100)));
+          const tFeeRaw = item.total_fee ? String(item.total_fee).replace(/[^0-9]/g, '') : '';
+          const tFeeVal = Number(tFeeRaw) || (Number(item.govt_fee || 0) + sFeeVal);
+
+          let gFeeVal = Number(item.govt_fee !== undefined && item.govt_fee !== null ? item.govt_fee : (det.govtFee ?? 0));
+          if (gFeeVal === 0 && tFeeVal > sFeeVal) {
+            gFeeVal = tFeeVal - sFeeVal;
+          }
 
           return {
             id: displayId,
@@ -134,10 +153,11 @@ function AdminConsole() {
             gender: item.gender || det.gender || 'male',
             govtFee: String(gFeeVal),
             serviceFee: String(sFeeVal),
-            totalFee: String(tFeeVal),
+            totalFee: `₹${tFeeVal}`,
             utr: item.utr || det.utr || '-',
             paymentProof: item.payment_proof || det.paymentProof || '',
-            docs: item.documents || item.docs || det.documents || [],
+            docs: extractedDocs,
+            documents: extractedDocs,
             status: item.status || 'Pending Verification',
             rejectionReason: item.rejection_reason || '',
             date: item.created_at ? new Date(item.created_at).toLocaleString('en-IN') : '-',
