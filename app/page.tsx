@@ -2080,6 +2080,17 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
         totalFee: totalNumeric
       };
     });
+    const getOrderDuration = (order: any) => {
+    if (!order) return "2 to 5 Days";
+    const s = (order.service_name || order.serviceName || "").toLowerCase();
+    if (s.includes("pan")) return "5 to 15 Days";
+    if (s.includes("jee") || s.includes("cet") || s.includes("neet") || s.includes("iiser")) return "1 to 2 Days";
+    if (s.includes("passport")) return "10 to 20 Days";
+    if (s.includes("income") || s.includes("caste") || s.includes("domicile")) return "3 to 7 Days";
+    if (s.includes("kisan") || s.includes("shetkari") || s.includes("farmer")) return "2 to 4 Days";
+    if (s.includes("ration") || s.includes("voter")) return "7 to 15 Days";
+    return "2 to 5 Days";
+  };
 
   const getActiveServiceInfo = () => {
     if (!selectedServicePreview) return { name: '', feeText: '₹50', price: 50 };
@@ -2763,9 +2774,29 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                   <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4 shadow-xl">
                     <div className="flex justify-between items-center pb-3 border-b border-slate-800">
                       <div>
-                        <span className="font-mono text-xs font-bold text-cyan-400">
-                          Request #{selectedOrder.req_code || selectedOrder.requestCode || selectedOrder.id}
-                        </span>
+                        <div className="flex items-center gap-2 flex-wrap mb-1">
+                          <span className="font-mono text-xs font-bold text-cyan-400">
+                            Request #{selectedOrder.req_code || selectedOrder.requestCode || selectedOrder.id}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-cyan-500/10 text-cyan-300 border border-cyan-500/30 flex items-center gap-1 shadow-sm">
+                            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span>
+                            <span>
+                              ⏳ {
+                                (selectedOrder.service_name || selectedOrder.serviceName || "").toLowerCase().includes("pan")
+                                  ? "5 to 15 Days"
+                                  : ["jee", "cet", "neet", "iiser"].some(k => (selectedOrder.service_name || selectedOrder.serviceName || "").toLowerCase().includes(k))
+                                  ? "1 to 2 Days"
+                                  : (selectedOrder.service_name || selectedOrder.serviceName || "").toLowerCase().includes("passport")
+                                  ? "10 to 20 Days"
+                                  : ["income", "caste", "domicile"].some(k => (selectedOrder.service_name || selectedOrder.serviceName || "").toLowerCase().includes(k))
+                                  ? "3 to 7 Days"
+                                  : ["kisan", "shetkari", "farmer"].some(k => (selectedOrder.service_name || selectedOrder.serviceName || "").toLowerCase().includes(k))
+                                  ? "2 to 4 Days"
+                                  : "2 to 5 Days"
+                              }
+                            </span>
+                          </span>
+                        </div>
                         <h2 className="text-lg font-black text-white">{selectedOrder.service_name || selectedOrder.serviceName}</h2>
                       </div>
                       <span className={`px-3.5 py-1.5 text-xs font-bold rounded-full border ${
