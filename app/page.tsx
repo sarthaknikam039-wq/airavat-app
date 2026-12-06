@@ -3549,8 +3549,8 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                       <div className="block sm:hidden space-y-1.5">
                         <label className="text-[11px] font-semibold text-slate-400">ॲप निवडून थेट भरा:</label>
                         <a
-                          href={`upi://pay?pa=8468833685@axl&pn=AIRAVAT%20Services&am=${activeTotalFee}&cu=INR&tn=${encodeURIComponent(selectedService?.name || 'Form Fee')}`}
-                          className="block text-center py-2 px-3 bg-cyan-950/60 border border-cyan-500/40 text-cyan-300 rounded-xl text-xs font-bold hover:bg-cyan-900/60 transition-all"
+                          href={`upi://pay?pa=8468833685@axl&pn=AIRAVAT&am=${activeTotalFee}&cu=INR&mode=02&tn=${encodeURIComponent(selectedService?.name || 'AiravatSeva')}`}
+                          className="block text-center py-2.5 px-3 bg-gradient-to-r from-cyan-600 to-blue-600 text-white shadow-lg rounded-xl text-xs font-bold hover:opacity-95 transition-all"
                         >
                           <span>PhonePe / GPay / Paytm द्वारे Pay करा &rarr;</span>
                         </a>
@@ -3561,7 +3561,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                         <div className="bg-white p-2.5 rounded-xl inline-block shadow-md">
                           <img
                             src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(
-                              `upi://pay?pa=8468833685@axl&pn=AIRAVAT%20Services&am=${activeTotalFee}&cu=INR&tn=${encodeURIComponent(selectedService?.name || 'Form Fee')}`
+                              `upi://pay?pa=8468833685@axl&pn=AIRAVAT&am=${activeTotalFee}&cu=INR&mode=02&tn=${encodeURIComponent(selectedService?.name || 'AiravatSeva')}`
                             )}`}
                             alt="AIRAVAT Payment QR"
                             className="w-36 h-36 object-contain mx-auto"
