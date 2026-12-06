@@ -2516,7 +2516,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 
         {/* Main Content */}
       <main className="w-full max-w-[96%] xl:max-w-[98%] mx-auto px-3 sm:px-6 py-6 space-y-6">
-        {(!sessionUser && typeof window !== 'undefined' && !localStorage.getItem('airavat_user_email')) ? (
+        {(!sessionUser && !isReady) ? (
           <div className="max-w-md mx-auto p-6 rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl space-y-5 my-8">
             <div className="text-center space-y-1">
               <h2 className="text-xl font-bold text-white">{t[lang].loginTitle}</h2>
