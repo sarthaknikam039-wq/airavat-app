@@ -1199,37 +1199,29 @@ setSelectedOrder((prev: any) => {
 
   const downloadHtmlReceipt = (appData: any) => {
     if (!appData) return;
-    const isMr = lang === 'mr';
-    const isHi = lang === 'hi';
 
-    const t = {
-      title: isMr ? 'AIRAVAT SEVA - अधिकृत पावती' : isHi ? 'AIRAVAT SEVA - आधिकारिक रसीद' : 'AIRAVAT SEVA - Official Receipt',
-      appId: isMr ? 'अर्ज क्रमांक (Application ID):' : isHi ? 'आवेदन क्रमांक (Application ID):' : 'Application ID:',
-      name: isMr ? 'अर्जादाराचे नाव:' : isHi ? 'आवेदक का नाम:' : 'Applicant Name:',
-      mobile: isMr ? 'मोबाईल नंबर:' : isHi ? 'मोबाइल नंबर:' : 'Mobile Number:',
-      service: isMr ? 'निवडलेली सेवा:' : isHi ? 'चुनी गई सेवा:' : 'Service:',
-      genderCat: isMr ? 'लिंग आणि प्रवर्ग:' : isHi ? 'लिंग और श्रेणी:' : 'Gender & Category:',
-      utr: isMr ? '१२-अंकी UTR (12-Digit UTR):' : isHi ? '१२-अंकीय UTR (12-Digit UTR):' : '12-Digit UTR:',
-      govtFee: isMr ? 'सरकारी फी (Govt Fee):' : isHi ? 'सरकारी शुल्क (Govt Fee):' : 'Govt Fee:',
-      airavatFee: isMr ? 'ऐरावत सेवा फी:' : isHi ? 'ऐरावत सेवा शुल्क:' : 'AIRAVAT Fee:',
-      total: isMr ? 'एकूण भरलेली फी:' : isHi ? 'कुल भुगतान शुल्क:' : 'Total Paid:',
-      date: isMr ? 'तारीख व वेळ:' : isHi ? 'दिनांक और समय:' : 'Submission Date:',
-      note: isMr ? 'ही अधिकृत डिजिटल पावती आहे. स्वाक्षरीची आवश्यकता नाही.' : isHi ? 'यह आधिकारिक डिजिटल रसीद है। हस्ताक्षर की आवश्यकता नहीं है।' : 'This is an official digital receipt. No signature required.'
-    };
+    const reqId = appData.req_code || appData.requestCode || appData.id || 'ARV-2026';
+    const appName = appData.applicant_name || appData.applicantName || appData.user_name || 'Customer';
+    const mob = appData.mobile || appData.contact || '-';
+    const srv = appData.service_name || appData.serviceName || '-';
 
-    const gFee = appData.govtFee !== undefined ? appData.govtFee : (appData.govt_fee ?? (appData.details?.govtFee ?? '0'));
-    const aFee = appData.serviceFee !== undefined ? appData.serviceFee : (appData.service_fee ?? (appData.airavat_fee ?? '100'));
-    const totFee = appData.totalFee || appData.total_fee || (Number(gFee) + Number(aFee));
-    const genVal = String(appData.gender || appData.details?.gender || selectedGender || '-').toUpperCase();
-    const catVal = String(appData.category || appData.details?.category || selectedCategoryKey || 'OPEN').toUpperCase();
+    // Exact lowercase gender & category match (e.g. male (obc))
+    const gen = String(appData.gender || appData.details?.gender || selectedGender || 'male').toLowerCase();
+    const cat = String(appData.category || appData.details?.category || selectedCategoryKey || 'obc').toLowerCase();
 
-    const receiptHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>AIRAVAT SEVA Receipt - ${appData.req_code || appData.id || 'ARV-2026'}</title><style>body{font-family:system-ui,-apple-system,sans-serif;padding:30px;background:#f8fafc;color:#0f172a}.card{max-width:550px;margin:auto;background:#fff;padding:28px;border-radius:16px;border:1px solid #e2e8f0;box-shadow:0 4px 6px -1px rgba(0,0,0,0.08)}h2{color:#0284c7;margin:0 0 4px 0;font-size:22px}.subtitle{color:#64748b;font-size:12px;margin-bottom:20px;border-bottom:1px solid #f1f5f9;padding-bottom:12px}.row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f8fafc;font-size:13px}.row span{color:#64748b}.row b{color:#0f172a;font-weight:600}.total{font-size:15px;font-weight:bold;color:#0f172a;border-top:2px solid #0f172a;margin-top:14px;padding-top:12px}.total b{color:#10b981;font-size:17px}.footer-note{margin-top:22px;text-align:center;font-size:11px;color:#94a3b8}</style></head><body><div class="card"><h2>AIRAVAT SEVA</h2><div class="subtitle">${t.title}</div><div class="row"><span>${t.appId}</span><b>${appData.req_code || appData.id || 'ARV-2026'}</b></div><div class="row"><span>${t.name}</span><b>${appData.applicant_name || appData.applicantName || appData.user_name || 'Customer'}</b></div><div class="row"><span>${t.mobile}</span><b>${appData.mobile || appData.contact || '-'}</b></div><div class="row"><span>${t.service}</span><b>${appData.service_name || appData.serviceName || '-'}</b></div><div class="row"><span>${t.genderCat}</span><b>${genVal} (${catVal})</b></div><div class="row"><span>${t.utr}</span><b>${appData.utr || '-'}</b></div><div class="row"><span>${t.govtFee}</span><b>Rs. ${gFee}</b></div><div class="row"><span>${t.airavatFee}</span><b>Rs. ${aFee}</b></div><div class="row total"><span>${t.total}</span><b>Rs. ${totFee}</b></div><div class="row"><span>${t.date}</span><b>${appData.created_at ? new Date(appData.created_at).toLocaleString('en-IN') : (appData.createdAt || new Date().toLocaleString('en-IN'))}</b></div><div class="footer-note">${t.note}</div></div><script>window.print();</script></body></html>`;
+    const gFee = appData.govt_fee !== undefined ? appData.govt_fee : (appData.govtFee !== undefined ? appData.govtFee : (appData.details?.govtFee ?? 0));
+    const aFee = appData.service_fee !== undefined ? appData.service_fee : (appData.serviceFee !== undefined ? appData.serviceFee : (appData.airavat_fee ?? 10));
+    const totFee = appData.total_fee ? String(appData.total_fee).replace(/[^0-9]/g, '') : (Number(gFee) + Number(aFee));
+    const utr = appData.utr || '-';
+    const subDate = appData.created_at ? new Date(appData.created_at).toLocaleString('en-IN') : (appData.createdAt || new Date().toLocaleString('en-IN'));
+
+    const receiptHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>AIRAVAT SEVA Receipt - ${reqId}</title><style>body{font-family:system-ui,-apple-system,sans-serif;padding:30px;background:#f8fafc;color:#0f172a}.card{max-width:550px;margin:auto;background:#fff;padding:28px;border-radius:16px;border:1px solid #e2e8f0;box-shadow:0 4px 6px -1px rgba(0,0,0,0.08)}h2{color:#0284c7;margin:0 0 4px 0;font-size:22px}.subtitle{color:#64748b;font-size:12px;margin-bottom:20px;border-bottom:1px solid #f1f5f9;padding-bottom:12px}.row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f8fafc;font-size:13px}.row span{color:#64748b}.row b{color:#0f172a;font-weight:600}.total{font-size:15px;font-weight:bold;color:#0f172a;border-top:2px solid #0f172a;margin-top:14px;padding-top:12px}.total b{color:#10b981;font-size:17px}.footer-note{margin-top:22px;text-align:center;font-size:11px;color:#94a3b8}</style></head><body><div class="card"><h2>AIRAVAT SEVA</h2><div class="subtitle">AIRAVAT SEVA - Official Receipt</div><div class="row"><span>Application ID:</span><b>${reqId}</b></div><div class="row"><span>Applicant Name:</span><b>${appName}</b></div><div class="row"><span>Mobile Number:</span><b>${mob}</b></div><div class="row"><span>Service:</span><b>${srv}</b></div><div class="row"><span>Gender & Category:</span><b>${gen} (${cat})</b></div><div class="row"><span>12-Digit UTR:</span><b>${utr}</b></div><div class="row"><span>Govt Fee:</span><b>Rs. ${gFee}</b></div><div class="row"><span>AIRAVAT Fee:</span><b>Rs. ${aFee}</b></div><div class="row total"><span>Total Paid:</span><b>Rs. ${totFee}</b></div><div class="row"><span>Submission Date:</span><b>${subDate}</b></div><div class="footer-note">This is an official digital receipt. No signature required.</div></div><script>window.print();</script></body></html>`;
 
     const blob = new Blob([receiptHtml], { type: 'text/html;charset=utf-8' });
     const u = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = u;
-    a.download = (appData.req_code || appData.id || 'AIRAVAT-Receipt') + '.html';
+    a.download = `${reqId}.html`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -1247,80 +1239,62 @@ setSelectedOrder((prev: any) => {
 
  const syncApplicationToAdmin = async (newApp: any) => {
     try {
+      const gVal = Number(newApp.govtFee !== undefined ? newApp.govtFee : (newApp.govt_fee ?? 0));
+      const aVal = Number(newApp.serviceFee !== undefined ? newApp.serviceFee : (newApp.airavat_fee ?? 10));
+      const totVal = Number(newApp.totalFee) || (gVal + aVal);
+      const curGen = String(selectedGender || newApp.gender || 'male').toLowerCase();
+      const curCat = String(selectedCategoryKey || newApp.category || 'obc').toLowerCase();
+      const curProof = String(paymentProofImage || newApp.paymentProof || newApp.payment_proof || '');
+      const curDocs = selectedDocs && selectedDocs.length > 0 ? selectedDocs : (newApp.documents || newApp.docs || []);
+      const curReqCode = newApp.req_code || newApp.requestCode || newApp.id || `ARV-2026-${Math.floor(100000 + Math.random() * 900000)}`;
+
+      let curEmail = '';
+      try {
+        const rawU = localStorage.getItem('AIRAVAT_CURRENT_USER');
+        if (rawU) curEmail = JSON.parse(rawU).email || '';
+        if (!curEmail) curEmail = localStorage.getItem('airavat_user_email') || '';
+      } catch (e) {}
+
+      const payload = {
+        req_code: curReqCode,
+        applicant_name: newApp.applicantName || custName || 'Customer',
+        user_name: newApp.applicantName || custName || 'Customer',
+        mobile: newApp.mobile || custMobile || '-',
+        user_email: curEmail.trim().toLowerCase(),
+        service_name: newApp.serviceName || selectedService?.name || 'Govt Form Service',
+        gender: curGen,
+        category: curCat,
+        govt_fee: gVal,
+        service_fee: aVal,
+        airavat_fee: aVal,
+        total_fee: `₹${totVal}`,
+        utr: newApp.utr || utrNumber || 'DIRECT',
+        payment_proof: curProof,
+        documents: curDocs,
+        status: 'Submitted',
+        details: {
+          ...newApp,
+          gender: curGen,
+          category: curCat,
+          govtFee: gVal,
+          serviceFee: aVal,
+          totalFee: totVal,
+          totalAmount: totVal,
+          paymentProof: curProof,
+          documents: curDocs
+        },
+        created_at: new Date().toISOString()
+      };
+
+      await (supabase as any).from('applications').insert([payload]);
+
       let existingList: any[] = [];
-      try {
-        existingList = JSON.parse(localStorage.getItem('AIRAVAT_ALL_APPLICATIONS') || '[]');
-      } catch (e) {
-        existingList = [];
-      }
-
-      const updatedList = [newApp, ...existingList.filter((a: any) => a.id !== newApp.id)].slice(0, 50);
-      localStorage.setItem('AIRAVAT_ALL_APPLICATIONS', JSON.stringify(updatedList));
-
-      if (typeof registerUserActivity === 'function') {
-        registerUserActivity({
-          name: newApp.applicantName || custName || 'Customer',
-          contact: newApp.mobile || custMobile || 'Registered User',
-          isOnline: true
-        });
-      }
-
-      try {
-        let currentEmail = '';
-        try {
-          const rawU = localStorage.getItem('AIRAVAT_CURRENT_USER');
-          if (rawU) currentEmail = JSON.parse(rawU).email || '';
-          if (!currentEmail) currentEmail = localStorage.getItem('airavat_user_email') || '';
-        } catch (e) {}
-
-        const parsedGovtFee = Number(newApp.govtFee !== undefined ? newApp.govtFee : (newApp.govt_fee ?? (typeof getDynamicGovtFee === 'function' ? getDynamicGovtFee() : 0)));
-        const parsedAiravatFee = Number(newApp.serviceFee !== undefined ? newApp.serviceFee : (newApp.airavatFee || 100));
-        const parsedTotalFee = Number(newApp.totalFee) || (parsedGovtFee + parsedAiravatFee);
-        const finalGender = String(selectedGender || newApp.gender || 'male');
-        const finalCategory = String(selectedCategoryKey || newApp.category || 'open');
-        const finalProof = String(paymentProofImage || newApp.paymentProof || newApp.payment_proof || '');
-        const finalDocs = selectedDocs && selectedDocs.length > 0 ? selectedDocs : (newApp.documents || newApp.docs || []);
-        const finalReqCode = newApp.req_code || newApp.requestCode || newApp.id || `ARV-2026-${Math.floor(100000 + Math.random() * 900000)}`;
-
-        await (supabase as any)
-          .from('applications')
-          .insert([
-            {
-              req_code: finalReqCode,
-              applicant_name: newApp.applicantName || custName || 'Customer',
-              user_name: newApp.applicantName || custName || 'Customer',
-              mobile: newApp.mobile || custMobile || '-',
-              user_email: currentEmail.trim().toLowerCase(),
-              service_name: newApp.serviceName || selectedService?.name || 'Govt Form Service',
-              gender: finalGender,
-              category: finalCategory,
-              govt_fee: parsedGovtFee,
-              airavat_fee: parsedAiravatFee,
-              service_fee: parsedAiravatFee,
-              total_fee: `₹${parsedTotalFee}`,
-              utr: newApp.utr || utrNumber || 'DIRECT',
-              payment_proof: finalProof,
-              status: newApp.status || 'Submitted',
-              documents: finalDocs,
-              details: {
-                ...newApp,
-                gender: finalGender,
-                category: finalCategory,
-                govtFee: parsedGovtFee,
-                serviceFee: parsedAiravatFee,
-                totalFee: parsedTotalFee,
-                totalAmount: parsedTotalFee,
-                paymentProof: finalProof,
-                documents: finalDocs
-              },
-              created_at: new Date().toISOString()
-            }
-          ]);
-      } catch (dbErr) {
-        console.error("Supabase application insert failed:", dbErr);
-      }
+      try { 
+        existingList = JSON.parse(localStorage.getItem('AIRAVAT_ALL_APPLICATIONS') || '[]'); 
+      } catch (e) {}
+      localStorage.setItem('AIRAVAT_ALL_APPLICATIONS', JSON.stringify([payload, ...existingList.filter((a: any) => a.req_code !== curReqCode)].slice(0, 50)));
     } catch (err) {
-      console.warn('Storage sync failed fallback', err);
+      console.error('syncApplicationToAdmin error:', err);
     }
   };
 

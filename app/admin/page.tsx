@@ -56,15 +56,32 @@ function AdminConsole() {
   const [selectedUserEmail, setSelectedUserEmail] = useState<string | null>(null);
   const [userAppFilter, setUserAppFilter] = useState<'All' | 'Pending' | 'In Progress' | 'Completed'>('All');
 
-  // Official Receipt Generator
-  const downloadAdminCopyReceipt = (app: any) => {
-    const html = '<!DOCTYPE html><html><head><title>AIRAVAT Receipt</title><style>body{font-family:sans-serif;padding:30px;background:#f8fafc;color:#0f172a}.card{max-width:550px;margin:auto;background:#fff;padding:25px;border-radius:16px;border:1px solid #e2e8f0;box-shadow:0 4px 6px -1px rgba(0,0,0,0.1)}h2{color:#0284c7;margin-top:0}.row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f1f5f9;font-size:13px}.total{font-size:16px;font-weight:bold;color:#10b981;border-top:2px solid #0f172a;margin-top:10px}</style></head><body><div class="card"><h2>AIRAVAT - Official Payment Receipt</h2><div class="row"><span>Application ID:</span><b>' + (app.id || 'AIR-2026') + '</b></div><div class="row"><span>Applicant Name:</span><b>' + (app.applicantName || '-') + '</b></div><div class="row"><span>Mobile Number:</span><b>' + (app.mobile || '-') + '</b></div><div class="row"><span>Service:</span><b>' + (app.serviceName || '-') + '</b></div><div class="row"><span>Category & Gender:</span><b>' + (app.category || '-') + ' • ' + (app.gender || '-') + '</b></div><div class="row"><span>12-Digit UTR:</span><b>' + (app.utr || '-') + '</b></div><div class="row"><span>Govt Fee:</span><b>Rs.' + (app.govtFee || '0') + '</b></div><div class="row"><span>AIRAVAT Fee:</span><b>Rs.' + (app.serviceFee || '100') + '</b></div><div class="row total"><span>Total Paid:</span><span>Rs.' + (app.totalFee || '0') + '</span></div><div class="row"><span>Date & Time:</span><span>' + (app.createdAt || new Date().toLocaleString()) + '</span></div></div><script>window.print();</script></body></html>';
-    const blob = new Blob([html], { type: 'text/html' });
+  // Official Receipt Generator (Master Unified Format)
+  const downloadAdminCopyReceipt = (appData: any) => {
+    if (!appData) return;
+    const reqId = appData.id || appData.req_code || 'ARV-2026';
+    const appName = appData.applicantName || appData.applicant_name || 'Customer';
+    const mob = appData.mobile || '-';
+    const srv = appData.serviceName || appData.service_name || '-';
+    const gen = String(appData.gender || appData.details?.gender || 'male').toLowerCase();
+    const cat = String(appData.category || appData.details?.category || 'obc').toLowerCase();
+    const gFee = appData.govtFee ?? (appData.govt_fee ?? '0');
+    const aFee = appData.serviceFee ?? (appData.service_fee ?? '10');
+    const tot = String(appData.totalFee || '').replace(/[^0-9]/g, '') || (Number(gFee) + Number(aFee));
+    const utr = appData.utr || '-';
+    const subDate = appData.date || new Date().toLocaleString('en-IN');
+
+    const receiptHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>AIRAVAT SEVA Receipt - ${reqId}</title><style>body{font-family:system-ui,-apple-system,sans-serif;padding:30px;background:#f8fafc;color:#0f172a}.card{max-width:550px;margin:auto;background:#fff;padding:28px;border-radius:16px;border:1px solid #e2e8f0;box-shadow:0 4px 6px -1px rgba(0,0,0,0.08)}h2{color:#0284c7;margin:0 0 4px 0;font-size:22px}.subtitle{color:#64748b;font-size:12px;margin-bottom:20px;border-bottom:1px solid #f1f5f9;padding-bottom:12px}.row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f8fafc;font-size:13px}.row span{color:#64748b}.row b{color:#0f172a;font-weight:600}.total{font-size:15px;font-weight:bold;color:#0f172a;border-top:2px solid #0f172a;margin-top:14px;padding-top:12px}.total b{color:#10b981;font-size:17px}.footer-note{margin-top:22px;text-align:center;font-size:11px;color:#94a3b8}</style></head><body><div class="card"><h2>AIRAVAT SEVA</h2><div class="subtitle">AIRAVAT SEVA - Official Receipt</div><div class="row"><span>Application ID:</span><b>${reqId}</b></div><div class="row"><span>Applicant Name:</span><b>${appName}</b></div><div class="row"><span>Mobile Number:</span><b>${mob}</b></div><div class="row"><span>Service:</span><b>${srv}</b></div><div class="row"><span>Gender & Category:</span><b>${gen} (${cat})</b></div><div class="row"><span>12-Digit UTR:</span><b>${utr}</b></div><div class="row"><span>Govt Fee:</span><b>Rs. ${gFee}</b></div><div class="row"><span>AIRAVAT Fee:</span><b>Rs. ${aFee}</b></div><div class="row total"><span>Total Paid:</span><b>Rs. ${tot}</b></div><div class="row"><span>Submission Date:</span><b>${subDate}</b></div><div class="footer-note">This is an official digital receipt. No signature required.</div></div><script>window.print();</script></body></html>`;
+
+    const blob = new Blob([receiptHtml], { type: 'text/html;charset=utf-8' });
     const u = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = u;
-    a.download = (app.id || 'Receipt') + '-Receipt.html';
+    a.download = `${reqId}.html`;
+    document.body.appendChild(a);
     a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(u);
   };
 
   const [filterStatus, setFilterStatus] = useState<string>('All');
@@ -101,27 +118,32 @@ function AdminConsole() {
           const reqCode = item.req_code || item.requestCode || '';
           const displayId = reqCode || (rawId.startsWith('ARV-') ? rawId : `ARV-${rawId}`);
 
+          const det = item.details || {};
+          const gFeeVal = item.govt_fee !== undefined && item.govt_fee !== null ? item.govt_fee : (det.govtFee ?? '0');
+          const sFeeVal = item.service_fee !== undefined && item.service_fee !== null ? item.service_fee : (item.airavat_fee ?? (det.serviceFee ?? '10'));
+          const tFeeVal = item.total_fee || `₹${Number(gFeeVal) + Number(sFeeVal)}`;
+
           return {
             id: displayId,
             dbId: item.id,
-            applicantName: item.applicant_name || item.applicantName || item.user_name || item.name || 'ग्राहक',
-            serviceName: item.service_name || item.serviceName || 'शासकीय सेवा',
+            applicantName: item.applicant_name || item.applicantName || item.user_name || 'Customer',
+            serviceName: item.service_name || item.serviceName || '-',
             mobile: item.mobile || item.contact || '-',
-            email: item.applicant_email || item.user_email || '',
-            totalFee: item.total_fee || item.fee || '₹50',
-            utr: item.utr || '-',
-            paymentProof: item.payment_proof || '',
+            email: item.user_email || item.applicant_email || '',
+            category: item.category || det.category || 'obc',
+            gender: item.gender || det.gender || 'male',
+            govtFee: String(gFeeVal),
+            serviceFee: String(sFeeVal),
+            totalFee: String(tFeeVal),
+            utr: item.utr || det.utr || '-',
+            paymentProof: item.payment_proof || det.paymentProof || '',
+            docs: item.documents || item.docs || det.documents || [],
             status: item.status || 'Pending Verification',
             rejectionReason: item.rejection_reason || '',
-            date: item.created_at ? new Date(item.created_at).toLocaleString('mr-IN') : '-',
+            date: item.created_at ? new Date(item.created_at).toLocaleString('en-IN') : '-',
             createdAt: item.created_at || new Date().toISOString(),
-            docs: item.documents || item.docs || (item.details && item.details.documents) || [],
-            details: item.details || {},
-            category: item.category || '-',
-            gender: item.gender || '-',
-            govtFee: item.govt_fee || '0',
-            serviceFee: item.service_fee || '100'
-          };
+            details: det
+          } as any;
         });
 
         // डुप्लिकेट्स न येता थेट सर्व रिअल अर्ज स्टेटमध्ये सेट करणे
@@ -1057,85 +1079,105 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
             </div>
 
             {/* Payment Details */}
-            <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl space-y-2 text-xs">
-              <span className="text-[10px] text-slate-400 uppercase font-mono block">Payment & Fee Details</span>
-              <div className="flex justify-between">
-                <span className="text-slate-400">Govt Fee:</span>
-                <span className="font-mono text-white">₹{selectedApp.govtFee}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">AIRAVAT Fee:</span>
-                <span className="font-mono text-cyan-400">₹{selectedApp.serviceFee}</span>
-              </div>
-              <div className="flex justify-between pt-1 border-t border-slate-800 font-bold text-sm text-emerald-400">
-                <span>Total Amount:</span>
-                <span>₹{selectedApp.totalFee}</span>
-              </div>
-              <div className="flex justify-between items-center pt-2 mt-1 border-t border-slate-800">
-                <span className="text-slate-400">12-Digit UTR:</span>
-                <span className="font-mono font-bold text-amber-300 text-xs bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800">
-                  {selectedApp.utr}
-                </span>
-              </div>
-            </div>
-            {/* Customer Uploaded Payment Receipt Screenshot */}
-            <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl space-y-2.5 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] text-slate-400 uppercase font-mono block">📸 Customer Payment Proof (Screenshot)</span>
-                {selectedApp.paymentProof && (
-                  <span className="text-[10px] text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                    Uploaded ✓
-                  </span>
-                )}
-              </div>
-
-              {selectedApp.paymentProof ? (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] text-slate-300 font-medium">Customer Proof Image:</span>
-                    <a
-                      href={selectedApp.paymentProof}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="px-3 py-1 bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/40 text-cyan-300 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5"
-                    >
-                      <span>🖼️</span>
-                      <span>Open Full Image</span>
-                    </a>
+            {selectedApp && (
+              <>
+                <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl space-y-2 text-xs">
+                  <span className="text-[10px] text-slate-400 uppercase font-mono block">Payment & Fee Details</span>
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">Gender & Category:</span>
+                    <span className="font-mono text-cyan-300 font-bold uppercase">
+                      {String((selectedApp as any)?.gender || (selectedApp as any)?.details?.gender || '-')} / {String((selectedApp as any)?.category || (selectedApp as any)?.details?.category || '-')}
+                    </span>
                   </div>
-                  <div 
-                    onClick={() => window.open(selectedApp.paymentProof, '_blank')}
-                    className="cursor-pointer border border-slate-800 hover:border-cyan-500/50 rounded-xl overflow-hidden bg-slate-950 flex items-center justify-center p-2 transition-all"
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">Govt Fee:</span>
+                    <span className="font-mono text-white">₹{String((selectedApp as any)?.govtFee ?? (selectedApp as any)?.details?.govtFee ?? '0')}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">AIRAVAT Fee:</span>
+                    <span className="font-mono text-cyan-400">₹{String((selectedApp as any)?.serviceFee ?? (selectedApp as any)?.details?.serviceFee ?? '100')}</span>
+                  </div>
+                  <div className="flex justify-between pt-1 border-t border-slate-800 font-bold text-sm text-emerald-400">
+                    <span>Total Amount:</span>
+                    <span>
+                      {String((selectedApp as any)?.totalFee || '').startsWith('₹')
+                        ? (selectedApp as any)?.totalFee
+                        : `₹${(selectedApp as any)?.totalFee || (Number((selectedApp as any)?.govtFee || 0) + Number((selectedApp as any)?.serviceFee || 100))}`}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center pt-2 mt-1 border-t border-slate-800">
+                    <span className="text-slate-400">12-Digit UTR:</span>
+                    <span className="font-mono font-bold text-amber-300 text-xs bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800">
+                      {(selectedApp as any)?.utr || '-'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Customer Uploaded Payment Receipt Screenshot */}
+                {(() => {
+                  const activeProof = String((selectedApp as any)?.paymentProof || (selectedApp as any)?.details?.paymentProof || '');
+                  return (
+                    <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl space-y-2.5 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] text-slate-400 uppercase font-mono block">📸 Customer Payment Proof (Screenshot)</span>
+                        {activeProof ? (
+                          <span className="text-[10px] text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+                            Uploaded ✓
+                          </span>
+                        ) : null}
+                      </div>
+
+                      {activeProof ? (
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[11px] text-slate-300 font-medium">Customer Proof Image:</span>
+                            <a
+                              href={activeProof}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="px-3 py-1 bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/40 text-cyan-300 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5"
+                            >
+                              <span>🖼️</span>
+                              <span>Open Full Image</span>
+                            </a>
+                          </div>
+                          <div 
+                            onClick={() => window.open(activeProof, '_blank')}
+                            className="cursor-pointer border border-slate-800 hover:border-cyan-500/50 rounded-xl overflow-hidden bg-slate-950 flex items-center justify-center p-2 transition-all max-h-60"
+                          >
+                            <img
+                              src={activeProof}
+                              alt="Payment Receipt Proof"
+                              className="w-full h-auto max-h-56 object-contain rounded-lg shadow-md"
+                            />
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 text-rose-400/80 text-xs font-mono flex items-center gap-2">
+                          <span>⚠️</span>
+                          <span>Customer ne payment cha photo upload kela nahiye.</span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+
+                <div className="p-3 bg-slate-900 border border-emerald-900/40 rounded-2xl flex items-center justify-between">
+                  <div>
+                    <span className="text-[11px] font-bold text-emerald-400 block">Customer Payment Receipt</span>
+                    <span className="text-[10px] text-slate-400">Download copy given to applicant</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => (downloadAdminCopyReceipt as any)(selectedApp)}
+                    className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black rounded-xl transition-all cursor-pointer shadow-md flex items-center gap-1.5"
                   >
-                    <img
-                      src={selectedApp.paymentProof}
-                      alt="Payment Receipt Proof"
-                      className="w-full h-auto object-contain rounded-lg shadow-md"
-                    />
-                  </div>
+                    <span>📥</span>
+                    <span>Download Receipt</span>
+                  </button>
                 </div>
-              ) : (
-                <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 text-rose-400/80 text-xs font-mono flex items-center gap-2">
-                  <span>⚠️</span>
-                  <span>Customer ne payment cha photo upload kela nahiye.</span>
-                </div>
-              )}
-            </div>
-
-            <div className="p-3 bg-slate-900 border border-emerald-900/40 rounded-2xl flex items-center justify-between">
-              <div>
-                <span className="text-[11px] font-bold text-emerald-400 block">Customer Payment Receipt</span>
-                <span className="text-[10px] text-slate-400">Download copy given to applicant</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => downloadAdminCopyReceipt(selectedApp)}
-                className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black rounded-xl transition-all cursor-pointer shadow-md flex items-center gap-1.5"
-              >
-                <span>📥</span>
-                <span>Download Receipt</span>
-              </button>
-            </div>
+              </>
+            )}
 
             {/* Customer Primary Attached Documents */}
             <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl space-y-2 text-xs">
