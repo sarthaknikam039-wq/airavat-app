@@ -425,8 +425,56 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
           });
         }
 
-        // Map messages to accounts
-        if (allMsgs) {
+        // 1. Registered Accounts madhil sarv users na Chat Desk madhe add kara
+        const { data: dbApps } = await (supabase as any)
+          .from('applications')
+          .select('user_email, applicant_name, applicant_email');
+
+        if (dbApps && Array.isArray(dbApps)) {
+          dbApps.forEach((app: any) => {
+            const rawEm = (app.user_email || app.applicant_email || '').trim().toLowerCase();
+            if (rawEm && rawEm !== 'admin' && rawEm !== 'guest@airavat.in') {
+              if (!map[rawEm]) {
+                map[rawEm] = {
+                  name: app.applicant_name || rawEm.split('@')[0],
+                  email: rawEm,
+                  is_online: false,
+                  is_blocked: false,
+                  messages: []
+                };
+              }
+            }
+          });
+        }
+
+        // 2. Chat users madhun profiles merge kara
+        const { data: dbChatUsers } = await (supabase as any)
+          .from('chat_users')
+          .select('*');
+
+        if (dbChatUsers && Array.isArray(dbChatUsers)) {
+          dbChatUsers.forEach((u: any) => {
+            const em = (u.email || '').trim().toLowerCase();
+            if (em && em !== 'admin') {
+              if (!map[em]) {
+                map[em] = {
+                  name: u.name || em.split('@')[0],
+                  email: em,
+                  is_online: u.is_online || false,
+                  is_blocked: u.is_blocked || false,
+                  messages: []
+                };
+              } else {
+                if (u.name) map[em].name = u.name;
+                map[em].is_online = u.is_online || false;
+                map[em].is_blocked = u.is_blocked || false;
+              }
+            }
+          });
+        }
+
+        // 3. Map messages to accounts
+        if (allMsgs && Array.isArray(allMsgs)) {
           allMsgs.forEach((m: any) => {
             const customerEmail = m.sender_email === 'admin' ? m.receiver_email : m.sender_email;
             if (!customerEmail) return;
@@ -455,6 +503,12 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
         }
 
         setChatAccounts(map);
+
+        setActiveChatEmail((prev: string) => {
+          const keys = Object.keys(map);
+          if (!prev && keys.length > 0) return keys[0];
+          return prev;
+        });
       } catch (err) {
         console.error("Admin chats sync error:", err);
       }
