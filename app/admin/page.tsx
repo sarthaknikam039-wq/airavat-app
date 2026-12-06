@@ -546,171 +546,135 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                     <span>👥</span>
                     <span>All Registered Users & Activity Tracking</span>
                   </h2>
-                  <p className="text-[11px] text-slate-400">Click Total, Pending, Progress, or Done to view applicant forms</p>
+                  <p className="text-[11px] text-slate-400">सर्व नोंदणीकृत खाती आणि त्यांचे वैयक्तिक अर्ज</p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {(() => {
-                  let activeUser: any = null;
-                  try {
-                    const raw = localStorage.getItem('AIRAVAT_CURRENT_USER');
-                    if (raw) activeUser = JSON.parse(raw);
-                  } catch (e) {}
+              {(() => {
+                // १. सर्व अर्जांमधून युनिक ईमेल्स काढणे आणि ग्रुप करणे
+                const usersMap: { [key: string]: { name: string; email: string; mobile: string; apps: any[] } } = {};
 
-                  const masterName = activeUser?.name || 'SARTHAK NIKAM';
-                  const masterEmail = activeUser?.email || 'sarthaknikam039@gmail.com';
-                  const masterMobile = activeUser?.contact || activeUser?.mobile || (applications[0]?.mobile || 'Registered');
+                (applications || []).forEach((app: any) => {
+                  const em = (app.email || app.user_email || app.applicant_email || 'guest@airavat.in').trim().toLowerCase();
+                  if (!usersMap[em]) {
+                    usersMap[em] = {
+                      name: app.applicantName || app.name || em.split('@')[0],
+                      email: em,
+                      mobile: app.mobile || '-',
+                      apps: []
+                    };
+                  }
+                  usersMap[em].apps.push(app);
+                });
 
-                  const userForms = applications || [];
-                  const pendingForms = userForms.filter(a => a.status === 'Pending');
-                  const progressForms = userForms.filter(a => a.status === 'In Progress');
-                  const doneForms = userForms.filter(a => a.status === 'Completed');
+                const allUsersList = Object.values(usersMap);
 
-                  const displayedForms = userAppFilter === 'Pending' ? pendingForms :
-                                         userAppFilter === 'In Progress' ? progressForms :
-                                         userAppFilter === 'Completed' ? doneForms : userForms;
-
-                  const isSelected = selectedUserEmail === masterEmail;
-
-                  let raw: string | null = null;
-                  try { raw = localStorage.getItem("AIRAVAT_CURRENT_USER"); } catch(e) {}
-                  let isOnline = false;
-                  try {
-                    const activeEmail = localStorage.getItem("AIRAVAT_ACTIVE_USER_EMAIL");
-                    const logFlag = localStorage.getItem("isLoggedIn");
-                    const isExplicitLogout = localStorage.getItem("AIRAVAT_LOGGED_OUT") === "true";
-                    if (!isExplicitLogout && logFlag === "true" && raw && raw !== "null" && raw !== "{}") {
-                      isOnline = true;
-                    }
-                  } catch(e) {}
-
+                if (allUsersList.length === 0) {
                   return (
-                    <div className="p-4 bg-slate-950 border border-slate-800 rounded-2xl space-y-3 shadow-lg col-span-1 md:col-span-2 max-w-2xl">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-10 h-10 rounded-xl bg-cyan-500/20 text-cyan-400 font-black flex items-center justify-center text-sm shadow-sm">
-                            {masterName.charAt(0).toUpperCase()}
-                          </div>
-                          <div>
-                            <span className="text-xs font-bold text-white block uppercase">{masterName}</span>
-                            <span className="text-[10px] text-cyan-400 font-mono block">{masterEmail}</span>
-                            <span className="text-[10px] text-slate-400 font-mono block">{masterMobile}</span>
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const cur = localStorage.getItem("AIRAVAT_LOGGED_OUT") === "true";
-                            if (cur) {
-                              localStorage.removeItem("AIRAVAT_LOGGED_OUT");
-                              localStorage.setItem("isLoggedIn", "true");
-                            } else {
-                              localStorage.setItem("AIRAVAT_LOGGED_OUT", "true");
-                              localStorage.setItem("isLoggedIn", "false");
-                            }
-                            window.location.reload();
-                          }}
-                          className={`px-2.5 py-1 rounded-full text-[10px] font-mono font-bold flex items-center gap-1.5 cursor-pointer transition-all ${
-                            isOnline
-                              ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 hover:bg-emerald-500/30"
-                              : "bg-rose-500/10 text-rose-400 border border-rose-500/30 hover:bg-rose-500/20"
-                          }`}
-                        >
-                          <span className={`w-2 h-2 rounded-full ${isOnline ? "bg-emerald-400 animate-pulse" : "bg-rose-500"}`}></span>
-                          {isOnline ? "● Active Now" : "● Not Active / Logged Out"}
-                        </button>
-                      </div>
-
-                      <div className="grid grid-cols-4 gap-1.5 text-center bg-slate-900 p-2 rounded-xl border border-slate-800 text-[10px] font-mono">
-                        <button
-                          type="button"
-                          onClick={() => { setSelectedUserEmail(isSelected && userAppFilter === 'All' ? null : masterEmail); setUserAppFilter('All'); }}
-                          className={`p-1.5 rounded-lg transition-all cursor-pointer ${
-                            isSelected && userAppFilter === 'All' ? 'bg-cyan-500/20 border border-cyan-500/50' : 'hover:bg-slate-800'
-                          }`}
-                        >
-                          <span className="text-slate-400 block">Total</span>
-                          <b className="text-white text-xs">{userForms.length}</b>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => { setSelectedUserEmail(masterEmail); setUserAppFilter('Pending'); }}
-                          className={`p-1.5 rounded-lg transition-all cursor-pointer ${
-                            isSelected && userAppFilter === 'Pending' ? 'bg-amber-500/20 border border-amber-500/50' : 'hover:bg-slate-800'
-                          }`}
-                        >
-                          <span className="text-amber-400 block">Pending</span>
-                          <b className="text-amber-300 text-xs">{pendingForms.length}</b>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => { setSelectedUserEmail(masterEmail); setUserAppFilter('In Progress'); }}
-                          className={`p-1.5 rounded-lg transition-all cursor-pointer ${
-                            isSelected && userAppFilter === 'In Progress' ? 'bg-blue-500/20 border border-blue-500/50' : 'hover:bg-slate-800'
-                          }`}
-                        >
-                          <span className="text-blue-400 block">Progress</span>
-                          <b className="text-blue-300 text-xs">{progressForms.length}</b>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => { setSelectedUserEmail(masterEmail); setUserAppFilter('Completed'); }}
-                          className={`p-1.5 rounded-lg transition-all cursor-pointer ${
-                            isSelected && userAppFilter === 'Completed' ? 'bg-emerald-500/20 border border-emerald-500/50' : 'hover:bg-slate-800'
-                          }`}
-                        >
-                          <span className="text-emerald-400 block">Done</span>
-                          <b className="text-emerald-300 text-xs">{doneForms.length}</b>
-                        </button>
-                      </div>
-
-                      {isSelected && (
-                        <div className="space-y-1.5 pt-2 border-t border-slate-800/80">
-                          <div className="flex justify-between items-center text-[10px] text-slate-400 font-mono">
-                            <span>Showing: <b>{userAppFilter}</b> ({displayedForms.length})</span>
-                            <button
-                              type="button"
-                              onClick={() => setSelectedUserEmail(null)}
-                              className="text-cyan-400 hover:underline cursor-pointer"
-                            >
-                              Hide
-                            </button>
-                          </div>
-
-                          {displayedForms.length === 0 ? (
-                            <p className="text-[11px] text-slate-500 italic py-1 text-center">No forms found for {userAppFilter}.</p>
-                          ) : (
-                            displayedForms.map(appItem => (
-                              <div
-                                key={appItem.id}
-                                onClick={() => setSelectedApp(appItem)}
-                                className="flex justify-between items-center text-[10px] bg-slate-900 px-3 py-2 rounded-xl border border-slate-800 hover:border-cyan-500/40 cursor-pointer transition-all shadow-sm"
-                              >
-                                <div>
-                                  <span className="text-white font-semibold block truncate max-w-[200px]">{appItem.serviceName}</span>
-                                  <span className="text-[9px] text-slate-500 font-mono">{appItem.id} • {appItem.mobile}</span>
-                                </div>
-                                <span className={`font-mono font-bold px-2 py-0.5 rounded-md ${
-                                  appItem.status === 'Completed' ? 'bg-emerald-500/10 text-emerald-400' :
-                                  appItem.status === 'In Progress' ? 'bg-blue-500/10 text-blue-400' :
-                                  appItem.status === 'Rejected' ? 'bg-rose-500/10 text-rose-400' : 'bg-amber-500/10 text-amber-400'
-                                }`}>
-                                  {appItem.status} →
-                                </span>
-                              </div>
-                            ))
-                          )}
-                        </div>
-                      )}
+                    <div className="p-8 text-center text-slate-500 font-mono text-xs">
+                      कोणतेही युझर खाते अद्याप नोंदणीकृत नाही.
                     </div>
                   );
-                })()}
-              </div>
+                }
+
+                return (
+                  <div className="space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {allUsersList.map((usr: any, uIdx: number) => {
+                        const totalCount = usr.apps.length;
+                        const pendingCount = usr.apps.filter((a: any) => a.status === 'Pending' || a.status === 'Submitted').length;
+                        const progressCount = usr.apps.filter((a: any) => a.status === 'In Progress').length;
+                        const doneCount = usr.apps.filter((a: any) => a.status === 'Completed').length;
+                        const isSelected = selectedUserEmail === usr.email;
+
+                        return (
+                          <div
+                            key={uIdx}
+                            onClick={() => setSelectedUserEmail(isSelected ? null : usr.email)}
+                            className={`p-4 bg-slate-950 border rounded-2xl space-y-3 shadow-lg cursor-pointer transition-all ${
+                              isSelected ? 'border-cyan-500 ring-1 ring-cyan-500/50' : 'border-slate-800 hover:border-slate-700'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-2.5">
+                                <div className="w-10 h-10 rounded-xl bg-cyan-500/20 text-cyan-400 font-black flex items-center justify-center text-sm shadow-sm uppercase">
+                                  {usr.name.charAt(0)}
+                                </div>
+                                <div>
+                                  <span className="text-xs font-bold text-white block uppercase">{usr.name}</span>
+                                  <span className="text-[10px] text-cyan-400 font-mono block">{usr.email}</span>
+                                  <span className="text-[10px] text-slate-400 font-mono block">{usr.mobile}</span>
+                                </div>
+                              </div>
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                                Registered User
+                              </span>
+                            </div>
+
+                            <div className="grid grid-cols-4 gap-2 text-center text-[10px] font-mono bg-slate-900/60 p-2 rounded-xl border border-slate-800/60">
+                              <div>
+                                <span className="text-slate-400 block">Total</span>
+                                <span className="text-white font-bold text-xs">{totalCount}</span>
+                              </div>
+                              <div>
+                                <span className="text-amber-400 block">Pending</span>
+                                <span className="text-amber-300 font-bold text-xs">{pendingCount}</span>
+                              </div>
+                              <div>
+                                <span className="text-blue-400 block">Progress</span>
+                                <span className="text-blue-300 font-bold text-xs">{progressCount}</span>
+                              </div>
+                              <div>
+                                <span className="text-emerald-400 block">Done</span>
+                                <span className="text-emerald-300 font-bold text-xs">{doneCount}</span>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* निवडलेल्या खात्याचे स्वतंत्र फॉर्म्स */}
+                    {selectedUserEmail && usersMap[selectedUserEmail] && (
+                      <div className="p-4 bg-slate-950 border border-cyan-500/30 rounded-2xl space-y-3">
+                        <div className="flex justify-between items-center border-b border-slate-800 pb-2">
+                          <span className="text-xs font-bold text-cyan-400">
+                            Forms by: {selectedUserEmail} ({usersMap[selectedUserEmail].apps.length})
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedUserEmail(null)}
+                            className="text-[10px] text-slate-400 hover:text-white"
+                          >
+                            ✕ Close View
+                          </button>
+                        </div>
+                        <div className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
+                          {usersMap[selectedUserEmail].apps.map((a: any, aIdx: number) => (
+                            <div
+                              key={aIdx}
+                              onClick={() => setSelectedApp(a)}
+                              className="p-2.5 bg-slate-900 border border-slate-800 rounded-xl flex items-center justify-between text-xs cursor-pointer hover:border-cyan-500/40"
+                            >
+                              <div>
+                                <span className="font-bold text-white block">{a.serviceName}</span>
+                                <span className="text-[10px] text-slate-400 font-mono">{a.id} • {a.date}</span>
+                              </div>
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono ${
+                                a.status === 'Completed' ? 'bg-emerald-500/20 text-emerald-400' :
+                                a.status === 'In Progress' ? 'bg-blue-500/20 text-blue-400' :
+                                a.status === 'Rejected' ? 'bg-rose-500/20 text-rose-400' : 'bg-slate-800 text-slate-300'
+                              }`}>
+                                {a.status}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           ) : activeTab === 'applications' ? (
             <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl">
