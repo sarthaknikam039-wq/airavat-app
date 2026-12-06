@@ -1239,14 +1239,31 @@ setSelectedOrder((prev: any) => {
 
  const syncApplicationToAdmin = async (newApp: any) => {
     try {
-      const gVal = Number(newApp.govtFee !== undefined ? newApp.govtFee : (newApp.govt_fee ?? 0));
-      const aVal = Number(newApp.serviceFee !== undefined ? newApp.serviceFee : (newApp.airavat_fee ?? 10));
-      const totVal = Number(newApp.totalFee) || (gVal + aVal);
-      const curGen = String(selectedGender || newApp.gender || 'male').toLowerCase();
-      const curCat = String(selectedCategoryKey || newApp.category || 'obc').toLowerCase();
-      const curProof = String(paymentProofImage || newApp.paymentProof || newApp.payment_proof || '');
-      const curDocs = selectedDocs && selectedDocs.length > 0 ? selectedDocs : (newApp.documents || newApp.docs || []);
-      const curReqCode = newApp.req_code || newApp.requestCode || newApp.id || `ARV-2026-${Math.floor(100000 + Math.random() * 900000)}`;
+      // 1. Documents safe extraction (Gallery kivva Vault dohnitun check)
+      let finalDocList: any[] = [];
+      if (Array.isArray(selectedDocs) && selectedDocs.length > 0) {
+        finalDocList = selectedDocs;
+      } else if (Array.isArray(newApp?.documents) && newApp.documents.length > 0) {
+        finalDocList = newApp.documents;
+      } else if (Array.isArray(attachedFilesList) && attachedFilesList.length > 0) {
+        finalDocList = attachedFilesList;
+      } else if (Array.isArray(newApp?.docs) && newApp.docs.length > 0) {
+        finalDocList = newApp.docs;
+      }
+
+      // 2. Govt Fee Auto-Correct (Total 1700 asel tar Govt Fee 0 hou naye)
+      let calcGovt = Number(newApp?.govtFee !== undefined ? newApp.govtFee : (newApp?.govt_fee ?? 0));
+      const calcAiravat = Number(newApp?.serviceFee !== undefined ? newApp.serviceFee : (newApp?.airavat_fee ?? 100));
+      let calcTotal = Number(newApp?.totalFee) || (calcGovt + calcAiravat);
+
+      if (calcGovt === 0 && calcTotal > calcAiravat) {
+        calcGovt = calcTotal - calcAiravat;
+      }
+
+      const curGen = String(selectedGender || newApp?.gender || 'male').toLowerCase();
+      const curCat = String(selectedCategoryKey || newApp?.category || 'obc').toLowerCase();
+      const curProof = String(paymentProofImage || newApp?.paymentProof || newApp?.payment_proof || '');
+      const curReqCode = newApp?.req_code || newApp?.requestCode || newApp?.id || `ARV-2026-${Math.floor(100000 + Math.random() * 900000)}`;
 
       let curEmail = '';
       try {
@@ -1257,31 +1274,33 @@ setSelectedOrder((prev: any) => {
 
       const payload = {
         req_code: curReqCode,
-        applicant_name: newApp.applicantName || custName || 'Customer',
-        user_name: newApp.applicantName || custName || 'Customer',
-        mobile: newApp.mobile || custMobile || '-',
+        applicant_name: newApp?.applicantName || custName || 'Customer',
+        user_name: newApp?.applicantName || custName || 'Customer',
+        mobile: newApp?.mobile || custMobile || '-',
         user_email: curEmail.trim().toLowerCase(),
-        service_name: newApp.serviceName || selectedService?.name || 'Govt Form Service',
+        service_name: newApp?.serviceName || selectedService?.name || 'Govt Form Service',
         gender: curGen,
         category: curCat,
-        govt_fee: gVal,
-        service_fee: aVal,
-        airavat_fee: aVal,
-        total_fee: `₹${totVal}`,
-        utr: newApp.utr || utrNumber || 'DIRECT',
+        govt_fee: calcGovt,
+        service_fee: calcAiravat,
+        airavat_fee: calcAiravat,
+        total_fee: `₹${calcTotal}`,
+        utr: newApp?.utr || utrNumber || 'DIRECT',
         payment_proof: curProof,
-        documents: curDocs,
+        documents: finalDocList,
+        docs: finalDocList,
         status: 'Submitted',
         details: {
           ...newApp,
           gender: curGen,
           category: curCat,
-          govtFee: gVal,
-          serviceFee: aVal,
-          totalFee: totVal,
-          totalAmount: totVal,
+          govtFee: calcGovt,
+          serviceFee: calcAiravat,
+          totalFee: calcTotal,
+          totalAmount: calcTotal,
           paymentProof: curProof,
-          documents: curDocs
+          documents: finalDocList,
+          docs: finalDocList
         },
         created_at: new Date().toISOString()
       };
