@@ -307,25 +307,65 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
     setDocPreviewModal({ name: dName, url: dUrl });
   };
 
-  const handleDeleteSingleMessage = (msgId: string) => {
-    if (!activeChatEmail || !chatAccounts[activeChatEmail]) return;
-    const cur = chatAccounts[activeChatEmail];
-    const filtered = (cur.messages || []).filter(m => m.id !== msgId);
-    const updated = { ...chatAccounts, [activeChatEmail]: { ...cur, messages: filtered } };
-    setChatAccounts(updated);
-    localStorage.setItem('AIRAVAT_SUPPORT_CHATS', JSON.stringify(updated));
-    setSelectedMsgIdToDelete(null);
-    setShowDeleteMenu(false);
+  const handleDeleteSingleMessage = async (msgId: string) => {
+    if (!activeChatEmail || !msgId) return;
+    if (!confirm("हा मेसेज कायमस्वरूपी डिलीट करायचा का?")) return;
+
+    try {
+      // 1. Supabase database madhun direct delete
+      const { error } = await (supabase as any)
+        .from('messages')
+        .delete()
+        .eq('id', msgId);
+
+      if (error) console.error("Supabase single message delete error:", error);
+
+      // 2. UI aani localStorage refresh
+      const cur = chatAccounts[activeChatEmail];
+      if (cur) {
+        const filtered = (cur.messages || []).filter((m: any) => String(m.id) !== String(msgId));
+        const updated = { ...chatAccounts, [activeChatEmail]: { ...cur, messages: filtered } };
+        setChatAccounts(updated);
+        try {
+          localStorage.setItem('AIRAVAT_SUPPORT_CHATS', JSON.stringify(updated));
+        } catch (e) {}
+      }
+
+      if (typeof setSelectedMsgIdToDelete === 'function') setSelectedMsgIdToDelete(null);
+      if (typeof setShowDeleteMenu === 'function') setShowDeleteMenu(false);
+    } catch (err) {
+      console.error("Delete failed:", err);
+    }
   };
 
-  const handleDeleteAllChat = () => {
-    if (!activeChatEmail || !chatAccounts[activeChatEmail]) return;
-    const cur = chatAccounts[activeChatEmail];
-    const updated = { ...chatAccounts, [activeChatEmail]: { ...cur, messages: [] } };
-    setChatAccounts(updated);
-    localStorage.setItem('AIRAVAT_SUPPORT_CHATS', JSON.stringify(updated));
-    setDeleteConfirmOpen(false);
-    setShowDeleteMenu(false);
+  const handleDeleteAllChat = async () => {
+    if (!activeChatEmail) return;
+
+    try {
+      // 1. Supabase database madhun ya user che sarv messages delete
+      const targetEm = activeChatEmail.trim().toLowerCase();
+      const { error } = await (supabase as any)
+        .from('messages')
+        .delete()
+        .or(`sender_email.eq.${targetEm},receiver_email.eq.${targetEm}`);
+
+      if (error) console.error("Supabase all messages delete error:", error);
+
+      // 2. UI aani localStorage clear
+      const cur = chatAccounts[activeChatEmail];
+      if (cur) {
+        const updated = { ...chatAccounts, [activeChatEmail]: { ...cur, messages: [] } };
+        setChatAccounts(updated);
+        try {
+          localStorage.setItem('AIRAVAT_SUPPORT_CHATS', JSON.stringify(updated));
+        } catch (e) {}
+      }
+
+      if (typeof setDeleteConfirmOpen === 'function') setDeleteConfirmOpen(false);
+      if (typeof setShowDeleteMenu === 'function') setShowDeleteMenu(false);
+    } catch (err) {
+      console.error("Delete all failed:", err);
+    }
   };
 
  const handleSendAdminReply = async () => {
@@ -397,38 +437,12 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
   useEffect(() => {
     const fetchAllAdminChats = async () => {
       try {
-        // 1. Fetch all messages
-        const { data: allMsgs } = await (supabase as any)
-          .from('messages')
-          .select('*')
-          .order('created_at', { ascending: true });
-
-        // 2. Fetch users
-        const { data: dbUsers } = await (supabase as any)
-          .from('chat_users')
-          .select('*');
-
         const map: any = {};
 
-        // Register users first
-        if (dbUsers) {
-          dbUsers.forEach((u: any) => {
-            const em = (u.email || '').trim().toLowerCase();
-            if (!em) return;
-            map[em] = {
-              name: u.name || em.split('@')[0],
-              email: em,
-              messages: [],
-              is_online: u.is_online,
-              is_blocked: u.is_blocked
-            };
-          });
-        }
-
-        // 1. Registered Accounts madhil sarv users na Chat Desk madhe add kara
+        // 1. Applications table madhil sarv registered emails
         const { data: dbApps } = await (supabase as any)
           .from('applications')
-          .select('user_email, applicant_name, applicant_email');
+          .select('user_email, applicant_email');
 
         if (dbApps && Array.isArray(dbApps)) {
           dbApps.forEach((app: any) => {
@@ -436,7 +450,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
             if (rawEm && rawEm !== 'admin' && rawEm !== 'guest@airavat.in') {
               if (!map[rawEm]) {
                 map[rawEm] = {
-                  name: app.applicant_name || rawEm.split('@')[0],
+                  name: rawEm, // Display name mhanun email ch disel
                   email: rawEm,
                   is_online: false,
                   is_blocked: false,
@@ -447,25 +461,25 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
           });
         }
 
-        // 2. Chat users madhun profiles merge kara
-        const { data: dbChatUsers } = await (supabase as any)
+        // 2. Chat users table madhil emails
+        const { data: dbUsers } = await (supabase as any)
           .from('chat_users')
           .select('*');
 
-        if (dbChatUsers && Array.isArray(dbChatUsers)) {
-          dbChatUsers.forEach((u: any) => {
+        if (dbUsers && Array.isArray(dbUsers)) {
+          dbUsers.forEach((u: any) => {
             const em = (u.email || '').trim().toLowerCase();
             if (em && em !== 'admin') {
               if (!map[em]) {
                 map[em] = {
-                  name: u.name || em.split('@')[0],
+                  name: em, // Display name mhanun email ch disel
                   email: em,
+                  messages: [],
                   is_online: u.is_online || false,
-                  is_blocked: u.is_blocked || false,
-                  messages: []
+                  is_blocked: u.is_blocked || false
                 };
               } else {
-                if (u.name) map[em].name = u.name;
+                map[em].name = em;
                 map[em].is_online = u.is_online || false;
                 map[em].is_blocked = u.is_blocked || false;
               }
@@ -473,7 +487,12 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
           });
         }
 
-        // 3. Map messages to accounts
+        // 3. Supabase madhun sarv messages aana
+        const { data: allMsgs } = await (supabase as any)
+          .from('messages')
+          .select('*')
+          .order('created_at', { ascending: true });
+
         if (allMsgs && Array.isArray(allMsgs)) {
           allMsgs.forEach((m: any) => {
             const customerEmail = m.sender_email === 'admin' ? m.receiver_email : m.sender_email;
@@ -482,7 +501,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
 
             if (!map[em]) {
               map[em] = {
-                name: em.split('@')[0],
+                name: em,
                 email: em,
                 messages: [],
                 is_online: false,
