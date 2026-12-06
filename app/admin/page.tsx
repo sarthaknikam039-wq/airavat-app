@@ -191,7 +191,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
       }
     }
 
-    // ३. Supabase Database मध्ये थेट अचूक रो अपडेट करणे (Safe Fallback)
+    // ३. Supabase Database मध्ये थेट अचूक रो अपडेट करणे (Live Alert + Safe Fallback)
     try {
       const targetApp: any = applications.find((a: any) => String(a.id) === targetId || String(a.dbId) === targetId);
       const exactDbId = targetApp?.dbId || (pureNum ? Number(pureNum) : null);
@@ -204,40 +204,45 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
         updateData.rejection_reason = reason;
       }
 
-      let updateError = null;
+      let dbError: any = null;
 
       if (exactDbId) {
         const { error: err1 } = await (supabase as any)
           .from('applications')
           .update(updateData)
           .eq('id', exactDbId);
-        updateError = err1;
 
-        // Fallback: जर rejection_reason कॉलम नसेल तर फक्त status अपडेट करा
         if (err1) {
-          await (supabase as any)
+          console.error("Direct update error, trying status-only:", err1);
+          const { error: errFallback } = await (supabase as any)
             .from('applications')
             .update({ status: newStatus, updated_at: new Date().toISOString() })
             .eq('id', exactDbId);
+          dbError = errFallback;
         }
       } else {
         const { error: err2 } = await (supabase as any)
           .from('applications')
           .update(updateData)
           .or(`req_code.eq.${targetId},id.eq.${targetId}`);
-        updateError = err2;
 
         if (err2) {
-          await (supabase as any)
+          const { error: errFallback2 } = await (supabase as any)
             .from('applications')
             .update({ status: newStatus, updated_at: new Date().toISOString() })
             .or(`req_code.eq.${targetId},id.eq.${targetId}`);
+          dbError = errFallback2;
         }
       }
 
-      console.log(`Status permanently updated to ${newStatus} for ID: ${targetId}`);
-    } catch (dbErr) {
+      if (dbError) {
+        alert("⚠️ Supabase Update Blocked: " + (dbError.message || JSON.stringify(dbError)));
+      } else {
+        console.log(`✅ Status successfully updated to ${newStatus} in Database!`);
+      }
+    } catch (dbErr: any) {
       console.error('Supabase status permanent update error:', dbErr);
+      alert("⚠️ Network/System Error: " + dbErr.message);
     }
   };
 
