@@ -1226,17 +1226,45 @@ setSelectedOrder((prev: any) => {
     const gen = String(appData.gender || appData.details?.gender || selectedGender || 'male').toLowerCase();
     const cat = String(appData.category || appData.details?.category || selectedCategoryKey || 'obc').toLowerCase();
 
-    // PAN Card & All Services Fee Math: Total 157 & Airavat 100 => Govt Fee automatically 57
-    const totNum = Number(String(appData.total_fee || appData.totalFee || appData.details?.totalFee || '0').replace(/[^0-9]/g, ''));
-    let aFeeNum = Number(appData.service_fee !== undefined ? appData.service_fee : (appData.serviceFee !== undefined ? appData.serviceFee : (appData.airavat_fee ?? 100)));
-    let gFeeNum = Number(appData.govt_fee !== undefined ? appData.govt_fee : (appData.govtFee !== undefined ? appData.govtFee : (appData.details?.govtFee ?? 0)));
+    // Exact Clean Fee Extraction (No wrong 100 fallback!)
+    const det = appData.details || {};
+    const totNum = Number(String(appData.total_fee || appData.totalFee || det.totalFee || det.totalAmount || '0').replace(/[^0-9]/g, ''));
+    
+    // Original Airavat Fee (PM Kisan: 30, e-Shram: 10, PAN Card: 100)
+    let aFeeNum = 0;
+    if (appData.serviceFee !== undefined && appData.serviceFee !== null && String(appData.serviceFee).trim() !== '') {
+      aFeeNum = Number(appData.serviceFee);
+    } else if (appData.service_fee !== undefined && appData.service_fee !== null && String(appData.service_fee).trim() !== '') {
+      aFeeNum = Number(appData.service_fee);
+    } else if (appData.airavat_fee !== undefined && appData.airavat_fee !== null && String(appData.airavat_fee).trim() !== '') {
+      aFeeNum = Number(appData.airavat_fee);
+    } else if (det.serviceFee !== undefined && det.serviceFee !== null) {
+      aFeeNum = Number(det.serviceFee);
+    } else if (det.airavatFee !== undefined && det.airavatFee !== null) {
+      aFeeNum = Number(det.airavatFee);
+    } else {
+      aFeeNum = totNum > 0 && totNum <= 100 ? totNum : 100;
+    }
 
-    if (totNum > 0 && gFeeNum === 0 && totNum > aFeeNum) {
+    // Original Govt Fee
+    let gFeeNum = 0;
+    if (appData.govtFee !== undefined && appData.govtFee !== null && String(appData.govtFee).trim() !== '') {
+      gFeeNum = Number(appData.govtFee);
+    } else if (appData.govt_fee !== undefined && appData.govt_fee !== null && String(appData.govt_fee).trim() !== '') {
+      gFeeNum = Number(appData.govt_fee);
+    } else if (det.govtFee !== undefined && det.govtFee !== null) {
+      gFeeNum = Number(det.govtFee);
+    }
+
+    // Auto-fix ONLY when Govt fee is missing but Total is greater than Airavat fee (e.g. PAN card 157 - 100 = 57)
+    if (totNum > aFeeNum && gFeeNum === 0) {
       gFeeNum = totNum - aFeeNum;
     }
 
+    // Final Total matching
     const finalTotal = totNum > 0 ? totNum : (gFeeNum + aFeeNum);
-    const utr = appData.utr || '-';
+
+    const utr = appData.utr || det.utr || '-';
     const subDate = appData.created_at ? new Date(appData.created_at).toLocaleString('en-IN') : (appData.createdAt || new Date().toLocaleString('en-IN'));
 
     const receiptHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>AIRAVAT SEVA Receipt - ${reqId}</title><style>body{font-family:system-ui,-apple-system,sans-serif;padding:30px;background:#f8fafc;color:#0f172a}.card{max-width:550px;margin:auto;background:#fff;padding:28px;border-radius:16px;border:1px solid #e2e8f0;box-shadow:0 4px 6px -1px rgba(0,0,0,0.08)}h2{color:#0284c7;margin:0 0 4px 0;font-size:22px}.subtitle{color:#64748b;font-size:12px;margin-bottom:20px;border-bottom:1px solid #f1f5f9;padding-bottom:12px}.row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f8fafc;font-size:13px}.row span{color:#64748b}.row b{color:#0f172a;font-weight:600}.total{font-size:15px;font-weight:bold;color:#0f172a;border-top:2px solid #0f172a;margin-top:14px;padding-top:12px}.total b{color:#10b981;font-size:17px}.footer-note{margin-top:22px;text-align:center;font-size:11px;color:#94a3b8}</style></head><body><div class="card"><h2>AIRAVAT SEVA</h2><div class="subtitle">AIRAVAT SEVA - Official Receipt</div><div class="row"><span>Application ID:</span><b>${reqId}</b></div><div class="row"><span>Applicant Name:</span><b>${appName}</b></div><div class="row"><span>Mobile Number:</span><b>${mob}</b></div><div class="row"><span>Service:</span><b>${srv}</b></div><div class="row"><span>Gender & Category:</span><b>${gen} (${cat})</b></div><div class="row"><span>12-Digit UTR:</span><b>${utr}</b></div><div class="row"><span>Govt Fee:</span><b>Rs. ${gFeeNum}</b></div><div class="row"><span>AIRAVAT Fee:</span><b>Rs. ${aFeeNum}</b></div><div class="row total"><span>Total Paid:</span><b>Rs. ${finalTotal}</b></div><div class="row"><span>Submission Date:</span><b>${subDate}</b></div><div class="footer-note">This is an official digital receipt. No signature required.</div></div><script>window.print();</script></body></html>`;
