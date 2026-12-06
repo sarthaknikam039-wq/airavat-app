@@ -546,12 +546,12 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                     <span>👥</span>
                     <span>All Registered Users & Activity Tracking</span>
                   </h2>
-                  <p className="text-[11px] text-slate-400">सर्व नोंदणीकृत खाती आणि त्यांचे वैयक्तिक अर्ज</p>
+                  <p className="text-[11px] text-slate-400">All registered user accounts and their submitted applications</p>
                 </div>
               </div>
 
               {(() => {
-                // १. सर्व अर्जांमधून युनिक ईमेल्स काढणे आणि ग्रुप करणे
+                // 1. Group all applications by unique user email
                 const usersMap: { [key: string]: { name: string; email: string; mobile: string; apps: any[] } } = {};
 
                 (applications || []).forEach((app: any) => {
@@ -572,7 +572,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                 if (allUsersList.length === 0) {
                   return (
                     <div className="p-8 text-center text-slate-500 font-mono text-xs">
-                      कोणतेही युझर खाते अद्याप नोंदणीकृत नाही.
+                      No user accounts registered yet.
                     </div>
                   );
                 }
@@ -634,7 +634,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                       })}
                     </div>
 
-                    {/* निवडलेल्या खात्याचे स्वतंत्र फॉर्म्स */}
+                    {/* Filtered forms list for selected account */}
                     {selectedUserEmail && usersMap[selectedUserEmail] && (
                       <div className="p-4 bg-slate-950 border border-cyan-500/30 rounded-2xl space-y-3">
                         <div className="flex justify-between items-center border-b border-slate-800 pb-2">
