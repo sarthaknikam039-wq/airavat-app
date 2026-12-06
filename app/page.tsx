@@ -1458,79 +1458,89 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 
     fetchChatMessages();
 
+    // 1. Automatic 3-second background polling (Ctrl+F5 maraychi garaj nahi padnar)
+    const chatPollInterval = setInterval(() => {
+      if (isAdminHelpOpen && typeof fetchChatMessages === 'function') {
+        fetchChatMessages();
+      }
+    }, 3000);
+
+    // 2. Realtime listener for immediate display without refresh
     const channel = (supabase as any)
-      .channel('live_chat_' + targetEmail)
+      .channel('live_customer_sync_' + targetEmail)
       .on(
         'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'messages' },
+        { event: '*', schema: 'public', table: 'messages' },
         (payload: any) => {
           const newMsg = payload.new;
           if (newMsg && (newMsg.sender_email === targetEmail || newMsg.receiver_email === targetEmail)) {
+            const rawTime = newMsg.created_at || new Date().toISOString();
+            const validDate = new Date(rawTime);
+            const timeStr = !isNaN(validDate.getTime()) 
+              ? validDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) 
+              : new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
             const formattedNew = {
               id: String(newMsg.id),
               sender: newMsg.sender_email === 'admin' ? 'admin' : 'user',
               sender_role: newMsg.sender_email === 'admin' ? 'admin' : 'customer',
               text: newMsg.message,
               message: newMsg.message,
-              time: new Date(newMsg.created_at || Date.now()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-              created_at: newMsg.created_at
+              time: timeStr,
+              created_at: rawTime
             };
 
-            try {
-              let all = JSON.parse(localStorage.getItem('AIRAVAT_SUPPORT_CHATS') || '{}');
-              if (!all[targetEmail]) {
-                all[targetEmail] = { name: targetEmail.split('@')[0], email: targetEmail, messages: [] };
-              }
-              const exists = (all[targetEmail].messages || []).some((m: any) => String(m.id) === String(newMsg.id));
-              if (!exists) {
-                all[targetEmail].messages = [...(all[targetEmail].messages || []), formattedNew];
-                localStorage.setItem('AIRAVAT_SUPPORT_CHATS', JSON.stringify(all));
-              }
-            } catch (e) {}
-
-            if (typeof setChatMessages === "function") {
-              setChatMessages((prev: any[]) => {
-                const alreadyPresent = prev.some((m: any) => String(m.id) === String(newMsg.id));
-                if (alreadyPresent) return prev;
-                return [...prev, formattedNew];
-              });
-            }
+            setChatMessages((prev: any[]) => {
+              const currentList = Array.isArray(prev) ? prev : [];
+              const exists = currentList.some((m: any) => String(m.id) === String(newMsg.id));
+              if (exists) return currentList;
+              return [...currentList, formattedNew];
+            });
           }
         }
       )
       .subscribe();
 
     return () => {
+      clearInterval(chatPollInterval);
       (supabase as any).removeChannel(channel);
     };
   }, [isAdminHelpOpen]);
 
-  // Unified single handler (duplicates thambavnyasathi + Auto Register & Block Check)
+  // Unified single handler - Direct sync with Supabase chat_users and messages
   const handleSendCustomerMessage = async () => {
     const textToSend = (inputChatMessage || "").trim();
     if (!textToSend) return;
 
     let targetEmail = "";
-    let targetName = "Customer";
+    let targetName = "";
+
     try {
-      const u = JSON.parse(localStorage.getItem("AIRAVAT_CURRENT_USER") || "{}");
-      if (u && u.email) {
-        targetEmail = u.email.trim().toLowerCase();
-        if (u.name) targetName = u.name;
-      } else {
-        const directEmail = localStorage.getItem('airavat_user_email');
-        if (directEmail) targetEmail = directEmail.trim().toLowerCase();
-        const directName = localStorage.getItem('airavat_user_name');
-        if (directName) targetName = directName;
+      // 1. Dashboard varun customer che update kelele original name aani email ghyave
+      const directEmail = localStorage.getItem('airavat_user_email');
+      const directName = localStorage.getItem('airavat_user_name');
+      const rawUser = localStorage.getItem('AIRAVAT_CURRENT_USER');
+
+      if (rawUser) {
+        const parsed = JSON.parse(rawUser);
+        targetEmail = parsed?.email || '';
+        targetName = parsed?.name || '';
       }
-    } catch(e) {}
+
+      if (!targetEmail && directEmail) targetEmail = directEmail;
+      if (!targetName && directName) targetName = directName;
+      if (!targetName && custName) targetName = custName;
+      if (!targetName && targetEmail) targetName = targetEmail.split('@')[0];
+
+      targetEmail = targetEmail.trim().toLowerCase();
+    } catch (e) {}
 
     if (!targetEmail) {
-      alert("कृपया आधी लॉगिन करा!");
+      alert(lang === 'en' ? "Please login first!" : "कृपया आधी लॉगिन करा!");
       return;
     }
 
-    // 1. Spammer block check (Direct Supabase query, kontahi lal error yenar nahi)
+    // 2. Block check (silent check, failure mule chat ataku naye)
     try {
       const { data: userRow } = await (supabase as any)
         .from('chat_users')
@@ -1539,13 +1549,14 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
         .maybeSingle();
 
       if (userRow && userRow.is_blocked) {
-        alert("Admin ne tumchi chat block keli aahe. Tumhi message pathavu shakat nahi, fakt updates disnar.");
+        alert(lang === 'en' ? "Your chat has been restricted by Admin." : "Admin ने तुमची चॅट मर्यादित केली आहे.");
         return;
       }
     } catch (bErr) {}
 
+    const nowIso = new Date().toISOString();
     const nowTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    const tempId = "cust-" + Date.now();
+    const tempId = "msg-" + Date.now();
     const userMsg = {
       id: tempId,
       sender: "user",
@@ -1553,53 +1564,48 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
       text: textToSend,
       message: textToSend,
       time: nowTime,
-      timestamp: nowTime,
-      date: new Date().toLocaleDateString()
+      created_at: nowIso
     };
 
     setInputChatMessage("");
 
-    // UI var instant display
-    setChatMessages((prev: any[]) => {
-      const exists = prev.some((m: any) => String(m.id) === String(userMsg.id));
-      if (exists) return prev;
-      return [...prev, userMsg];
-    });
+    // UI var instant update
+    setChatMessages((prev: any[]) => [...(Array.isArray(prev) ? prev : []), userMsg]);
 
+    // LocalStorage fallback cache
     try {
-      let all: Record<string, any> = JSON.parse(localStorage.getItem('AIRAVAT_SUPPORT_CHATS') || '{}');
-      if (!all[targetEmail]) {
-        all[targetEmail] = { name: targetName, email: targetEmail, messages: [] };
+      let allChats = JSON.parse(localStorage.getItem('AIRAVAT_SUPPORT_CHATS') || '{}');
+      if (!allChats[targetEmail]) {
+        allChats[targetEmail] = { name: targetName, email: targetEmail, messages: [] };
       }
-      const isDuplicate = (all[targetEmail].messages || []).some((m: any) => String(m.id) === String(userMsg.id));
-      if (!isDuplicate) {
-        all[targetEmail].messages.push(userMsg);
-        localStorage.setItem("AIRAVAT_SUPPORT_CHATS", JSON.stringify(all));
-      }
-    } catch(e) {}
+      allChats[targetEmail].name = targetName;
+      allChats[targetEmail].messages = [...(allChats[targetEmail].messages || []), userMsg];
+      localStorage.setItem('AIRAVAT_SUPPORT_CHATS', JSON.stringify(allChats));
+    } catch (e) {}
 
-    // Supabase Multi-user sync
+    // 3. Supabase madhe direct save: Svatantra chat_users record & message insert
     try {
-      // Auto-register user in admin list with online status
       await (supabase as any).from('chat_users').upsert({
         email: targetEmail,
         name: targetName,
         is_online: true,
-        last_seen: new Date().toISOString()
-      });
+        last_seen: nowIso
+      }, { onConflict: 'email' });
 
-      // Send message
-      await (supabase as any)
-        .from('messages')
-        .insert([
-          {
-            sender_email: targetEmail,
-            receiver_email: 'admin',
-            message: textToSend
-          }
-        ]);
+      const { error: msgErr } = await (supabase as any).from('messages').insert([
+        {
+          sender_email: targetEmail,
+          receiver_email: 'admin',
+          message: textToSend,
+          created_at: nowIso
+        }
+      ]);
+
+      if (msgErr) {
+        console.error("Message insert error:", msgErr);
+      }
     } catch (err: any) {
-      console.error("Supabase sending failed:", err);
+      console.error("Supabase sync failed:", err);
     }
   };
 
@@ -4280,8 +4286,20 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
               <div className="flex-1 overflow-y-auto p-4 space-y-3">
                 {chatMessages.length === 0 ? (
                   <div className="h-full flex flex-col items-center justify-center text-center text-slate-500 text-xs px-6">
-                    <p>अडचण असल्यास खाली मेसेज पाठवा.</p>
-                    <p className="text-[11px] text-slate-600 mt-1">फक्त तुमची आणि ॲडमिनची चॅट इथे दिसेल.</p>
+                    <p>
+                      {(language || lang) === 'en'
+                        ? 'Type a message below for help.'
+                        : (language || lang) === 'hi'
+                        ? 'मदद के लिए नीचे संदेश भेजें।'
+                        : 'अडचण असल्यास खाली मेसेज पाठवा.'}
+                    </p>
+                    <p className="text-[11px] text-slate-600 mt-1">
+                      {(language || lang) === 'en'
+                        ? 'Only you and Admin can see this chat.'
+                        : (language || lang) === 'hi'
+                        ? 'केवल आप और एडमिन यह चैट देख सकते हैं।'
+                        : 'फक्त तुमची आणि ॲडमिनची चॅट इथे दिसेल.'}
+                    </p>
                   </div>
                 ) : (
                   chatMessages.map((msg: any) => (
