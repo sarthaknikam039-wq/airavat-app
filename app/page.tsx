@@ -1004,8 +1004,8 @@ const AIRAVAT_MASTER_20_ALL = [
     }
   }
 ];
-// --- Clean Self-Contained Profile Component ---
-function AiravatProfileView({ userEmail }: { userEmail: string }) {
+// --- Full Dynamic Language-Aware Profile Component ---
+function AiravatProfileView({ userEmail, lang = 'mr' }: { userEmail: string; lang?: string }) {
   const [name, setName] = useState('');
   const [mobile, setMobile] = useState('');
   const [gender, setGender] = useState('male');
@@ -1015,6 +1015,86 @@ function AiravatProfileView({ userEmail }: { userEmail: string }) {
   const [fatherName, setFatherName] = useState('');
   const [annualIncome, setAnnualIncome] = useState('');
   const [isSaved, setIsSaved] = useState(false);
+
+  const t: Record<string, any> = {
+    mr: {
+      verified: 'अधिकृत पोर्टल सदस्य',
+      sec1: '१. वैयक्तिक माहिती',
+      nameLabel: 'पूर्ण नाव:',
+      namePh: 'उदा. प्रथम नाव मधले नाव आडनाव',
+      mobLabel: 'मोबाईल नंबर:',
+      mobPh: '१०-अंकी मोबाईल नंबर',
+      genLabel: 'लिंग:',
+      male: 'पुरुष (Male)',
+      female: 'स्त्री (Female)',
+      other: 'इतर (Other)',
+      sec2: '२. प्रवर्ग व पत्ता',
+      catLabel: 'प्रवर्ग (Category):',
+      cityLabel: 'गाव / तालुका / जिल्हा:',
+      cityPh: 'उदा. छत्रपती संभाजीनगर, महाराष्ट्र',
+      sec3: '३. विद्यार्थी व पालक माहिती',
+      colLabel: 'शाळा / कॉलेजचे नाव:',
+      colPh: 'उदा. MIT College / University',
+      fatLabel: 'वडिलांचे पूर्ण नाव:',
+      fatPh: 'वडिलांचे नाव',
+      incLabel: 'वार्षिक उत्पन्न:',
+      incPh: 'उदा. ₹५०,००० - ₹१,००,०००',
+      saveBtn: 'सर्व माहिती सेव्ह करा',
+      savedMsg: 'माहिती यशस्वीरीत्या सेव्ह झाली! ✓'
+    },
+    en: {
+      verified: 'Verified Portal Member',
+      sec1: '1. Personal Details',
+      nameLabel: 'Full Name:',
+      namePh: 'e.g. First Name Middle Name Last Name',
+      mobLabel: 'Mobile Number:',
+      mobPh: '10-digit mobile number',
+      genLabel: 'Gender:',
+      male: 'Male',
+      female: 'Female',
+      other: 'Other',
+      sec2: '2. Category & Address',
+      catLabel: 'Category:',
+      cityLabel: 'City / Taluka / District:',
+      cityPh: 'e.g. Chhatrapati Sambhajinagar, MH',
+      sec3: '3. Student & Family Info',
+      colLabel: 'School / College Name:',
+      colPh: 'e.g. MIT College / University',
+      fatLabel: "Father's Full Name:",
+      fatPh: "Father's Name",
+      incLabel: 'Annual Income:',
+      incPh: 'e.g. ₹50,000 - ₹1,00,000',
+      saveBtn: 'Save All Information',
+      savedMsg: 'Profile saved successfully! ✓'
+    },
+    hi: {
+      verified: 'सत्यापित पोर्टल सदस्य',
+      sec1: '1. व्यक्तिगत जानकारी',
+      nameLabel: 'पूरा नाम:',
+      namePh: 'उदा. प्रथम नाम मध्य नाम उपनाम',
+      mobLabel: 'मोबाइल नंबर:',
+      mobPh: '10-अंकीय मोबाइल नंबर',
+      genLabel: 'लिंग:',
+      male: 'पुरुष (Male)',
+      female: 'महिला (Female)',
+      other: 'अन्य (Other)',
+      sec2: '2. वर्ग एवं पता',
+      catLabel: 'वर्ग (Category):',
+      cityLabel: 'शहर / तहसील / जिला:',
+      cityPh: 'उदा. छत्रपति संभाजीनगर, महाराष्ट्र',
+      sec3: '3. छात्र एवं अभिभावक विवरण',
+      colLabel: 'स्कूल / कॉलेज का नाम:',
+      colPh: 'उदा. MIT College / University',
+      fatLabel: 'पिताजी का पूरा नाम:',
+      fatPh: 'पिताजी का नाम',
+      incLabel: 'वार्षिक आय:',
+      incPh: 'उदा. ₹50,000 - ₹1,00,000',
+      saveBtn: 'सभी जानकारी सुरक्षित करें',
+      savedMsg: 'जानकारी सफलतापूर्वक सुरक्षित हुई! ✓'
+    }
+  };
+
+  const curr = t[lang] || t.en;
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -1059,59 +1139,59 @@ function AiravatProfileView({ userEmail }: { userEmail: string }) {
             <h3 className="text-base font-bold text-white tracking-wide truncate">{name || 'Airavat Member'}</h3>
             <p className="text-xs text-slate-400 font-mono truncate">{userEmail || 'Active User'}</p>
             <span className="inline-block mt-1 px-2.5 py-0.5 rounded text-[10px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
-              Verified Portal Member
+              {curr.verified}
             </span>
           </div>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3.5 pt-4">
           <div className="text-[11px] font-bold text-cyan-400 uppercase tracking-wider mb-1">
-            1. Personal Details (वैयक्तिक माहिती)
+            {curr.sec1}
           </div>
 
           <div>
-            <label className="text-[11px] font-semibold text-slate-300 block mb-1">Full Name (पूर्ण नाव):</label>
+            <label className="text-[11px] font-semibold text-slate-300 block mb-1">{curr.nameLabel}</label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="उदा. प्रथम नाव मधले नाव आडनाव"
+              placeholder={curr.namePh}
               className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-400"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="text-[11px] font-semibold text-slate-300 block mb-1">Mobile (मोबाईल):</label>
+              <label className="text-[11px] font-semibold text-slate-300 block mb-1">{curr.mobLabel}</label>
               <input
                 type="tel"
                 maxLength={10}
                 value={mobile}
                 onChange={(e) => setMobile(e.target.value.replace(/[^0-9]/g, ''))}
-                placeholder="10-digit number"
+                placeholder={curr.mobPh}
                 className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-400"
               />
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-slate-300 block mb-1">Gender (लिंग):</label>
+              <label className="text-[11px] font-semibold text-slate-300 block mb-1">{curr.genLabel}</label>
               <select
                 value={gender}
                 onChange={(e) => setGender(e.target.value)}
                 className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-400"
               >
-                <option value="male">Male (पुरुष)</option>
-                <option value="female">Female (स्त्री)</option>
-                <option value="other">Other</option>
+                <option value="male">{curr.male}</option>
+                <option value="female">{curr.female}</option>
+                <option value="other">{curr.other}</option>
               </select>
             </div>
           </div>
 
           <div className="text-[11px] font-bold text-cyan-400 uppercase tracking-wider pt-2 mb-1">
-            2. Category & Address (प्रवर्ग व पत्ता)
+            {curr.sec2}
           </div>
 
           <div>
-            <label className="text-[11px] font-semibold text-slate-300 block mb-1">Category (प्रवर्ग):</label>
+            <label className="text-[11px] font-semibold text-slate-300 block mb-1">{curr.catLabel}</label>
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
@@ -1127,49 +1207,49 @@ function AiravatProfileView({ userEmail }: { userEmail: string }) {
           </div>
 
           <div>
-            <label className="text-[11px] font-semibold text-slate-300 block mb-1">City / Taluka (गाव / तालुका / जिल्हा):</label>
+            <label className="text-[11px] font-semibold text-slate-300 block mb-1">{curr.cityLabel}</label>
             <input
               type="text"
               value={city}
               onChange={(e) => setCity(e.target.value)}
-              placeholder="उदा. छत्रपती संभाजीनगर, महाराष्ट्र"
+              placeholder={curr.cityPh}
               className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-400"
             />
           </div>
 
           <div className="text-[11px] font-bold text-cyan-400 uppercase tracking-wider pt-2 mb-1">
-            3. Student & Family Info (विद्यार्थी व पालक)
+            {curr.sec3}
           </div>
 
           <div>
-            <label className="text-[11px] font-semibold text-slate-300 block mb-1">College / School Name:</label>
+            <label className="text-[11px] font-semibold text-slate-300 block mb-1">{curr.colLabel}</label>
             <input
               type="text"
               value={college}
               onChange={(e) => setCollege(e.target.value)}
-              placeholder="उदा. MIT College / University"
+              placeholder={curr.colPh}
               className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-400"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="text-[11px] font-semibold text-slate-300 block mb-1">Father's Name (वडिलांचे नाव):</label>
+              <label className="text-[11px] font-semibold text-slate-300 block mb-1">{curr.fatLabel}</label>
               <input
                 type="text"
                 value={fatherName}
                 onChange={(e) => setFatherName(e.target.value)}
-                placeholder="Father Name"
+                placeholder={curr.fatPh}
                 className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-400"
               />
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-slate-300 block mb-1">Annual Income (वार्षिक उत्पन्न):</label>
+              <label className="text-[11px] font-semibold text-slate-300 block mb-1">{curr.incLabel}</label>
               <input
                 type="text"
                 value={annualIncome}
                 onChange={(e) => setAnnualIncome(e.target.value)}
-                placeholder="उदा. ₹50,000 - ₹1,00,000"
+                placeholder={curr.incPh}
                 className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-400"
               />
             </div>
@@ -1177,7 +1257,7 @@ function AiravatProfileView({ userEmail }: { userEmail: string }) {
 
           {isSaved && (
             <p className="text-xs text-emerald-400 text-center font-bold py-1">
-              माहिती यशस्वीरीत्या सेव्ह झाली! ✓
+              {curr.savedMsg}
             </p>
           )}
 
@@ -1185,7 +1265,7 @@ function AiravatProfileView({ userEmail }: { userEmail: string }) {
             type="submit"
             className="w-full mt-2 py-3 bg-gradient-to-r from-cyan-600 to-blue-600 text-white rounded-xl text-xs font-bold shadow-lg shadow-cyan-600/30 hover:from-cyan-500 hover:to-blue-500 cursor-pointer"
           >
-            Save All Profile Information
+            {curr.saveBtn}
           </button>
         </form>
       </div>
@@ -3373,102 +3453,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
             )}
           </>
         )}
-        {/* Profile Tab View */}
-            {activeTab === 'profile' && (
-              <div className="space-y-4 pb-24 pt-2 max-w-md mx-auto">
-                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
-                  <div className="flex items-center gap-3 pb-4 border-b border-slate-800">
-                    <div className="w-12 h-12 rounded-full bg-cyan-500/20 border border-cyan-400 flex items-center justify-center text-xl font-bold text-cyan-400">
-                      {userProfileName ? userProfileName.charAt(0).toUpperCase() : '👤'}
-                    </div>
-                    <div className="overflow-hidden">
-                      <h3 className="text-sm font-bold text-white truncate">{userProfileName || 'Airavat User'}</h3>
-                      <p className="text-[11px] text-slate-400 font-mono truncate">{sessionUser?.email || localStorage.getItem('airavat_user_email')}</p>
-                    </div>
-                  </div>
-
-                  <form onSubmit={handleSaveProfileData} className="space-y-3 pt-4">
-                    <div>
-                      <label className="text-[11px] font-semibold text-slate-300 block mb-1">
-                        {lang === 'mr' ? 'पूर्ण नाव:' : lang === 'hi' ? 'पूरा नाम:' : 'Full Name:'}
-                      </label>
-                      <input
-                        type="text"
-                        value={userProfileName}
-                        onChange={(e) => setUserProfileName(e.target.value)}
-                        placeholder="उदा. राहुल शांताराम पाटील"
-                        className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-400"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="text-[11px] font-semibold text-slate-300 block mb-1">
-                        {lang === 'mr' ? 'मोबाईल नंबर:' : lang === 'hi' ? 'मोबाइल नंबर:' : 'Mobile Number:'}
-                      </label>
-                      <input
-                        type="tel"
-                        maxLength={10}
-                        value={userProfileMobile}
-                        onChange={(e) => setUserProfileMobile(e.target.value.replace(/[^0-9]/g, ''))}
-                        placeholder="10-अंकी मोबाईल नंबर"
-                        className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-400"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="text-[11px] font-semibold text-slate-300 block mb-1">
-                        {lang === 'mr' ? 'प्रवर्ग (Category):' : lang === 'hi' ? 'वर्ग:' : 'Category:'}
-                      </label>
-                      <select
-                        value={userProfileCategory}
-                        onChange={(e) => setUserProfileCategory(e.target.value)}
-                        className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-400 cursor-pointer"
-                      >
-                        <option value="open">Open / General</option>
-                        <option value="obc">OBC</option>
-                        <option value="ews">EWS</option>
-                        <option value="sc">SC</option>
-                        <option value="st">ST</option>
-                        <option value="vjnt">VJNT</option>
-                      </select>
-                    </div>
-
-                    {profileSavedMsg && (
-                      <p className="text-xs text-emerald-400 text-center font-bold">
-                        {lang === 'mr' ? 'माहिती सेव्ह झाली! ✓' : 'Profile updated successfully! ✓'}
-                      </p>
-                    )}
-
-                    <button
-                      type="submit"
-                      className="w-full py-2.5 bg-gradient-to-r from-cyan-600 to-blue-600 text-white rounded-xl text-xs font-bold shadow-md hover:from-cyan-500 hover:to-blue-500 cursor-pointer"
-                    >
-                      {lang === 'mr' ? 'माहिती सेव्ह करा' : lang === 'hi' ? 'सुरक्षित करें' : 'Save Profile'}
-                    </button>
-                  </form>
-
-                  <div className="mt-4 pt-3 border-t border-slate-800 space-y-2">
-                    <button
-                      type="button"
-                      onClick={() => setIsChangePassOpen(true)}
-                      className="w-full py-2 px-3 bg-slate-800 hover:bg-slate-750 text-xs text-left rounded-xl text-slate-300 flex justify-between cursor-pointer"
-                    >
-                      <span>🔒 {lang === 'mr' ? 'सुरक्षा PIN बदला' : 'Change Security PIN'}</span>
-                      <span>→</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setIsGeneralRulesOpen(true)}
-                      className="w-full py-2 px-3 bg-slate-800 hover:bg-slate-750 text-xs text-left rounded-xl text-slate-300 flex justify-between cursor-pointer"
-                    >
-                      <span>📜 {lang === 'mr' ? 'नियम व सेवा अटी' : 'Terms & Conditions'}</span>
-                      <span>→</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-
+        
             {/* Support Chat Tab View */}
             {activeTab === 'chat' && (
               <div className="pb-24 pt-2 max-w-md mx-auto">
@@ -3495,8 +3480,12 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 
         {/* Multi-Step Service Modal (Steps 1 to 4) */}
         {/* Clean Zero-Error Profile Tab */}
+      {/* Dynamic Language-Aware Profile Tab */}
       {(activeTab as string) === 'profile' && (
-        <AiravatProfileView userEmail={sessionUser?.email || ''} />
+        <AiravatProfileView 
+          userEmail={sessionUser?.email || ''} 
+          lang={lang || currentLang || language || 'mr'} 
+        />
       )}
         {selectedServicePreview && (
           <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
