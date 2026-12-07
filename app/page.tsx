@@ -1827,7 +1827,41 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
     };
   }, []);
   const [submitting, setSubmitting] = useState(false);
-  const [activeTab, setActiveTab] = useState<'services' | 'track' | 'my_orders'>('services');
+  // सर्व जुने (my_orders) आणि नवीन (home, chat, profile) एकत्र ठेवले आहेत जेणेकरून कुठेही टाईप एरर येणार नाही
+  const [activeTab, setActiveTab] = useState<'home' | 'services' | 'track' | 'my_orders' | 'chat' | 'profile'>('home');
+  const [userProfileName, setUserProfileName] = useState('');
+  const [userProfileMobile, setUserProfileMobile] = useState('');
+  const [userProfileCategory, setUserProfileCategory] = useState('open');
+  const [profileSavedMsg, setProfileSavedMsg] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const currentEmail = localStorage.getItem('airavat_user_email') || '';
+      const savedData = localStorage.getItem('airavat_profile_' + currentEmail);
+      if (savedData) {
+        const parsed = JSON.parse(savedData);
+        setUserProfileName(parsed.fullName || '');
+        setUserProfileMobile(parsed.mobile || '');
+        setUserProfileCategory(parsed.category || 'open');
+      }
+    } catch (e) {}
+  }, []);
+
+  const handleSaveProfileData = (e: any) => {
+    if (e && e.preventDefault) e.preventDefault();
+    try {
+      const currentEmail = localStorage.getItem('airavat_user_email') || '';
+      const payload = {
+        fullName: userProfileName,
+        mobile: userProfileMobile,
+        category: userProfileCategory
+      };
+      localStorage.setItem('airavat_profile_' + currentEmail, JSON.stringify(payload));
+      setProfileSavedMsg(true);
+      setTimeout(() => setProfileSavedMsg(false), 2000);
+    } catch (err) {}
+  };
   const [selectedServicePreview, setSelectedServicePreview] = useState<any>(null);
 
   const selectedService = selectedServicePreview;
@@ -3149,6 +3183,125 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
             )}
           </>
         )}
+        {/* Profile Tab View */}
+            {activeTab === 'profile' && (
+              <div className="space-y-4 pb-24 pt-2 max-w-md mx-auto">
+                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+                  <div className="flex items-center gap-3 pb-4 border-b border-slate-800">
+                    <div className="w-12 h-12 rounded-full bg-cyan-500/20 border border-cyan-400 flex items-center justify-center text-xl font-bold text-cyan-400">
+                      {userProfileName ? userProfileName.charAt(0).toUpperCase() : '👤'}
+                    </div>
+                    <div className="overflow-hidden">
+                      <h3 className="text-sm font-bold text-white truncate">{userProfileName || 'Airavat User'}</h3>
+                      <p className="text-[11px] text-slate-400 font-mono truncate">{sessionUser?.email || localStorage.getItem('airavat_user_email')}</p>
+                    </div>
+                  </div>
+
+                  <form onSubmit={handleSaveProfileData} className="space-y-3 pt-4">
+                    <div>
+                      <label className="text-[11px] font-semibold text-slate-300 block mb-1">
+                        {lang === 'mr' ? 'पूर्ण नाव:' : lang === 'hi' ? 'पूरा नाम:' : 'Full Name:'}
+                      </label>
+                      <input
+                        type="text"
+                        value={userProfileName}
+                        onChange={(e) => setUserProfileName(e.target.value)}
+                        placeholder="उदा. राहुल शांताराम पाटील"
+                        className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-400"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-[11px] font-semibold text-slate-300 block mb-1">
+                        {lang === 'mr' ? 'मोबाईल नंबर:' : lang === 'hi' ? 'मोबाइल नंबर:' : 'Mobile Number:'}
+                      </label>
+                      <input
+                        type="tel"
+                        maxLength={10}
+                        value={userProfileMobile}
+                        onChange={(e) => setUserProfileMobile(e.target.value.replace(/[^0-9]/g, ''))}
+                        placeholder="10-अंकी मोबाईल नंबर"
+                        className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-400"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-[11px] font-semibold text-slate-300 block mb-1">
+                        {lang === 'mr' ? 'प्रवर्ग (Category):' : lang === 'hi' ? 'वर्ग:' : 'Category:'}
+                      </label>
+                      <select
+                        value={userProfileCategory}
+                        onChange={(e) => setUserProfileCategory(e.target.value)}
+                        className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-400 cursor-pointer"
+                      >
+                        <option value="open">Open / General</option>
+                        <option value="obc">OBC</option>
+                        <option value="ews">EWS</option>
+                        <option value="sc">SC</option>
+                        <option value="st">ST</option>
+                        <option value="vjnt">VJNT</option>
+                      </select>
+                    </div>
+
+                    {profileSavedMsg && (
+                      <p className="text-xs text-emerald-400 text-center font-bold">
+                        {lang === 'mr' ? 'माहिती सेव्ह झाली! ✓' : 'Profile updated successfully! ✓'}
+                      </p>
+                    )}
+
+                    <button
+                      type="submit"
+                      className="w-full py-2.5 bg-gradient-to-r from-cyan-600 to-blue-600 text-white rounded-xl text-xs font-bold shadow-md hover:from-cyan-500 hover:to-blue-500 cursor-pointer"
+                    >
+                      {lang === 'mr' ? 'माहिती सेव्ह करा' : lang === 'hi' ? 'सुरक्षित करें' : 'Save Profile'}
+                    </button>
+                  </form>
+
+                  <div className="mt-4 pt-3 border-t border-slate-800 space-y-2">
+                    <button
+                      type="button"
+                      onClick={() => setIsChangePassOpen(true)}
+                      className="w-full py-2 px-3 bg-slate-800 hover:bg-slate-750 text-xs text-left rounded-xl text-slate-300 flex justify-between cursor-pointer"
+                    >
+                      <span>🔒 {lang === 'mr' ? 'सुरक्षा PIN बदला' : 'Change Security PIN'}</span>
+                      <span>→</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsGeneralRulesOpen(true)}
+                      className="w-full py-2 px-3 bg-slate-800 hover:bg-slate-750 text-xs text-left rounded-xl text-slate-300 flex justify-between cursor-pointer"
+                    >
+                      <span>📜 {lang === 'mr' ? 'नियम व सेवा अटी' : 'Terms & Conditions'}</span>
+                      <span>→</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Support Chat Tab View */}
+            {activeTab === 'chat' && (
+              <div className="pb-24 pt-2 max-w-md mx-auto">
+                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-center shadow-lg">
+                  <span className="text-2xl block mb-2">💬</span>
+                  <h3 className="text-sm font-bold text-white mb-1">
+                    {lang === 'mr' ? 'थेट मदत व संपर्क (Live Support Desk)' : 'Live Support Desk'}
+                  </h3>
+                  <p className="text-xs text-slate-400 mb-4">
+                    {lang === 'mr' 
+                      ? 'अर्जाबद्दल कोणतीही अडचण असल्यास ॲडमिनशी थेट चॅट करा.' 
+                      : 'Contact admin directly regarding your form status.'}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setIsMenuOpen(true)}
+                    className="py-2.5 px-4 bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs rounded-xl shadow-lg cursor-pointer transition-all"
+                  >
+                    {lang === 'mr' ? 'मदत चॅट उघडा' : 'Open Support Chat'}
+                  </button>
+                </div>
+              </div>
+            )}
 
         {/* Multi-Step Service Modal (Steps 1 to 4) */}
         {selectedServicePreview && (
@@ -4618,6 +4771,63 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
           </div>
         </div>
       )}
+      {/* Bottom Navigation Bar */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 bg-slate-900/95 backdrop-blur-lg border-t border-slate-800 py-2 px-2 max-w-md mx-auto flex justify-around items-center shadow-2xl">
+        <button
+          type="button"
+          onClick={() => setActiveTab('services')}
+          className={`flex flex-col items-center gap-1 transition-all cursor-pointer ${
+            activeTab === 'home' || activeTab === 'services' ? 'text-cyan-400 font-bold scale-105' : 'text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          <span className="text-lg">🏠</span>
+          <span className="text-[10px] tracking-tight">{lang === 'mr' ? 'होम' : 'Home'}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('services')}
+          className={`flex flex-col items-center gap-1 transition-all cursor-pointer ${
+            activeTab === 'services' ? 'text-cyan-400 font-bold scale-105' : 'text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          <span className="text-lg">🗂️</span>
+          <span className="text-[10px] tracking-tight">{lang === 'mr' ? 'सेवा' : 'Services'}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('track')}
+          className={`flex flex-col items-center gap-1 transition-all cursor-pointer ${
+            activeTab === 'track' ? 'text-cyan-400 font-bold scale-105' : 'text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          <span className="text-lg">🕒</span>
+          <span className="text-[10px] tracking-tight">{lang === 'mr' ? 'स्टेटस' : 'Track'}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('chat')}
+          className={`flex flex-col items-center gap-1 transition-all cursor-pointer ${
+            activeTab === 'chat' ? 'text-cyan-400 font-bold scale-105' : 'text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          <span className="text-lg">💬</span>
+          <span className="text-[10px] tracking-tight">{lang === 'mr' ? 'मदत' : 'Support'}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('profile')}
+          className={`flex flex-col items-center gap-1 transition-all cursor-pointer ${
+            activeTab === 'profile' ? 'text-cyan-400 font-bold scale-105' : 'text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          <span className="text-lg">👤</span>
+          <span className="text-[10px] tracking-tight">{lang === 'mr' ? 'प्रोफाईल' : 'Profile'}</span>
+        </button>
+      </div>
     </div>
   );
 }
