@@ -2098,7 +2098,8 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
   }, []);
   const [submitting, setSubmitting] = useState(false);
   // सर्व जुने (my_orders) आणि नवीन (home, chat, profile) एकत्र ठेवले आहेत जेणेकरून कुठेही टाईप एरर येणार नाही
-  const [activeTab, setActiveTab] = useState<'home' | 'services' | 'track' | 'my_orders' | 'chat' | 'profile'>('home');
+  // सर्व जुने (my_orders) आणि नवीन (home, chat, profile) एकत्र ठेवले आहेत जेणेकरून कुठेही टाईप एरर येणार नाही
+  const [activeTab, setActiveTab] = useState<'home' | 'services' | 'track' | 'my_orders' | 'chat' | 'profile'>('services');
   const [userProfileName, setUserProfileName] = useState('');
   const [userProfileMobile, setUserProfileMobile] = useState('');
   const [userProfileCategory, setUserProfileCategory] = useState('open');
@@ -3015,22 +3016,37 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
               </span>
             </div>
 
-            <div className="flex border-b border-slate-800 gap-6 text-xs font-bold">
+            <div className="flex border-b border-slate-800 gap-2 sm:gap-4 text-xs font-bold overflow-x-auto pb-2 scrollbar-none">
               <button
+                type="button"
                 onClick={() => setActiveTab('services')}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm tracking-wide cursor-pointer transition-all duration-300 flex items-center gap-2 border ${activeTab === 'services' ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white border-cyan-400 shadow-[0_0_15px_rgba(6,182,212,0.45)] scale-105 font-bold' : 'bg-slate-900/60 text-slate-300 border-slate-700/60 hover:border-cyan-500/40 hover:text-cyan-200 font-medium'}`}
+                className={`px-3 py-2 rounded-xl text-xs tracking-wide cursor-pointer transition-colors flex items-center gap-1.5 border shrink-0 ${
+                  activeTab === 'services'
+                    ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white border-cyan-400 shadow-[0_0_12px_rgba(6,182,212,0.35)] font-bold'
+                    : 'bg-slate-900/80 text-slate-300 border-slate-800 hover:border-slate-700 font-medium'
+                }`}
               >
                 ➕ {t[lang].tabServices}
               </button>
               <button
+                type="button"
                 onClick={() => setActiveTab('track')}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm tracking-wide cursor-pointer transition-all duration-300 flex items-center gap-2 border ${activeTab === 'track' ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white border-cyan-400 shadow-[0_0_15px_rgba(6,182,212,0.45)] scale-105 font-bold' : 'bg-slate-900/60 text-slate-300 border-slate-700/60 hover:border-cyan-500/40 hover:text-cyan-200 font-medium'}`}
+                className={`px-3 py-2 rounded-xl text-xs tracking-wide cursor-pointer transition-colors flex items-center gap-1.5 border shrink-0 ${
+                  activeTab === 'track'
+                    ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white border-cyan-400 shadow-[0_0_12px_rgba(6,182,212,0.35)] font-bold'
+                    : 'bg-slate-900/80 text-slate-300 border-slate-800 hover:border-slate-700 font-medium'
+                }`}
               >
                 🎯 {t[lang].tabTrack} {selectedOrder ? `(#${selectedOrder.req_code || selectedOrder.requestCode || selectedOrder.id})` : ''}
               </button>
               <button
+                type="button"
                 onClick={() => setActiveTab('my_orders')}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm tracking-wide cursor-pointer transition-all duration-300 flex items-center gap-2 border ${activeTab === 'my_orders' ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white border-cyan-400 shadow-[0_0_15px_rgba(6,182,212,0.45)] scale-105 font-bold' : 'bg-slate-900/60 text-slate-300 border-slate-700/60 hover:border-cyan-500/40 hover:text-cyan-200 font-medium'}`}
+                className={`px-3 py-2 rounded-xl text-xs tracking-wide cursor-pointer transition-colors flex items-center gap-1.5 border shrink-0 ${
+                  activeTab === 'my_orders'
+                    ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white border-cyan-400 shadow-[0_0_12px_rgba(6,182,212,0.35)] font-bold'
+                    : 'bg-slate-900/80 text-slate-300 border-slate-800 hover:border-slate-700 font-medium'
+                }`}
               >
                 📋 {t[lang].tabOrders} ({orders.length})
               </button>
@@ -4956,12 +4972,12 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
       )}
       {/* 100% Stable Professional Bottom Navigation Bar */}
       <div className="fixed bottom-0 left-0 right-0 z-50 bg-slate-950/95 backdrop-blur-xl border-t border-slate-800/80 py-2.5 px-4 max-w-md mx-auto flex justify-between items-center shadow-[0_-5px_20px_rgba(0,0,0,0.6)]">
-        {/* Home */}
+       {/* Home Button - नेहमी सर्व्हिसेस/फॉर्म्सवर नेईल */}
         <button
           type="button"
           onClick={() => setActiveTab('services')}
           className={`flex-1 flex flex-col items-center justify-center gap-1 transition-colors select-none ${
-            activeTab === 'home' || activeTab === 'services' ? 'text-cyan-400 font-semibold' : 'text-slate-400 hover:text-slate-200'
+            activeTab === 'home' ? 'text-cyan-400 font-semibold' : 'text-slate-400 hover:text-slate-200'
           }`}
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -4970,7 +4986,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
           <span className="text-[10px] tracking-tight">{lang === 'mr' ? 'होम' : 'Home'}</span>
         </button>
 
-        {/* Services */}
+        {/* Services Button - सर्व फॉर्म्सची यादी */}
         <button
           type="button"
           onClick={() => setActiveTab('services')}
