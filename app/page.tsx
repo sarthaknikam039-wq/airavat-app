@@ -3016,39 +3016,59 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
               </span>
             </div>
 
-            <div className="flex border-b border-slate-800 gap-2 sm:gap-4 text-xs font-bold overflow-x-auto pb-2 scrollbar-none">
+            {/* Tisrya photosarkhe 3 Unch Card Buttons */}
+            <div className="grid grid-cols-3 gap-2.5 my-3">
               <button
                 type="button"
                 onClick={() => setActiveTab('services')}
-                className={`px-3 py-2 rounded-xl text-xs tracking-wide cursor-pointer transition-colors flex items-center gap-1.5 border shrink-0 ${
+                className={`py-3 px-2 rounded-2xl flex flex-col items-center justify-center text-center transition-all cursor-pointer ${
                   activeTab === 'services'
-                    ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white border-cyan-400 shadow-[0_0_12px_rgba(6,182,212,0.35)] font-bold'
-                    : 'bg-slate-900/80 text-slate-300 border-slate-800 hover:border-slate-700 font-medium'
+                    ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/40 shadow-[0_0_15px_rgba(6,182,212,0.35)] font-bold'
+                    : 'bg-slate-900/90 border border-slate-800 text-slate-400 hover:text-slate-200'
                 }`}
               >
-                ➕ {t[lang].tabServices}
+                <span className="text-base mb-1 font-bold">➕</span>
+                <span className="text-[11px] leading-tight font-bold">
+                  {t[lang]?.tabServices || 'Apply for Services'}
+                </span>
               </button>
+
               <button
                 type="button"
                 onClick={() => setActiveTab('track')}
-                className={`px-3 py-2 rounded-xl text-xs tracking-wide cursor-pointer transition-colors flex items-center gap-1.5 border shrink-0 ${
+                className={`py-3 px-2 rounded-2xl flex flex-col items-center justify-center text-center transition-all cursor-pointer ${
                   activeTab === 'track'
-                    ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white border-cyan-400 shadow-[0_0_12px_rgba(6,182,212,0.35)] font-bold'
-                    : 'bg-slate-900/80 text-slate-300 border-slate-800 hover:border-slate-700 font-medium'
+                    ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/40 shadow-[0_0_15px_rgba(6,182,212,0.35)] font-bold'
+                    : 'bg-slate-900/90 border border-slate-800 text-slate-400 hover:text-slate-200'
                 }`}
               >
-                🎯 {t[lang].tabTrack} {selectedOrder ? `(#${selectedOrder.req_code || selectedOrder.requestCode || selectedOrder.id})` : ''}
+                <span className="text-base mb-1">🎯</span>
+                <span className="text-[11px] leading-tight font-bold">
+                  {t[lang]?.tabTrack || 'Live Form Progress'}
+                </span>
+                {selectedOrder && (
+                  <span className="text-[9px] font-mono opacity-80 truncate max-w-full block mt-0.5">
+                    (#{selectedOrder.req_code || selectedOrder.requestCode || selectedOrder.id})
+                  </span>
+                )}
               </button>
+
               <button
                 type="button"
                 onClick={() => setActiveTab('my_orders')}
-                className={`px-3 py-2 rounded-xl text-xs tracking-wide cursor-pointer transition-colors flex items-center gap-1.5 border shrink-0 ${
+                className={`py-3 px-2 rounded-2xl flex flex-col items-center justify-center text-center transition-all cursor-pointer ${
                   activeTab === 'my_orders'
-                    ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white border-cyan-400 shadow-[0_0_12px_rgba(6,182,212,0.35)] font-bold'
-                    : 'bg-slate-900/80 text-slate-300 border-slate-800 hover:border-slate-700 font-medium'
+                    ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/40 shadow-[0_0_15px_rgba(6,182,212,0.35)] font-bold'
+                    : 'bg-slate-900/90 border border-slate-800 text-slate-400 hover:text-slate-200'
                 }`}
               >
-                📋 {t[lang].tabOrders} ({orders.length})
+                <span className="text-base mb-1">📋</span>
+                <span className="text-[11px] leading-tight font-bold">
+                  {t[lang]?.tabOrders || 'My Applications'}
+                </span>
+                <span className="text-[10px] font-mono opacity-80 block mt-0.5">
+                  ({orders.length})
+                </span>
               </button>
             </div>
 
