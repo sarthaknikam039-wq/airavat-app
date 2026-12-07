@@ -574,9 +574,9 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
           <div>
             <h1 className="text-base font-bold text-white tracking-wide flex items-center gap-2">
               <img
-                src="/airavat-logo.png"
+                src="/airavat-brand-logo.png"
                 alt="AIRAVAT SEVA Logo"
-                className="w-10 h-10 rounded-xl object-cover border border-cyan-500/30 shadow-[0_0_12px_rgba(6,182,212,0.45)] shrink-0"
+                className="w-10 h-10 rounded-xl object-contain border border-cyan-500/30 shadow-[0_0_12px_rgba(6,182,212,0.45)] shrink-0"
               />
               AIRAVAT SEVA
               <span className="text-[10px] bg-rose-500/20 text-rose-400 border border-rose-500/30 px-2 py-0.5 rounded-full font-mono">
