@@ -820,8 +820,8 @@ export default function AiravatLoginPage() {
           <div className="w-16 h-16 rounded-2xl bg-cyan-500/20 border border-cyan-400 flex items-center justify-center text-3xl mb-4 shadow-[0_0_30px_rgba(6,182,212,0.5)]">
             🐘
           </div>
-          <h1 className="text-3xl font-black text-white tracking-wider">
-            Welcome to <span className="text-cyan-400">AIRAVAT SEVA</span>
+          <h1 className="text-xl sm:text-2xl font-black tracking-widest text-white uppercase text-center px-4">
+            AIRAVAT <span className="text-cyan-400">SEVA</span>
           </h1>
           <p className="text-xs text-slate-400 mt-2 font-mono tracking-widest uppercase">
             Securing your workspace...
