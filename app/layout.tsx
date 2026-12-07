@@ -16,6 +16,10 @@ export const metadata: Metadata = {
   title: "Airavat Seva",
   description: "Online Seva Kendra for Students and Farmers",
   manifest: "/manifest.json",
+  icons: {
+    icon: "/airavat-brand-logo.png",
+    apple: "/airavat-brand-logo.png",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
