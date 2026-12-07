@@ -5105,21 +5105,21 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
           <span className="text-[10px] tracking-tight">{lang === 'mr' ? 'ट्रॅक' : 'Track'}</span>
         </button>
 
-        {/* Support Tab Button */}
+        {/* Support Chat */}
         <button
           type="button"
           onClick={() => {
             setActiveTab('chat');
-            if (typeof setIsMenuOpen === 'function') setIsMenuOpen(false);
+            if (typeof setIsMenuOpen === 'function') setIsMenuOpen(true);
           }}
-          className={`flex-1 flex flex-col items-center justify-center gap-1 transition-colors select-none cursor-pointer ${
+          className={`flex-1 flex flex-col items-center justify-center gap-1 transition-colors select-none ${
             activeTab === 'chat' ? 'text-cyan-400 font-semibold' : 'text-slate-400 hover:text-slate-200'
           }`}
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
           </svg>
-          <span className="text-[10px] tracking-tight">{lang === 'mr' ? 'सपोर्ट' : 'Support'}</span>
+          <span className="text-[10px] tracking-tight">{lang === 'mr' ? 'मदत' : 'Support'}</span>
         </button>
 
         {/* Profile */}
