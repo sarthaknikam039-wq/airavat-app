@@ -1006,6 +1006,34 @@ const AIRAVAT_MASTER_20_ALL = [
 ];
 
 export default function CustomerDashboard() {
+  // --- PWA Direct Install Logic ---
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [showInstallBtn, setShowInstallBtn] = useState(false);
+
+  useEffect(() => {
+    const handleBeforeInstallPrompt = (e: any) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+      setShowInstallBtn(true);
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    };
+  }, []);
+
+  const handleInstallClick = async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') {
+      setShowInstallBtn(false);
+    }
+    setDeferredPrompt(null);
+  };
+  // --------------------------------
   const [customerDocPreview, setCustomerDocPreview] = useState<{ name: string; url: string } | null>(null);
 
   const handlePreviewSelectedDoc = (docItem: any) => {
@@ -2513,6 +2541,29 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
             </div>
           </div>
         </header>
+        {/* PWA Install Banner */}
+      {showInstallBtn && (
+        <div className="bg-gradient-to-r from-cyan-950 to-slate-900 border-b border-cyan-500/40 px-4 py-2.5 flex items-center justify-between gap-3 shadow-lg sticky top-[57px] z-30">
+          <div className="flex items-center gap-2.5">
+            <img
+              src="/airavat-brand-logo.png"
+              alt="Airavat App"
+              className="w-8 h-8 rounded-lg object-contain border border-cyan-500/30 shrink-0"
+            />
+            <div>
+              <span className="text-xs font-bold text-white block">Airavat Seva App Install Kara</span>
+              <span className="text-[10px] text-cyan-300">Fast form filing aani direct receipt sathi</span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleInstallClick}
+            className="px-3.5 py-1.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-black rounded-xl shadow-md transition-all cursor-pointer shrink-0"
+          >
+            Install App
+          </button>
+        </div>
+      )}
 
         {/* Main Content */}
       <main className="w-full max-w-[96%] xl:max-w-[98%] mx-auto px-3 sm:px-6 py-6 space-y-6">
