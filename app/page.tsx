@@ -2449,10 +2449,10 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
               
 <div className="flex items-center gap-3">
   <img
-  src="/airavat-logo.png"
-  alt="AIRAVAT SEVA Logo"
-  className="w-10 h-10 rounded-xl object-cover border border-cyan-500/30 shadow-[0_0_12px_rgba(6,182,212,0.45)]"
-/>
+    src="/airavat-brand-logo.png"
+    alt="AIRAVAT SEVA Logo"
+    className="w-10 h-10 rounded-xl object-contain border border-cyan-500/30 shadow-[0_0_12px_rgba(6,182,212,0.45)] shrink-0"
+  />
   <div>
     <div className="flex items-center gap-2">
       <span className="text-base font-black text-white tracking-wide">AIRAVAT SEVA</span>
