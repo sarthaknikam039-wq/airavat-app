@@ -44,7 +44,27 @@ export default function AiravatLoginPage() {
   const router = useRouter();
 
   // 3 Languages Support (Default Marathi)
-  const [lang, setLang] = useState<Language>('mr');
+  const [lang, setLangState] = useState<'mr' | 'hi' | 'en'>('en');
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('airavat_lang') as 'mr' | 'hi' | 'en';
+      if (saved === 'mr' || saved === 'hi' || saved === 'en') {
+        setLangState(saved);
+      } else {
+        setLangState('en');
+      }
+    } catch (e) {
+      setLangState('en');
+    }
+  }, []);
+
+  const setLang = (nextLang: 'mr' | 'hi' | 'en') => {
+    setLangState(nextLang);
+    try {
+      localStorage.setItem('airavat_lang', nextLang);
+    } catch (e) {}
+  };
 
   // Screen & Navigation States
   const [screen, setScreen] = useState<ScreenView | null>(null);
@@ -801,7 +821,7 @@ export default function AiravatLoginPage() {
             🐘
           </div>
           <h1 className="text-3xl font-black text-white tracking-wider">
-            Welcome to <span className="text-cyan-400">AIRAVAT</span>
+            Welcome to <span className="text-cyan-400">AIRAVAT SEVA</span>
           </h1>
           <p className="text-xs text-slate-400 mt-2 font-mono tracking-widest uppercase">
             Securing your workspace...

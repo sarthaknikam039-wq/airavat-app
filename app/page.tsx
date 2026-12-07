@@ -1685,7 +1685,15 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
   }, []);
 
   const router = useRouter();
-  const [lang, setLangState] = useState<'mr' | 'hi' | 'en'>('en');
+  const [lang, setLangState] = useState<'mr' | 'hi' | 'en'>(() => {
+  if (typeof window !== 'undefined') {
+    const saved = localStorage.getItem('airavat_lang');
+    if (saved === 'mr' || saved === 'hi' || saved === 'en') {
+      return saved;
+    }
+  }
+  return 'en'; // पहिल्यांदा नेहमी English लोड होईल
+});
   const [isLangDropdownOpen, setIsLangDropdownOpen] = useState(false);
   const currentLang = lang;
 
