@@ -3929,13 +3929,12 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
           <h2 className="text-2xl font-black text-white tracking-wider">
             Logging Out of <div className="flex items-center gap-3">
             <img 
-              src="/logo.png" 
+              src="/airavat-brand-logo.png" 
               alt="Airavat Seva Logo" 
               className="w-10 h-10 object-contain rounded-xl border border-cyan-500/30 shadow-[0_0_15px_rgba(6,182,212,0.25)]" 
             />
             <div className="flex flex-col">
-              <img src="/logo.png" alt="Airavat Seva Logo" className="w-9 h-9 object-contain rounded-xl border border-cyan-500/40 shadow-[0_0_12px_rgba(6,182,212,0.35)] shrink-0" />
-<span className="font-extrabold text-xl text-white tracking-wide leading-none">AIRAVAT SEVA</span>
+              <span className="font-extrabold text-xl text-white tracking-wide leading-none">AIRAVAT SEVA</span>
               <span className="text-[10px] text-cyan-400 font-mono tracking-wider mt-0.5">DIGITAL SERVICES</span>
             </div>
           </div>

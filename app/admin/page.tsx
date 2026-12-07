@@ -1254,10 +1254,10 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                             className="cursor-pointer border border-slate-800 hover:border-cyan-500/50 rounded-xl overflow-hidden bg-slate-950 flex items-center justify-center p-2 transition-all max-h-60"
                           >
                             <img
-                              src={activeProof}
-                              alt="Payment Receipt Proof"
-                              className="w-full h-auto max-h-56 object-contain rounded-lg shadow-md"
-                            />
+                src="/airavat-brand-logo.png"
+                alt="AIRAVAT SEVA Logo"
+                className="w-10 h-10 rounded-xl object-contain border border-cyan-500/30 shadow-[0_0_12px_rgba(6,182,212,0.45)] shrink-0"
+              />
                           </div>
                         </div>
                       ) : (
