@@ -1685,7 +1685,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
   }, []);
 
   const router = useRouter();
-  const [lang, setLangState] = useState<'mr' | 'hi' | 'en'>('mr');
+  const [lang, setLangState] = useState<'mr' | 'hi' | 'en'>('en');
   const [isLangDropdownOpen, setIsLangDropdownOpen] = useState(false);
   const currentLang = lang;
 
@@ -1693,6 +1693,8 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
     const savedLang = localStorage.getItem('airavat_lang') as 'mr' | 'hi' | 'en';
     if (savedLang) {
       setLangState(savedLang);
+    } else {
+      setLangState('en');
     }
   }, []);
 
@@ -1850,12 +1852,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
     }
   }, [selectedServicePreview]);
 
-  useEffect(() => {
-    const saved = localStorage.getItem('airavat_lang') as 'mr' | 'hi' | 'en';
-    if (saved) {
-      setLang(saved);
-    }
-  }, []);
+  
 
   const formDict = {
     mr: {
