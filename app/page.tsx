@@ -1004,6 +1004,195 @@ const AIRAVAT_MASTER_20_ALL = [
     }
   }
 ];
+// --- Clean Self-Contained Profile Component ---
+function AiravatProfileView({ userEmail }: { userEmail: string }) {
+  const [name, setName] = useState('');
+  const [mobile, setMobile] = useState('');
+  const [gender, setGender] = useState('male');
+  const [category, setCategory] = useState('open');
+  const [city, setCity] = useState('');
+  const [college, setCollege] = useState('');
+  const [fatherName, setFatherName] = useState('');
+  const [annualIncome, setAnnualIncome] = useState('');
+  const [isSaved, setIsSaved] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const email = userEmail || localStorage.getItem('airavat_user_email') || '';
+      const saved = localStorage.getItem('airavat_profile_' + email);
+      if (saved) {
+        const d = JSON.parse(saved);
+        if (d.name) setName(d.name);
+        if (d.mobile) setMobile(d.mobile);
+        if (d.gender) setGender(d.gender);
+        if (d.category) setCategory(d.category);
+        if (d.city) setCity(d.city);
+        if (d.college) setCollege(d.college);
+        if (d.fatherName) setFatherName(d.fatherName);
+        if (d.annualIncome) setAnnualIncome(d.annualIncome);
+      }
+    } catch (e) {}
+  }, [userEmail]);
+
+  const handleSubmit = (e: any) => {
+    e.preventDefault();
+    try {
+      const email = userEmail || localStorage.getItem('airavat_user_email') || '';
+      const payload = { name, mobile, gender, category, city, college, fatherName, annualIncome };
+      localStorage.setItem('airavat_profile_' + email, JSON.stringify(payload));
+      setIsSaved(true);
+      setTimeout(() => setIsSaved(false), 2000);
+    } catch (err) {}
+  };
+
+  return (
+    <div className="space-y-4 pb-28 pt-2 max-w-md mx-auto px-2">
+      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-2xl">
+        <div className="flex items-center gap-3.5 pb-4 border-b border-slate-800">
+          <div className="w-14 h-14 rounded-2xl bg-cyan-500/10 border border-cyan-400/40 flex items-center justify-center text-cyan-400 shadow-[0_0_15px_rgba(6,182,212,0.25)]">
+            <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+          </div>
+          <div className="overflow-hidden">
+            <h3 className="text-base font-bold text-white tracking-wide truncate">{name || 'Airavat Member'}</h3>
+            <p className="text-xs text-slate-400 font-mono truncate">{userEmail || 'Active User'}</p>
+            <span className="inline-block mt-1 px-2.5 py-0.5 rounded text-[10px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+              Verified Portal Member
+            </span>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-3.5 pt-4">
+          <div className="text-[11px] font-bold text-cyan-400 uppercase tracking-wider mb-1">
+            1. Personal Details (वैयक्तिक माहिती)
+          </div>
+
+          <div>
+            <label className="text-[11px] font-semibold text-slate-300 block mb-1">Full Name (पूर्ण नाव):</label>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="उदा. प्रथम नाव मधले नाव आडनाव"
+              className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-400"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="text-[11px] font-semibold text-slate-300 block mb-1">Mobile (मोबाईल):</label>
+              <input
+                type="tel"
+                maxLength={10}
+                value={mobile}
+                onChange={(e) => setMobile(e.target.value.replace(/[^0-9]/g, ''))}
+                placeholder="10-digit number"
+                className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-400"
+              />
+            </div>
+            <div>
+              <label className="text-[11px] font-semibold text-slate-300 block mb-1">Gender (लिंग):</label>
+              <select
+                value={gender}
+                onChange={(e) => setGender(e.target.value)}
+                className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-400"
+              >
+                <option value="male">Male (पुरुष)</option>
+                <option value="female">Female (स्त्री)</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="text-[11px] font-bold text-cyan-400 uppercase tracking-wider pt-2 mb-1">
+            2. Category & Address (प्रवर्ग व पत्ता)
+          </div>
+
+          <div>
+            <label className="text-[11px] font-semibold text-slate-300 block mb-1">Category (प्रवर्ग):</label>
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-400"
+            >
+              <option value="open">Open / General</option>
+              <option value="obc">OBC</option>
+              <option value="ews">EWS</option>
+              <option value="sc">SC</option>
+              <option value="st">ST</option>
+              <option value="vjnt">VJNT</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="text-[11px] font-semibold text-slate-300 block mb-1">City / Taluka (गाव / तालुका / जिल्हा):</label>
+            <input
+              type="text"
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              placeholder="उदा. छत्रपती संभाजीनगर, महाराष्ट्र"
+              className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-400"
+            />
+          </div>
+
+          <div className="text-[11px] font-bold text-cyan-400 uppercase tracking-wider pt-2 mb-1">
+            3. Student & Family Info (विद्यार्थी व पालक)
+          </div>
+
+          <div>
+            <label className="text-[11px] font-semibold text-slate-300 block mb-1">College / School Name:</label>
+            <input
+              type="text"
+              value={college}
+              onChange={(e) => setCollege(e.target.value)}
+              placeholder="उदा. MIT College / University"
+              className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-400"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="text-[11px] font-semibold text-slate-300 block mb-1">Father's Name (वडिलांचे नाव):</label>
+              <input
+                type="text"
+                value={fatherName}
+                onChange={(e) => setFatherName(e.target.value)}
+                placeholder="Father Name"
+                className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-400"
+              />
+            </div>
+            <div>
+              <label className="text-[11px] font-semibold text-slate-300 block mb-1">Annual Income (वार्षिक उत्पन्न):</label>
+              <input
+                type="text"
+                value={annualIncome}
+                onChange={(e) => setAnnualIncome(e.target.value)}
+                placeholder="उदा. ₹50,000 - ₹1,00,000"
+                className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-400"
+              />
+            </div>
+          </div>
+
+          {isSaved && (
+            <p className="text-xs text-emerald-400 text-center font-bold py-1">
+              माहिती यशस्वीरीत्या सेव्ह झाली! ✓
+            </p>
+          )}
+
+          <button
+            type="submit"
+            className="w-full mt-2 py-3 bg-gradient-to-r from-cyan-600 to-blue-600 text-white rounded-xl text-xs font-bold shadow-lg shadow-cyan-600/30 hover:from-cyan-500 hover:to-blue-500 cursor-pointer"
+          >
+            Save All Profile Information
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
 
 export default function CustomerDashboard() {
   
@@ -1068,6 +1257,7 @@ export default function CustomerDashboard() {
   const [syncedStatus, setSyncedStatus] = useState<string>('Submitted');
   const [rejectReason, setRejectReason] = useState<string>('');
   const [customUserName, setCustomUserName] = useState<string>('Sarthak Nikam');
+  
   const [isEditingName, setIsEditingName] = useState<boolean>(false);
   const [tempNameInput, setTempNameInput] = useState<string>('Sarthak Nikam');
 
@@ -3304,6 +3494,10 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
             )}
 
         {/* Multi-Step Service Modal (Steps 1 to 4) */}
+        {/* Clean Zero-Error Profile Tab */}
+      {(activeTab as string) === 'profile' && (
+        <AiravatProfileView userEmail={sessionUser?.email || ''} />
+      )}
         {selectedServicePreview && (
           <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
             <div className="bg-slate-900 border border-slate-700 w-full max-w-lg rounded-2xl p-6 space-y-4 text-white my-auto">
@@ -4771,60 +4965,78 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
           </div>
         </div>
       )}
-      {/* Bottom Navigation Bar */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 bg-slate-900/95 backdrop-blur-lg border-t border-slate-800 py-2 px-2 max-w-md mx-auto flex justify-around items-center shadow-2xl">
+      {/* 100% Stable Professional Bottom Navigation Bar */}
+      <div className="fixed bottom-0 left-0 right-0 z-50 bg-slate-950/95 backdrop-blur-xl border-t border-slate-800/80 py-2.5 px-4 max-w-md mx-auto flex justify-between items-center shadow-[0_-5px_20px_rgba(0,0,0,0.6)]">
+        {/* Home */}
         <button
           type="button"
           onClick={() => setActiveTab('services')}
-          className={`flex flex-col items-center gap-1 transition-all cursor-pointer ${
-            activeTab === 'home' || activeTab === 'services' ? 'text-cyan-400 font-bold scale-105' : 'text-slate-400 hover:text-slate-200'
+          className={`flex-1 flex flex-col items-center justify-center gap-1 transition-colors select-none ${
+            activeTab === 'home' || activeTab === 'services' ? 'text-cyan-400 font-semibold' : 'text-slate-400 hover:text-slate-200'
           }`}
         >
-          <span className="text-lg">🏠</span>
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+          </svg>
           <span className="text-[10px] tracking-tight">{lang === 'mr' ? 'होम' : 'Home'}</span>
         </button>
 
+        {/* Services */}
         <button
           type="button"
           onClick={() => setActiveTab('services')}
-          className={`flex flex-col items-center gap-1 transition-all cursor-pointer ${
-            activeTab === 'services' ? 'text-cyan-400 font-bold scale-105' : 'text-slate-400 hover:text-slate-200'
+          className={`flex-1 flex flex-col items-center justify-center gap-1 transition-colors select-none ${
+            activeTab === 'services' ? 'text-cyan-400 font-semibold' : 'text-slate-400 hover:text-slate-200'
           }`}
         >
-          <span className="text-lg">🗂️</span>
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+          </svg>
           <span className="text-[10px] tracking-tight">{lang === 'mr' ? 'सेवा' : 'Services'}</span>
         </button>
 
+        {/* Track */}
         <button
           type="button"
           onClick={() => setActiveTab('track')}
-          className={`flex flex-col items-center gap-1 transition-all cursor-pointer ${
-            activeTab === 'track' ? 'text-cyan-400 font-bold scale-105' : 'text-slate-400 hover:text-slate-200'
+          className={`flex-1 flex flex-col items-center justify-center gap-1 transition-colors select-none ${
+            activeTab === 'track' ? 'text-cyan-400 font-semibold' : 'text-slate-400 hover:text-slate-200'
           }`}
         >
-          <span className="text-lg">🕒</span>
-          <span className="text-[10px] tracking-tight">{lang === 'mr' ? 'स्टेटस' : 'Track'}</span>
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span className="text-[10px] tracking-tight">{lang === 'mr' ? 'ट्रॅक' : 'Track'}</span>
         </button>
 
+        {/* Support Chat */}
         <button
           type="button"
-          onClick={() => setActiveTab('chat')}
-          className={`flex flex-col items-center gap-1 transition-all cursor-pointer ${
-            activeTab === 'chat' ? 'text-cyan-400 font-bold scale-105' : 'text-slate-400 hover:text-slate-200'
+          onClick={() => {
+            setActiveTab('chat');
+            if (typeof setIsMenuOpen === 'function') setIsMenuOpen(true);
+          }}
+          className={`flex-1 flex flex-col items-center justify-center gap-1 transition-colors select-none ${
+            activeTab === 'chat' ? 'text-cyan-400 font-semibold' : 'text-slate-400 hover:text-slate-200'
           }`}
         >
-          <span className="text-lg">💬</span>
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+          </svg>
           <span className="text-[10px] tracking-tight">{lang === 'mr' ? 'मदत' : 'Support'}</span>
         </button>
 
+        {/* Profile */}
         <button
           type="button"
           onClick={() => setActiveTab('profile')}
-          className={`flex flex-col items-center gap-1 transition-all cursor-pointer ${
-            activeTab === 'profile' ? 'text-cyan-400 font-bold scale-105' : 'text-slate-400 hover:text-slate-200'
+          className={`flex-1 flex flex-col items-center justify-center gap-1 transition-colors select-none ${
+            activeTab === 'profile' ? 'text-cyan-400 font-semibold' : 'text-slate-400 hover:text-slate-200'
           }`}
         >
-          <span className="text-lg">👤</span>
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+          </svg>
           <span className="text-[10px] tracking-tight">{lang === 'mr' ? 'प्रोफाईल' : 'Profile'}</span>
         </button>
       </div>
