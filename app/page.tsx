@@ -1006,8 +1006,10 @@ const AIRAVAT_MASTER_20_ALL = [
 ];
 
 export default function CustomerDashboard() {
-  // --- PWA Direct Install Logic ---
+  
+  // --- PWA Auto-Popup & Install Logic ---
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [showAutoPopup, setShowAutoPopup] = useState(false);
   const [showInstallBtn, setShowInstallBtn] = useState(false);
 
   useEffect(() => {
@@ -1015,6 +1017,9 @@ export default function CustomerDashboard() {
       e.preventDefault();
       setDeferredPrompt(e);
       setShowInstallBtn(true);
+      setTimeout(() => {
+        setShowAutoPopup(true);
+      }, 800);
     };
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
@@ -1024,16 +1029,19 @@ export default function CustomerDashboard() {
     };
   }, []);
 
-  const handleInstallClick = async () => {
+  const handleDirectInstall = async () => {
     if (!deferredPrompt) return;
     deferredPrompt.prompt();
     const { outcome } = await deferredPrompt.userChoice;
     if (outcome === 'accepted') {
+      setShowAutoPopup(false);
       setShowInstallBtn(false);
     }
     setDeferredPrompt(null);
   };
-  // --------------------------------
+
+  const handleInstallClick = handleDirectInstall;
+  // --------------------------------------
   const [customerDocPreview, setCustomerDocPreview] = useState<{ name: string; url: string } | null>(null);
 
   const handlePreviewSelectedDoc = (docItem: any) => {
@@ -2562,6 +2570,46 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
           >
             Install App
           </button>
+        </div>
+      )}
+
+      {/* Direct Auto Install Popup Modal */}
+      {showAutoPopup && (
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-cyan-500/50 rounded-3xl p-6 max-w-sm w-full text-center shadow-[0_0_40px_rgba(6,182,212,0.3)]">
+            <div className="w-20 h-20 mx-auto mb-4 bg-slate-950 rounded-2xl border border-cyan-500/40 p-2 shadow-inner flex items-center justify-center">
+              <img
+                src="/airavat-brand-logo.png"
+                alt="Airavat Seva"
+                className="w-full h-full object-contain"
+              />
+            </div>
+
+            <h3 className="text-xl font-black text-white tracking-wide mb-1">
+              AIRAVAT SEVA
+            </h3>
+            <p className="text-xs text-slate-300 mb-6 leading-relaxed">
+              Fast form apply aani direct receipt download sathi app phone madhye install kara.
+            </p>
+
+            <div className="space-y-3">
+              <button
+                type="button"
+                onClick={handleDirectInstall}
+                className="w-full py-3.5 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-black rounded-xl text-sm shadow-lg shadow-cyan-500/30 cursor-pointer active:scale-95 transition-all"
+              >
+                📲 Direct ॲप Install करा
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowAutoPopup(false)}
+                className="text-xs text-slate-500 hover:text-slate-300 underline block mx-auto cursor-pointer"
+              >
+                Website varach chalu theva
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
