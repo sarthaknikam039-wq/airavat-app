@@ -3587,11 +3587,14 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 
         {/* Multi-Step Service Modal (Steps 1 to 4) */}
         {/* Clean Zero-Error Profile Tab */}
-      {/* 100% Guaranteed Full-Screen True Overlay Profile (15 Essential Form Points) */}
+      {/* 100% True Edge-to-Edge Absolute Viewport Profile (Zero Header Leak) */}
       {activeTab === 'profile' && (
-        <div className="!fixed !inset-0 !top-0 !left-0 !right-0 !bottom-0 !z-[999999] bg-[#020617] flex flex-col justify-between overflow-y-auto w-screen h-screen">
-          {/* Top Sticky Header (Clean - Uses Dashboard's Main Language) */}
-          <div className="sticky top-0 z-30 bg-slate-900/95 border-b border-slate-800 px-4 py-3.5 flex items-center justify-between shadow-2xl backdrop-blur-md">
+        <div 
+          style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, width: '100vw', height: '100vh', zIndex: 9999999 }}
+          className="bg-[#020617] flex flex-col justify-between overflow-y-auto"
+        >
+          {/* Top Sticky Header */}
+          <div className="sticky top-0 z-30 bg-slate-900/98 border-b border-slate-800 px-4 py-3.5 flex items-center justify-between shadow-2xl backdrop-blur-md">
             <div className="flex items-center gap-2.5">
               <button
                 type="button"
@@ -3660,7 +3663,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 
               <div className="overflow-hidden">
                 <h3 className="text-base font-bold text-white truncate">
-                  {typeof window !== 'undefined' ? localStorage.getItem(`airavat_name_${sessionUser?.email}`) || (lang === 'mr' ? 'नागरिक / विद्यार्थी' : 'Citizen Member') : 'Citizen Member'}
+                  {typeof window !== 'undefined' ? localStorage.getItem(`airavat_fullName_${sessionUser?.email}`) || (lang === 'mr' ? 'नागरिक / अर्जदार' : 'Citizen Member') : 'Citizen Member'}
                 </h3>
                 <p className="text-xs text-slate-400 font-mono truncate">{sessionUser?.email}</p>
                 <span className="inline-block mt-1 px-2 py-0.5 rounded-md text-[10px] font-mono bg-cyan-950 text-cyan-300 border border-cyan-800">
@@ -3684,7 +3687,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                   if (form[f]) localStorage.setItem(`airavat_${f}_${sessionUser?.email}`, form[f].value);
                 });
 
-                alert(lang === 'mr' ? 'सर्व 15 मुद्द्यांची माहिती सुरक्षित सेव्ह झाली!' : 'All 15 profile points saved successfully!');
+                alert(lang === 'mr' ? 'सर्व १५ मुद्द्यांची माहिती सेव्ह झाली!' : 'All 15 points saved successfully!');
                 setActiveTab('services');
               }}
               className="space-y-4"
@@ -3698,13 +3701,13 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                 {/* Point 1: Full Name */}
                 <div>
                   <label className="block text-xs text-slate-300 mb-1 font-semibold">
-                    1. {lang === 'mr' ? 'पूर्ण नाव (मार्कशीट/आधार प्रमाणे):' : 'Full Name:'}
+                    1. {lang === 'mr' ? 'पूर्ण नाव (आधार किंवा मार्कशीट प्रमाणे):' : 'Full Name (As per Govt ID):'}
                   </label>
                   <input
                     name="fullName"
                     type="text"
-                    defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_fullName_${sessionUser?.email}`) || localStorage.getItem(`airavat_name_${sessionUser?.email}`) || '' : ''}
-                    placeholder="उदा. Sarthak Ramesh Nikam"
+                    defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_fullName_${sessionUser?.email}`) || '' : ''}
+                    placeholder={lang === 'mr' ? 'नाव आडनाव...' : 'Enter your full name...'}
                     className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
                     required
                   />
@@ -3720,7 +3723,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                       name="fatherName"
                       type="text"
                       defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_fatherName_${sessionUser?.email}`) || '' : ''}
-                      placeholder="Father Name"
+                      placeholder={lang === 'mr' ? 'वडिलांचे पूर्ण नाव' : "Father's full name"}
                       className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
                     />
                   </div>
@@ -3732,7 +3735,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                       name="motherName"
                       type="text"
                       defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_motherName_${sessionUser?.email}`) || '' : ''}
-                      placeholder="Mother Name"
+                      placeholder={lang === 'mr' ? 'आईचे नाव' : "Mother's full name"}
                       className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
                     />
                   </div>
@@ -3784,8 +3787,8 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                       name="mobile"
                       type="tel"
                       maxLength={10}
-                      defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_mobile_${sessionUser?.email}`) || localStorage.getItem(`airavat_mob_${sessionUser?.email}`) || '' : ''}
-                      placeholder="10-digit primary"
+                      defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_mobile_${sessionUser?.email}`) || '' : ''}
+                      placeholder={lang === 'mr' ? '१०-अंकी मोबाईल' : '10-digit primary'}
                       className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-cyan-400"
                     />
                   </div>
@@ -3798,7 +3801,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                       type="tel"
                       maxLength={10}
                       defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_altMobile_${sessionUser?.email}`) || '' : ''}
-                      placeholder="WhatsApp number"
+                      placeholder={lang === 'mr' ? 'व्हॉट्सॲप नंबर' : 'WhatsApp number'}
                       className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-cyan-400"
                     />
                   </div>
@@ -3807,7 +3810,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                 {/* Point 8: Email */}
                 <div>
                   <label className="block text-xs text-slate-300 mb-1 font-semibold">
-                    8. {lang === 'mr' ? 'ईमेल आयडी:' : 'Registered Email:'}
+                    8. {lang === 'mr' ? 'नोंदणीकृत ईमेल:' : 'Registered Email:'}
                   </label>
                   <input
                     name="emailId"
@@ -3829,7 +3832,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                       type="password"
                       maxLength={12}
                       defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_aadhaarNo_${sessionUser?.email}`) || '' : ''}
-                      placeholder="12-digit number"
+                      placeholder={lang === 'mr' ? '१२-अंकी क्रमांक' : '12-digit number'}
                       className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-cyan-400 tracking-widest"
                     />
                   </div>
@@ -3876,13 +3879,13 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                   </div>
                   <div>
                     <label className="block text-xs text-slate-300 mb-1 font-semibold">
-                      12. {lang === 'mr' ? 'जात (Sub-Caste):' : 'Caste / Sub-Caste:'}
+                      12. {lang === 'mr' ? 'जात / पोटजात:' : 'Caste / Sub-Caste:'}
                     </label>
                     <input
                       name="casteName"
                       type="text"
                       defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_casteName_${sessionUser?.email}`) || '' : ''}
-                      placeholder="उदा. Maratha / Kunbi"
+                      placeholder={lang === 'mr' ? 'आपली जात लिहा' : 'Enter caste / sub-caste'}
                       className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
                     />
                   </div>
@@ -3891,27 +3894,27 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                 {/* Point 13: Annual Family Income */}
                 <div>
                   <label className="block text-xs text-slate-300 mb-1 font-semibold">
-                    13. {lang === 'mr' ? 'वार्षिक उत्पन्न (उत्पन्नाचा दाखला ₹):' : 'Annual Family Income (₹):'}
+                    13. {lang === 'mr' ? 'वार्षिक उत्पन्न (दाखल्याप्रमाणे ₹):' : 'Annual Income (₹):'}
                   </label>
                   <input
                     name="annualIncome"
                     type="number"
                     defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_annualIncome_${sessionUser?.email}`) || '' : ''}
-                    placeholder="उदा. 80000"
+                    placeholder={lang === 'mr' ? 'उदा. ५००००' : 'e.g. 50000'}
                     className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-cyan-400"
                   />
                 </div>
 
-                {/* Point 14: Complete Street Address */}
+                {/* Point 14: Permanent Address */}
                 <div>
                   <label className="block text-xs text-slate-300 mb-1 font-semibold">
-                    14. {lang === 'mr' ? 'पूर्ण पत्ता (घर क्र., गल्ली/गाव):' : 'Permanent Address:'}
+                    14. {lang === 'mr' ? 'कायमचा पत्ता (घर क्र., रस्ता, गाव):' : 'Permanent Address:'}
                   </label>
                   <textarea
                     name="address"
                     rows={2}
                     defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_address_${sessionUser?.email}`) || '' : ''}
-                    placeholder="घर क्र., गल्ली, पोस्ट..."
+                    placeholder={lang === 'mr' ? 'घर क्र., गल्ली, पोस्ट...' : 'House No., Street, Village...'}
                     className="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-cyan-400"
                   />
                 </div>
@@ -3926,14 +3929,14 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                       name="taluka"
                       type="text"
                       defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_taluka_${sessionUser?.email}`) || '' : ''}
-                      placeholder="Taluka"
+                      placeholder={lang === 'mr' ? 'तालुका' : 'Taluka'}
                       className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
                     />
                     <input
                       name="district"
                       type="text"
-                      defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_district_${sessionUser?.email}`) || 'Chhatrapati Sambhajinagar' : 'Chhatrapati Sambhajinagar'}
-                      placeholder="District"
+                      defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_district_${sessionUser?.email}`) || '' : ''}
+                      placeholder={lang === 'mr' ? 'जिल्हा' : 'District'}
                       className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
                     />
                     <input
@@ -3941,14 +3944,14 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                       type="text"
                       maxLength={6}
                       defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_pincode_${sessionUser?.email}`) || '' : ''}
-                      placeholder="PIN Code"
+                      placeholder={lang === 'mr' ? 'पिनकोड' : 'PIN Code'}
                       className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-cyan-400"
                     />
                     <input
                       name="state"
                       type="text"
                       defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_state_${sessionUser?.email}`) || 'Maharashtra' : 'Maharashtra'}
-                      placeholder="State"
+                      placeholder={lang === 'mr' ? 'राज्य' : 'State'}
                       className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
                     />
                   </div>
