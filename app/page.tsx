@@ -3587,11 +3587,11 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 
         {/* Multi-Step Service Modal (Steps 1 to 4) */}
         {/* Clean Zero-Error Profile Tab */}
-      {/* 100% Swatantra Full-Screen Profile Dashboard Overlay */}
+      {/* 100% Edge-to-Edge True Full-Screen Profile Dashboard */}
       {activeTab === 'profile' && (
-        <div className="fixed inset-0 z-[9999] bg-slate-950 flex flex-col justify-between overflow-y-auto">
-          {/* Top Header */}
-          <div className="sticky top-0 z-20 bg-slate-900 border-b border-slate-800 px-4 py-3.5 flex items-center justify-between shadow-xl">
+        <div className="fixed inset-0 top-0 left-0 right-0 bottom-0 z-[99999] bg-[#020617] flex flex-col justify-between overflow-y-auto w-screen h-screen">
+          {/* Top Bar with Dynamic Language and Close */}
+          <div className="sticky top-0 z-30 bg-slate-900/95 border-b border-slate-800 px-4 py-3 flex items-center justify-between shadow-2xl backdrop-blur-md">
             <div className="flex items-center gap-2.5">
               <button
                 type="button"
@@ -3601,19 +3601,40 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                 ←
               </button>
               <h2 className="text-sm sm:text-base font-black text-white">
-                {lang === 'mr' ? 'माझे प्रोफाईल डॅशबोर्ड' : 'Member Profile Dashboard'}
+                {lang === 'mr' ? 'सदस्य प्रोफाईल डॅशबोर्ड' : lang === 'hi' ? 'सदस्य प्रोफ़ाइल डैशबोर्ड' : 'Member Profile Dashboard'}
               </h2>
             </div>
-            <button
-              type="button"
-              onClick={() => setActiveTab('services')}
-              className="text-xs px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white cursor-pointer font-bold border border-slate-700/60"
-            >
-              ✕ {lang === 'mr' ? 'बंद करा' : 'Close'}
-            </button>
+
+            {/* In-Profile Quick Language Switcher & Close */}
+            <div className="flex items-center gap-2">
+              <div className="flex items-center bg-slate-950 border border-slate-800 rounded-xl p-0.5">
+                {(['mr', 'hi', 'en'] as const).map((l) => (
+                  <button
+                    key={l}
+                    type="button"
+                    onClick={() => {
+                      if (typeof setLang === 'function') setLang(l);
+                      if (typeof setLanguage === 'function') setLanguage(l);
+                    }}
+                    className={`px-2 py-0.5 text-[10px] font-bold rounded-lg transition-all ${
+                      (lang || language) === l ? 'bg-cyan-500 text-slate-950 shadow' : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {l === 'mr' ? 'मराठी' : l === 'hi' ? 'हिंदी' : 'EN'}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('services')}
+                className="text-xs px-2.5 py-1.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white cursor-pointer font-bold border border-slate-700/60"
+              >
+                ✕ {lang === 'mr' ? 'बंद करा' : lang === 'hi' ? 'बंद करें' : 'Close'}
+              </button>
+            </div>
           </div>
 
-          {/* Form & Profile Body */}
+          {/* Form & Full Profile Options */}
           <div className="flex-1 max-w-md w-full mx-auto p-4 space-y-4 pb-28">
             {/* User Card with Photo Upload */}
             <div className="p-4 rounded-2xl bg-gradient-to-b from-slate-900 to-slate-900/60 border border-slate-800 shadow-xl flex items-center gap-4">
@@ -3629,7 +3650,6 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                     <span className="text-2xl text-cyan-400 font-bold">👤</span>
                   )}
                 </div>
-                {/* Upload Camera Button */}
                 <label className="absolute -bottom-1 -right-1 bg-cyan-500 hover:bg-cyan-400 text-slate-950 p-1.5 rounded-full cursor-pointer shadow-md transition-all">
                   <input
                     type="file"
@@ -3660,49 +3680,46 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 
               <div className="overflow-hidden">
                 <h3 className="text-base font-bold text-white truncate">
-                  {typeof window !== 'undefined' ? localStorage.getItem(`airavat_name_${sessionUser?.email}`) || 'नागरिक / विद्यार्थी' : 'नागरिक / विद्यार्थी'}
+                  {typeof window !== 'undefined' ? localStorage.getItem(`airavat_name_${sessionUser?.email}`) || (lang === 'mr' ? 'नागरिक / विद्यार्थी' : lang === 'hi' ? 'नागरिक / छात्र' : 'Citizen Member') : 'Member'}
                 </h3>
                 <p className="text-xs text-slate-400 font-mono truncate">{sessionUser?.email}</p>
                 <span className="inline-block mt-1 px-2 py-0.5 rounded-md text-[10px] font-mono bg-cyan-950 text-cyan-300 border border-cyan-800">
-                  Verified Member
+                  {lang === 'mr' ? 'सत्यापित पोर्टल सदस्य' : lang === 'hi' ? 'सत्यापित पोर्टल सदस्य' : 'Verified Portal Member'}
                 </span>
               </div>
             </div>
 
-            {/* Form Details */}
+            {/* Profile Input Form */}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 const form = e.target as any;
-                const name = form.fullName.value;
-                const mob = form.mobile.value;
-                const cat = form.category.value;
-                const cityVal = form.city.value;
+                localStorage.setItem(`airavat_name_${sessionUser?.email}`, form.fullName.value);
+                localStorage.setItem(`airavat_mob_${sessionUser?.email}`, form.mobile.value);
+                localStorage.setItem(`airavat_cat_${sessionUser?.email}`, form.category.value);
+                localStorage.setItem(`airavat_city_${sessionUser?.email}`, form.city.value);
+                localStorage.setItem(`airavat_country_${sessionUser?.email}`, form.country.value);
 
-                localStorage.setItem(`airavat_name_${sessionUser?.email}`, name);
-                localStorage.setItem(`airavat_mob_${sessionUser?.email}`, mob);
-                localStorage.setItem(`airavat_cat_${sessionUser?.email}`, cat);
-                localStorage.setItem(`airavat_city_${sessionUser?.email}`, cityVal);
-
-                alert(lang === 'mr' ? 'माहिती यशस्वीरीत्या सेव्ह झाली!' : 'Profile saved successfully!');
+                alert(lang === 'mr' ? 'माहिती सेव्ह झाली!' : lang === 'hi' ? 'प्रोफ़ाइल सुरक्षित हो गई!' : 'Profile saved successfully!');
                 setActiveTab('services');
               }}
               className="space-y-4"
             >
+              {/* Personal Details */}
               <div className="space-y-3 bg-slate-900 border border-slate-800 rounded-2xl p-4">
                 <span className="text-[11px] font-bold text-cyan-400 uppercase tracking-wider block">
-                  1. {lang === 'mr' ? 'वैयक्तिक माहिती' : 'Personal Details'}
+                  1. {lang === 'mr' ? 'वैयक्तिक माहिती' : lang === 'hi' ? 'व्यक्तिगत जानकारी' : 'Personal Details'}
                 </span>
 
                 <div>
                   <label className="block text-xs text-slate-300 mb-1 font-semibold">
-                    {lang === 'mr' ? 'पूर्ण नाव:' : 'Full Name:'}
+                    {lang === 'mr' ? 'पूर्ण नाव:' : lang === 'hi' ? 'पूरा नाम:' : 'Full Name:'}
                   </label>
                   <input
                     name="fullName"
                     type="text"
                     defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_name_${sessionUser?.email}`) || '' : ''}
-                    placeholder="उदा. Sarthak Nikam"
+                    placeholder="e.g. Sarthak Nikam"
                     className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-400"
                     required
                   />
@@ -3710,27 +3727,28 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 
                 <div>
                   <label className="block text-xs text-slate-300 mb-1 font-semibold">
-                    {lang === 'mr' ? 'मोबाईल नंबर:' : 'Mobile Number:'}
+                    {lang === 'mr' ? 'मोबाईल नंबर:' : lang === 'hi' ? 'मोबाइल नंबर:' : 'Mobile Number:'}
                   </label>
                   <input
                     name="mobile"
                     type="tel"
                     maxLength={10}
                     defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_mob_${sessionUser?.email}`) || '' : ''}
-                    placeholder="10-अंकी मोबाईल नंबर"
+                    placeholder="10-digit mobile number"
                     className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white font-mono focus:outline-none focus:border-cyan-400"
                   />
                 </div>
               </div>
 
+              {/* Category, City & Country */}
               <div className="space-y-3 bg-slate-900 border border-slate-800 rounded-2xl p-4">
                 <span className="text-[11px] font-bold text-cyan-400 uppercase tracking-wider block">
-                  2. {lang === 'mr' ? 'प्रवर्ग व जिल्हा' : 'Category & City'}
+                  2. {lang === 'mr' ? 'प्रवर्ग, जिल्हा व देश' : lang === 'hi' ? 'प्रवर्ग, जिला और देश' : 'Category, Region & Country'}
                 </span>
 
                 <div>
                   <label className="block text-xs text-slate-300 mb-1 font-semibold">
-                    {lang === 'mr' ? 'प्रवर्ग (Category):' : 'Category:'}
+                    {lang === 'mr' ? 'प्रवर्ग (Category):' : lang === 'hi' ? 'प्रवर्ग (Category):' : 'Category:'}
                   </label>
                   <select
                     name="category"
@@ -3742,22 +3760,53 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                     <option value="EWS">EWS</option>
                     <option value="SC">SC</option>
                     <option value="ST">ST</option>
-                    <option value="VJNT">VJNT</option>
+                    <option value="VJNT">VJNT / NT</option>
                   </select>
                 </div>
 
-                <div>
-                  <label className="block text-xs text-slate-300 mb-1 font-semibold">
-                    {lang === 'mr' ? 'जिल्हा / तालुका:' : 'City / District:'}
-                  </label>
-                  <input
-                    name="city"
-                    type="text"
-                    defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_city_${sessionUser?.email}`) || '' : ''}
-                    placeholder="उदा. Chhatrapati Sambhajinagar"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-400"
-                  />
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-xs text-slate-300 mb-1 font-semibold">
+                      {lang === 'mr' ? 'जिल्हा / शहर:' : lang === 'hi' ? 'जिला / शहर:' : 'City / District:'}
+                    </label>
+                    <input
+                      name="city"
+                      type="text"
+                      defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_city_${sessionUser?.email}`) || 'Chhatrapati Sambhajinagar' : 'Chhatrapati Sambhajinagar'}
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-400"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-slate-300 mb-1 font-semibold">
+                      {lang === 'mr' ? 'देश (Country):' : lang === 'hi' ? 'देश (Country):' : 'Country:'}
+                    </label>
+                    <input
+                      name="country"
+                      type="text"
+                      defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_country_${sessionUser?.email}`) || 'India (भारत)' : 'India (भारत)'}
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-400 font-semibold"
+                    />
+                  </div>
                 </div>
+              </div>
+
+              {/* Help & Support Desk Quick Action */}
+              <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl flex items-center justify-between">
+                <div>
+                  <h4 className="text-xs font-bold text-white">
+                    {lang === 'mr' ? 'काही अडचण आहे का?' : lang === 'hi' ? 'कोई समस्या है?' : 'Need Help or Assistance?'}
+                  </h4>
+                  <p className="text-[10px] text-slate-400">
+                    {lang === 'mr' ? 'थेट ॲडमिनशी लाईव्ह चॅट करा.' : 'Connect directly to Admin Desk.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('chat')}
+                  className="px-3 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl text-xs font-bold cursor-pointer transition-all shadow"
+                >
+                  💬 {lang === 'mr' ? 'मदत केंद्र' : lang === 'hi' ? 'सहायता' : 'Live Help'}
+                </button>
               </div>
 
               {/* Action Buttons */}
@@ -3767,13 +3816,13 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                   onClick={() => setActiveTab('services')}
                   className="flex-1 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold cursor-pointer transition-all"
                 >
-                  {lang === 'mr' ? 'रद्द करा' : 'Cancel'}
+                  {lang === 'mr' ? 'रद्द करा' : lang === 'hi' ? 'रद्द करें' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
                   className="flex-2 py-3 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-cyan-500/20 cursor-pointer transition-all flex items-center justify-center gap-1.5"
                 >
-                  <span>{lang === 'mr' ? 'माहिती सेव्ह करा' : 'Save Profile'}</span>
+                  <span>{lang === 'mr' ? 'माहिती सेव्ह करा' : lang === 'hi' ? 'जानकारी सहेजें' : 'Save Profile'}</span>
                 </button>
               </div>
             </form>
