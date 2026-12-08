@@ -3587,15 +3587,198 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 
         {/* Multi-Step Service Modal (Steps 1 to 4) */}
         {/* Clean Zero-Error Profile Tab */}
-      {/* Swatantra Profile Dashboard Overlay */}
+      {/* 100% Swatantra Full-Screen Profile Dashboard Overlay */}
       {activeTab === 'profile' && (
-        <AiravatProfileView 
-          {...({
-            userEmail: sessionUser?.email || '',
-            lang: lang || currentLang || language || 'mr',
-            onClose: () => setActiveTab('services')
-          } as any)}
-        />
+        <div className="fixed inset-0 z-[9999] bg-slate-950 flex flex-col justify-between overflow-y-auto">
+          {/* Top Header */}
+          <div className="sticky top-0 z-20 bg-slate-900 border-b border-slate-800 px-4 py-3.5 flex items-center justify-between shadow-xl">
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setActiveTab('services')}
+                className="w-8 h-8 rounded-full bg-slate-800 text-slate-200 hover:text-white flex items-center justify-center text-sm font-bold cursor-pointer"
+              >
+                ←
+              </button>
+              <h2 className="text-sm sm:text-base font-black text-white">
+                {lang === 'mr' ? 'माझे प्रोफाईल डॅशबोर्ड' : 'Member Profile Dashboard'}
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab('services')}
+              className="text-xs px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white cursor-pointer font-bold border border-slate-700/60"
+            >
+              ✕ {lang === 'mr' ? 'बंद करा' : 'Close'}
+            </button>
+          </div>
+
+          {/* Form & Profile Body */}
+          <div className="flex-1 max-w-md w-full mx-auto p-4 space-y-4 pb-28">
+            {/* User Card with Photo Upload */}
+            <div className="p-4 rounded-2xl bg-gradient-to-b from-slate-900 to-slate-900/60 border border-slate-800 shadow-xl flex items-center gap-4">
+              <div className="relative group">
+                <div className="w-16 h-16 rounded-2xl overflow-hidden border-2 border-cyan-500/50 bg-slate-950 flex items-center justify-center shadow-inner">
+                  {typeof window !== 'undefined' && localStorage.getItem(`airavat_avatar_${sessionUser?.email}`) ? (
+                    <img 
+                      src={localStorage.getItem(`airavat_avatar_${sessionUser?.email}`) || ''} 
+                      alt="Profile" 
+                      className="w-full h-full object-cover" 
+                    />
+                  ) : (
+                    <span className="text-2xl text-cyan-400 font-bold">👤</span>
+                  )}
+                </div>
+                {/* Upload Camera Button */}
+                <label className="absolute -bottom-1 -right-1 bg-cyan-500 hover:bg-cyan-400 text-slate-950 p-1.5 rounded-full cursor-pointer shadow-md transition-all">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      if (file.size > 2 * 1024 * 1024) {
+                        alert(lang === 'mr' ? 'फोटो 2MB पेक्षा लहान असावा!' : 'Photo must be under 2MB!');
+                        return;
+                      }
+                      const reader = new FileReader();
+                      reader.onloadend = () => {
+                        localStorage.setItem(`airavat_avatar_${sessionUser?.email}`, reader.result as string);
+                        setActiveTab('services');
+                        setTimeout(() => setActiveTab('profile'), 10);
+                      };
+                      reader.readAsDataURL(file);
+                    }}
+                    className="hidden"
+                  />
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                </label>
+              </div>
+
+              <div className="overflow-hidden">
+                <h3 className="text-base font-bold text-white truncate">
+                  {typeof window !== 'undefined' ? localStorage.getItem(`airavat_name_${sessionUser?.email}`) || 'नागरिक / विद्यार्थी' : 'नागरिक / विद्यार्थी'}
+                </h3>
+                <p className="text-xs text-slate-400 font-mono truncate">{sessionUser?.email}</p>
+                <span className="inline-block mt-1 px-2 py-0.5 rounded-md text-[10px] font-mono bg-cyan-950 text-cyan-300 border border-cyan-800">
+                  Verified Member
+                </span>
+              </div>
+            </div>
+
+            {/* Form Details */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const form = e.target as any;
+                const name = form.fullName.value;
+                const mob = form.mobile.value;
+                const cat = form.category.value;
+                const cityVal = form.city.value;
+
+                localStorage.setItem(`airavat_name_${sessionUser?.email}`, name);
+                localStorage.setItem(`airavat_mob_${sessionUser?.email}`, mob);
+                localStorage.setItem(`airavat_cat_${sessionUser?.email}`, cat);
+                localStorage.setItem(`airavat_city_${sessionUser?.email}`, cityVal);
+
+                alert(lang === 'mr' ? 'माहिती यशस्वीरीत्या सेव्ह झाली!' : 'Profile saved successfully!');
+                setActiveTab('services');
+              }}
+              className="space-y-4"
+            >
+              <div className="space-y-3 bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                <span className="text-[11px] font-bold text-cyan-400 uppercase tracking-wider block">
+                  1. {lang === 'mr' ? 'वैयक्तिक माहिती' : 'Personal Details'}
+                </span>
+
+                <div>
+                  <label className="block text-xs text-slate-300 mb-1 font-semibold">
+                    {lang === 'mr' ? 'पूर्ण नाव:' : 'Full Name:'}
+                  </label>
+                  <input
+                    name="fullName"
+                    type="text"
+                    defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_name_${sessionUser?.email}`) || '' : ''}
+                    placeholder="उदा. Sarthak Nikam"
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-400"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs text-slate-300 mb-1 font-semibold">
+                    {lang === 'mr' ? 'मोबाईल नंबर:' : 'Mobile Number:'}
+                  </label>
+                  <input
+                    name="mobile"
+                    type="tel"
+                    maxLength={10}
+                    defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_mob_${sessionUser?.email}`) || '' : ''}
+                    placeholder="10-अंकी मोबाईल नंबर"
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white font-mono focus:outline-none focus:border-cyan-400"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-3 bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                <span className="text-[11px] font-bold text-cyan-400 uppercase tracking-wider block">
+                  2. {lang === 'mr' ? 'प्रवर्ग व जिल्हा' : 'Category & City'}
+                </span>
+
+                <div>
+                  <label className="block text-xs text-slate-300 mb-1 font-semibold">
+                    {lang === 'mr' ? 'प्रवर्ग (Category):' : 'Category:'}
+                  </label>
+                  <select
+                    name="category"
+                    defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_cat_${sessionUser?.email}`) || 'Open / General' : 'Open / General'}
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-2 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-400"
+                  >
+                    <option value="Open / General">Open / General</option>
+                    <option value="OBC">OBC</option>
+                    <option value="EWS">EWS</option>
+                    <option value="SC">SC</option>
+                    <option value="ST">ST</option>
+                    <option value="VJNT">VJNT</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs text-slate-300 mb-1 font-semibold">
+                    {lang === 'mr' ? 'जिल्हा / तालुका:' : 'City / District:'}
+                  </label>
+                  <input
+                    name="city"
+                    type="text"
+                    defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_city_${sessionUser?.email}`) || '' : ''}
+                    placeholder="उदा. Chhatrapati Sambhajinagar"
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-400"
+                  />
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="pt-2 flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('services')}
+                  className="flex-1 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold cursor-pointer transition-all"
+                >
+                  {lang === 'mr' ? 'रद्द करा' : 'Cancel'}
+                </button>
+                <button
+                  type="submit"
+                  className="flex-2 py-3 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-cyan-500/20 cursor-pointer transition-all flex items-center justify-center gap-1.5"
+                >
+                  <span>{lang === 'mr' ? 'माहिती सेव्ह करा' : 'Save Profile'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
         {selectedServicePreview && (
           <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
