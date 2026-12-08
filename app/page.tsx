@@ -5441,6 +5441,319 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
           </div>
         </div>
       )}
+      {/* ========================================================= */}
+      {/* 100% INTERACTIVE HOME SCREEN (AIRAVAT CORE DASHBOARD)     */}
+      {/* ========================================================= */}
+      {activeTab === 'home' && (
+        <div className="space-y-4 pb-28 pt-1 max-w-md mx-auto px-2 animate-fade-in text-white">
+          
+          {/* 1. युझर वेलकम व व्हॉल्ट स्टेटस कार्ड */}
+          <div className="p-4 rounded-3xl bg-slate-900 border border-slate-800 shadow-xl flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 border-2 border-cyan-400 overflow-hidden flex items-center justify-center shrink-0">
+                {typeof window !== 'undefined' && localStorage.getItem(`airavat_avatar_${(sessionUser?.email || 'active')}`) ? (
+                  <img
+                    src={localStorage.getItem(`airavat_avatar_${(sessionUser?.email || 'active')}`) || ''}
+                    alt="User"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <span className="text-xl">👨‍💼</span>
+                )}
+              </div>
+              <div className="overflow-hidden">
+                <div className="flex items-center gap-1.5">
+                  <h3 className="text-sm font-black text-white truncate">
+                    {(lang || language) === 'en' ? `Hello, ${customUserName || 'Citizen'}!` : (lang || language) === 'hi' ? `नमस्ते, ${customUserName || 'नागरिक'}!` : `नमस्ते, ${customUserName || 'सार्थक'}!`}
+                  </h3>
+                  <span className="text-cyan-400 text-xs font-bold" title="Verified Member">✓</span>
+                </div>
+                <p className="text-[10px] text-slate-400 font-mono truncate max-w-[170px]">
+                  {sessionUser?.email || (typeof window !== 'undefined' && localStorage.getItem('airavat_user_email')) || 'nikamsarthak401@gmail.com'}
+                </p>
+              </div>
+            </div>
+
+            <div className="text-right shrink-0">
+              <div className="text-[11px] font-mono font-bold text-slate-200">
+                <span className="text-slate-400 font-normal">Wallet: </span>
+                <span className="text-emerald-400">₹450</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => alert((lang || language) === 'en' ? 'UPI Wallet Auto-topup coming soon!' : 'वॉलेट रीचार्ज सुविधा लवकरच सुरू होत आहे!')}
+                className="mt-1 px-2.5 py-0.5 rounded-lg bg-cyan-500/10 hover:bg-cyan-500 text-cyan-400 hover:text-slate-950 border border-cyan-500/30 text-[10px] font-bold transition-all cursor-pointer"
+              >
+                + {(lang || language) === 'en' ? 'Add Money' : 'पैसे जोडा'}
+              </button>
+              <div className="mt-1 flex items-center justify-end gap-1 text-[9px] text-cyan-300 font-mono">
+                <span>🔒</span>
+                <span>Doc-Vault: Verified</span>
+              </div>
+            </div>
+          </div>
+
+          {/* 2. MAHADBT & EXAM DEADLINES ALERT BANNER */}
+          <div
+            onClick={() => setActiveTab('services')}
+            className="p-4 rounded-3xl bg-gradient-to-r from-cyan-900/40 via-cyan-950/70 to-blue-900/40 border border-cyan-500/40 shadow-lg cursor-pointer hover:border-cyan-400 transition-all group"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h4 className="text-xs sm:text-sm font-black text-white group-hover:text-cyan-300 transition-colors">
+                  {(lang || language) === 'en'
+                    ? 'MahaDBT & Exam Form Deadlines Alert'
+                    : (lang || language) === 'hi'
+                    ? 'महाDBT और परीक्षा फॉर्म अंतिम तिथि सूचना'
+                    : 'MahaDBT व परीक्षा फॉर्म अंतिम मुदत सूचना'}
+                </h4>
+                <p className="text-[10px] text-slate-300 mt-0.5">
+                  {(lang || language) === 'en'
+                    ? 'JEE Main, Scholarship & PAN Form filing open • Fast Approval'
+                    : (lang || language) === 'hi'
+                    ? 'JEE Main, छात्रवृत्ति व PAN फॉर्म भरना चालू • त्वरित मंजूरी'
+                    : 'JEE Main, स्कॉलरशिप व पॅन अर्ज सुरू • जलद शासकीय पडताळणी'}
+                </p>
+                <span className="inline-block mt-2 px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-[9px] font-bold">
+                  ⏱ {(lang || language) === 'en' ? 'Closing Soon!' : (lang || language) === 'hi' ? 'जल्द समाप्त!' : 'मुदत संपत आहे!'}
+                </span>
+              </div>
+              <span className="text-cyan-400 text-lg group-hover:translate-x-1 transition-transform">›</span>
+            </div>
+          </div>
+
+          {/* 3. QUICK 4-ACTION SHORTCUTS GRID */}
+          <div className="grid grid-cols-4 gap-2">
+            {/* Action 1: Apply Form */}
+            <button
+              type="button"
+              onClick={() => setActiveTab('services')}
+              className="p-3 rounded-2xl bg-slate-900 border border-slate-800 hover:border-cyan-400/60 flex flex-col items-center justify-center gap-1.5 transition-all shadow-md group cursor-pointer"
+            >
+              <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 group-hover:scale-110 transition-transform">
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+              </div>
+              <span className="text-[10px] font-bold text-slate-300 group-hover:text-white">
+                {(lang || language) === 'en' ? 'Apply Form' : (lang || language) === 'hi' ? 'फॉर्म भरें' : 'अर्ज भरा'}
+              </span>
+            </button>
+
+            {/* Action 2: Doc Vault */}
+            <a
+              href="/vault"
+              className="p-3 rounded-2xl bg-slate-900 border border-slate-800 hover:border-cyan-400/60 flex flex-col items-center justify-center gap-1.5 transition-all shadow-md group cursor-pointer"
+            >
+              <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 group-hover:scale-110 transition-transform">
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+                </svg>
+              </div>
+              <span className="text-[10px] font-bold text-slate-300 group-hover:text-white">
+                {(lang || language) === 'en' ? 'Doc Vault' : (lang || language) === 'hi' ? 'दस्तावेज़' : 'डॉक व्हॉल्ट'}
+              </span>
+            </a>
+
+            {/* Action 3: Live Status */}
+            <button
+              type="button"
+              onClick={() => setActiveTab('track')}
+              className="p-3 rounded-2xl bg-slate-900 border border-slate-800 hover:border-cyan-400/60 flex flex-col items-center justify-center gap-1.5 transition-all shadow-md group cursor-pointer"
+            >
+              <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 group-hover:scale-110 transition-transform">
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              <span className="text-[10px] font-bold text-slate-300 group-hover:text-white">
+                {(lang || language) === 'en' ? 'Live Status' : (lang || language) === 'hi' ? 'लाइव स्टेटस' : 'थेट स्थिती'}
+              </span>
+            </button>
+
+            {/* Action 4: Admin Help */}
+            <button
+              type="button"
+              onClick={() => setIsAdminHelpOpen(true)}
+              className="p-3 rounded-2xl bg-slate-900 border border-slate-800 hover:border-cyan-400/60 flex flex-col items-center justify-center gap-1.5 transition-all shadow-md group cursor-pointer"
+            >
+              <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 group-hover:scale-110 transition-transform">
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z" />
+                </svg>
+              </div>
+              <span className="text-[10px] font-bold text-slate-300 group-hover:text-white">
+                {(lang || language) === 'en' ? 'Admin Help' : (lang || language) === 'hi' ? 'मदद डेस्क' : 'ॲडमिन मदत'}
+              </span>
+            </button>
+          </div>
+
+          {/* 4. ACTIVE APPLICATION TRACKING CARD */}
+          <div className="p-4 rounded-3xl bg-slate-900 border border-slate-800 shadow-xl space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                {(lang || language) === 'en' ? 'Active Application Tracking' : (lang || language) === 'hi' ? 'सक्रिय आवेदन ट्रैकिंग' : 'सध्याचा चालू अर्ज ट्रॅकिंग'}
+              </span>
+              <span className="text-[10px] font-mono text-cyan-400 bg-cyan-500/10 border border-cyan-500/30 px-2 py-0.5 rounded-full">
+                Live
+              </span>
+            </div>
+
+            <div>
+              <h4 className="text-xs sm:text-sm font-bold text-white">
+                {selectedOrder?.service_name || selectedOrder?.serviceName || 'JEE Main (NTA)'} — 
+                <span className="text-cyan-400 font-mono font-normal ml-1">
+                  #{selectedOrder?.id || selectedOrder?.req_code || 'ARV-2026-153382'}
+                </span>
+              </h4>
+              <p className="text-[10px] text-slate-400 mt-0.5">
+                {(lang || language) === 'en' ? 'In Progress — Step 2/3 (Government Verification)' : 'प्रक्रिया सुरू आहे — टप्पा २/३ (शासकीय पडताळणी)'}
+              </p>
+            </div>
+
+            {/* Step Progress Bar */}
+            <div className="pt-2">
+              <div className="relative flex items-center justify-between">
+                <div className="absolute top-1/2 left-0 right-0 h-1 bg-slate-800 -translate-y-1/2 z-0"></div>
+                <div className="absolute top-1/2 left-0 w-2/3 h-1 bg-cyan-500 -translate-y-1/2 z-0"></div>
+
+                {/* Step 1 */}
+                <div className="relative z-10 flex flex-col items-center">
+                  <div className="w-5 h-5 rounded-full bg-cyan-500 text-slate-950 flex items-center justify-center text-[10px] font-bold">✓</div>
+                  <span className="text-[9px] text-cyan-300 font-semibold mt-1">
+                    {(lang || language) === 'en' ? 'Complete' : 'सबमिट झाले'}
+                  </span>
+                </div>
+
+                {/* Step 2 */}
+                <div className="relative z-10 flex flex-col items-center">
+                  <div className="w-5 h-5 rounded-full bg-cyan-400 text-slate-950 flex items-center justify-center text-[10px] font-bold animate-pulse">2</div>
+                  <span className="text-[9px] text-cyan-400 font-semibold mt-1">
+                    {(lang || language) === 'en' ? 'Processing' : 'चालू आहे'}
+                  </span>
+                </div>
+
+                {/* Step 3 */}
+                <div className="relative z-10 flex flex-col items-center">
+                  <div className="w-5 h-5 rounded-full bg-slate-800 border border-slate-700 text-slate-400 flex items-center justify-center text-[10px] font-bold">3</div>
+                  <span className="text-[9px] text-slate-500 font-semibold mt-1">
+                    {(lang || language) === 'en' ? 'Verification' : 'मंजुरी/पावती'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-2 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setActiveTab('track')}
+                className="text-xs text-cyan-400 hover:text-cyan-300 font-bold flex items-center gap-1 cursor-pointer"
+              >
+                <span>{(lang || language) === 'en' ? 'View Details' : 'तपशील पहा'}</span>
+                <span>→</span>
+              </button>
+            </div>
+          </div>
+
+          {/* 5. POPULAR SERVICES (2x2 GRID) */}
+          <div className="space-y-2.5 pt-1">
+            <div className="flex items-center justify-between px-1">
+              <span className="text-xs font-bold text-white uppercase tracking-wider">
+                {(lang || language) === 'en' ? 'Popular Services' : (lang || language) === 'hi' ? 'लोकप्रिय सेवाएं' : 'लोकप्रिय सेवा'}
+              </span>
+              <button
+                type="button"
+                onClick={() => setActiveTab('services')}
+                className="text-xs text-cyan-400 hover:underline font-semibold cursor-pointer"
+              >
+                {(lang || language) === 'en' ? 'View All' : 'सर्व पहा'}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              {/* Service 1: JEE Main */}
+              <div className="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 hover:border-slate-700 flex flex-col justify-between shadow-md">
+                <div>
+                  <div className="flex justify-between items-start">
+                    <h5 className="text-xs font-bold text-white">JEE Main</h5>
+                    <span className="text-xs font-mono font-bold text-cyan-400">₹1100</span>
+                  </div>
+                  <p className="text-[10px] text-slate-400 mt-0.5">
+                    {(lang || language) === 'en' ? 'Engineering Entrance' : 'अभियांत्रिकी प्रवेश परीक्षा'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('services')}
+                  className="mt-3 w-full py-1.5 rounded-xl bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 text-slate-200 text-[10px] font-bold transition-all cursor-pointer"
+                >
+                  {(lang || language) === 'en' ? 'Apply Now' : 'अर्ज करा'}
+                </button>
+              </div>
+
+              {/* Service 2: MahaDBT */}
+              <div className="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 hover:border-slate-700 flex flex-col justify-between shadow-md">
+                <div>
+                  <div className="flex justify-between items-start">
+                    <h5 className="text-xs font-bold text-white">MahaDBT</h5>
+                    <span className="text-xs font-mono font-bold text-cyan-400">₹50</span>
+                  </div>
+                  <p className="text-[10px] text-slate-400 mt-0.5">
+                    {(lang || language) === 'en' ? 'Scholarship & DBT' : 'महाडीबीटी शिष्यवृत्ती'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('services')}
+                  className="mt-3 w-full py-1.5 rounded-xl bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 text-slate-200 text-[10px] font-bold transition-all cursor-pointer"
+                >
+                  {(lang || language) === 'en' ? 'Apply Now' : 'अर्ज करा'}
+                </button>
+              </div>
+
+              {/* Service 3: PM-Kisan */}
+              <div className="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 hover:border-slate-700 flex flex-col justify-between shadow-md">
+                <div>
+                  <div className="flex justify-between items-start">
+                    <h5 className="text-xs font-bold text-white">PM-Kisan</h5>
+                    <span className="text-xs font-mono font-bold text-cyan-400">₹30</span>
+                  </div>
+                  <p className="text-[10px] text-slate-400 mt-0.5">
+                    {(lang || language) === 'en' ? 'Farmer Scheme' : 'शेतकरी सन्मान निधी'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('services')}
+                  className="mt-3 w-full py-1.5 rounded-xl bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 text-slate-200 text-[10px] font-bold transition-all cursor-pointer"
+                >
+                  {(lang || language) === 'en' ? 'Apply Now' : 'अर्ज करा'}
+                </button>
+              </div>
+
+              {/* Service 4: PAN Card */}
+              <div className="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 hover:border-slate-700 flex flex-col justify-between shadow-md">
+                <div>
+                  <div className="flex justify-between items-start">
+                    <h5 className="text-xs font-bold text-white">PAN Card</h5>
+                    <span className="text-xs font-mono font-bold text-cyan-400">₹150</span>
+                  </div>
+                  <p className="text-[10px] text-slate-400 mt-0.5">
+                    {(lang || language) === 'en' ? 'New / Correction' : 'नवीन किंवा दुरुस्ती पॅन'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('services')}
+                  className="mt-3 w-full py-1.5 rounded-xl bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 text-slate-200 text-[10px] font-bold transition-all cursor-pointer"
+                >
+                  {(lang || language) === 'en' ? 'Apply Now' : 'अर्ज करा'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Customer Document Preview Lightbox Modal */}
       {customerDocPreview && (
@@ -5499,11 +5812,12 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
           {/* Home */}
           <button
             type="button"
-            onClick={() => setActiveTab('services')}
+            onClick={() => setActiveTab('home')}      // <-- 'home' केले!
             className={`flex flex-col items-center justify-center py-1 transition-colors select-none cursor-pointer ${
               activeTab === 'home' ? 'text-cyan-400 font-semibold' : 'text-slate-400 hover:text-slate-200'
             }`}
           >
+            
             <svg className="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
             </svg>
