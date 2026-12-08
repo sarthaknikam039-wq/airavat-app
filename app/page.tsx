@@ -3490,100 +3490,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
           </>
         )}
         
-            {/* Direct Full-Screen Live Support Desk */}
-            {activeTab === 'chat' && (
-              <div className="space-y-4 pb-28 pt-2 max-w-md mx-auto px-2">
-                <div className="bg-slate-900 border border-slate-800 rounded-3xl p-4 shadow-2xl flex flex-col h-[70vh]">
-                  {/* Chat Header */}
-                  <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-xl bg-cyan-500/10 border border-cyan-400/30 flex items-center justify-center text-cyan-400 font-bold">
-                        💬
-                      </div>
-                      <div>
-                        <h3 className="text-sm font-bold text-white leading-tight">
-                          {t[lang]?.chatTitle || 'Support Desk (Sarthak Boss)'}
-                        </h3>
-                        <span className="text-[10px] text-emerald-400 flex items-center gap-1 font-mono">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                          Direct Online
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Chat Messages Body */}
-                  <div className="flex-1 overflow-y-auto py-3 space-y-2.5 scrollbar-thin px-1">
-                    {messages && messages.length > 0 ? (
-                      messages.map((m: any, idx: number) => {
-                        const isMe = m.sender === 'user' || m.sender_email === sessionUser?.email;
-                        return (
-                          <div key={m.id || idx} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
-                            <div className={`max-w-[80%] px-3.5 py-2 rounded-2xl text-xs leading-relaxed ${
-                              isMe 
-                                ? 'bg-cyan-600 text-white rounded-br-none shadow-md shadow-cyan-600/20' 
-                                : 'bg-slate-800 text-slate-200 rounded-bl-none border border-slate-700/60'
-                            }`}>
-                              <p>{m.message || m.text}</p>
-                              <span className="text-[9px] opacity-60 block mt-1 text-right font-mono">
-                                {m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
-                              </span>
-                            </div>
-                          </div>
-                        );
-                      })
-                    ) : (
-                      <div className="h-full flex flex-col items-center justify-center text-center p-4">
-                        <span className="text-3xl mb-2">👋</span>
-                        <p className="text-xs text-slate-400">
-                          {lang === 'mr' ? 'कोणतीही अडचण असल्यास येथे थेट मेसेज पाठवा.' : 'Need help with your application? Send a message.'}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Chat Input Field */}
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      if (!chatMsg.trim()) return;
-                      const newMsg = {
-                        sender: 'user',
-                        sender_email: sessionUser?.email || 'User',
-                        message: chatMsg.trim(),
-                        created_at: new Date().toISOString()
-                      };
-                      setMessages((prev) => [...prev, newMsg]);
-                      if (typeof supabase !== 'undefined' && selectedOrder?.id) {
-                        (supabase as any).from('support_messages').insert([{
-                          request_id: String(selectedOrder.id),
-                          sender: 'user',
-                          sender_email: sessionUser?.email || '',
-                          message: chatMsg.trim()
-                        }]).then(() => {});
-                      }
-                      setChatMsg('');
-                    }}
-                    className="pt-2 border-t border-slate-800 flex items-center gap-2"
-                  >
-                    <input
-                      type="text"
-                      value={chatMsg}
-                      onChange={(e) => setChatMsg(e.target.value)}
-                      placeholder={t[lang]?.chatPlaceholder || 'Type your message...'}
-                      className="flex-1 px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-400 placeholder-slate-500"
-                    />
-                    <button
-                      type="submit"
-                      disabled={!chatMsg.trim()}
-                      className="px-4 py-2.5 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 disabled:opacity-40 text-white font-bold rounded-xl text-xs transition-all shadow-md shadow-cyan-500/20 cursor-pointer"
-                    >
-                      {t[lang]?.send || 'Send'}
-                    </button>
-                  </form>
-                </div>
-              </div>
-            )}
+            
 
         {/* Multi-Step Service Modal (Steps 1 to 4) */}
         {/* Clean Zero-Error Profile Tab */}
@@ -3984,24 +3891,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                 </div>
               </div>
 
-              {/* Live Help Shortcut */}
-              <div className="p-3.5 bg-slate-900 border border-slate-800 rounded-2xl flex items-center justify-between">
-                <div>
-                  <h4 className="text-xs font-bold text-white">
-                    {lang === 'mr' ? 'काही अडचण किंवा फॉर्म शंका?' : 'Need Form Support?'}
-                  </h4>
-                  <p className="text-[10px] text-slate-400">
-                    {lang === 'mr' ? 'थेट ॲडमिन डेस्कशी लाईव्ह चॅट करा.' : 'Direct Live Chat with Admin Desk.'}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('chat')}
-                  className="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl text-xs font-bold cursor-pointer transition-all shadow"
-                >
-                  💬 {lang === 'mr' ? 'मदत केंद्र' : 'Live Help'}
-                </button>
-              </div>
+            
 
               {/* Action Buttons */}
               <div className="pt-2 flex gap-3">
