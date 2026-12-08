@@ -3587,56 +3587,36 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 
         {/* Multi-Step Service Modal (Steps 1 to 4) */}
         {/* Clean Zero-Error Profile Tab */}
-      {/* 100% Edge-to-Edge True Full-Screen Profile Dashboard */}
+      {/* 100% Guaranteed Full-Screen True Overlay Profile (15 Essential Form Points) */}
       {activeTab === 'profile' && (
-        <div className="fixed inset-0 top-0 left-0 right-0 bottom-0 z-[99999] bg-[#020617] flex flex-col justify-between overflow-y-auto w-screen h-screen">
-          {/* Top Bar with Dynamic Language and Close */}
-          <div className="sticky top-0 z-30 bg-slate-900/95 border-b border-slate-800 px-4 py-3 flex items-center justify-between shadow-2xl backdrop-blur-md">
+        <div className="!fixed !inset-0 !top-0 !left-0 !right-0 !bottom-0 !z-[999999] bg-[#020617] flex flex-col justify-between overflow-y-auto w-screen h-screen">
+          {/* Top Sticky Header (Clean - Uses Dashboard's Main Language) */}
+          <div className="sticky top-0 z-30 bg-slate-900/95 border-b border-slate-800 px-4 py-3.5 flex items-center justify-between shadow-2xl backdrop-blur-md">
             <div className="flex items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => setActiveTab('services')}
-                className="w-8 h-8 rounded-full bg-slate-800 text-slate-200 hover:text-white flex items-center justify-center text-sm font-bold cursor-pointer"
+                className="w-8 h-8 rounded-full bg-slate-800 text-slate-200 hover:text-white flex items-center justify-center text-sm font-bold cursor-pointer transition-all"
               >
                 ←
               </button>
               <h2 className="text-sm sm:text-base font-black text-white">
-                {lang === 'mr' ? 'सदस्य प्रोफाईल डॅशबोर्ड' : lang === 'hi' ? 'सदस्य प्रोफ़ाइल डैशबोर्ड' : 'Member Profile Dashboard'}
+                {lang === 'mr' ? 'माझे संपूर्ण प्रोफाईल' : lang === 'hi' ? 'मेरी संपूर्ण प्रोफ़ाइल' : 'Complete Citizen Profile'}
               </h2>
             </div>
 
-            {/* In-Profile Quick Language Switcher & Close */}
-            <div className="flex items-center gap-2">
-              <div className="flex items-center bg-slate-950 border border-slate-800 rounded-xl p-0.5">
-                {(['mr', 'hi', 'en'] as const).map((l) => (
-                  <button
-                    key={l}
-                    type="button"
-                    onClick={() => {
-                      if (typeof setLang === 'function') setLang(l);
-                      if (typeof setLanguage === 'function') setLanguage(l);
-                    }}
-                    className={`px-2 py-0.5 text-[10px] font-bold rounded-lg transition-all ${
-                      (lang || language) === l ? 'bg-cyan-500 text-slate-950 shadow' : 'text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    {l === 'mr' ? 'मराठी' : l === 'hi' ? 'हिंदी' : 'EN'}
-                  </button>
-                ))}
-              </div>
-              <button
-                type="button"
-                onClick={() => setActiveTab('services')}
-                className="text-xs px-2.5 py-1.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white cursor-pointer font-bold border border-slate-700/60"
-              >
-                ✕ {lang === 'mr' ? 'बंद करा' : lang === 'hi' ? 'बंद करें' : 'Close'}
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab('services')}
+              className="text-xs px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white cursor-pointer font-bold border border-slate-700/60 transition-all"
+            >
+              ✕ {lang === 'mr' ? 'बंद करा' : lang === 'hi' ? 'बंद करें' : 'Close'}
+            </button>
           </div>
 
-          {/* Form & Full Profile Options */}
-          <div className="flex-1 max-w-md w-full mx-auto p-4 space-y-4 pb-28">
-            {/* User Card with Photo Upload */}
+          {/* Form Area - 15 Points */}
+          <div className="flex-1 max-w-lg w-full mx-auto p-4 space-y-4 pb-32">
+            {/* 1. Photo & Identity Card */}
             <div className="p-4 rounded-2xl bg-gradient-to-b from-slate-900 to-slate-900/60 border border-slate-800 shadow-xl flex items-center gap-4">
               <div className="relative group">
                 <div className="w-16 h-16 rounded-2xl overflow-hidden border-2 border-cyan-500/50 bg-slate-950 flex items-center justify-center shadow-inner">
@@ -3680,132 +3660,317 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 
               <div className="overflow-hidden">
                 <h3 className="text-base font-bold text-white truncate">
-                  {typeof window !== 'undefined' ? localStorage.getItem(`airavat_name_${sessionUser?.email}`) || (lang === 'mr' ? 'नागरिक / विद्यार्थी' : lang === 'hi' ? 'नागरिक / छात्र' : 'Citizen Member') : 'Member'}
+                  {typeof window !== 'undefined' ? localStorage.getItem(`airavat_name_${sessionUser?.email}`) || (lang === 'mr' ? 'नागरिक / विद्यार्थी' : 'Citizen Member') : 'Citizen Member'}
                 </h3>
                 <p className="text-xs text-slate-400 font-mono truncate">{sessionUser?.email}</p>
                 <span className="inline-block mt-1 px-2 py-0.5 rounded-md text-[10px] font-mono bg-cyan-950 text-cyan-300 border border-cyan-800">
-                  {lang === 'mr' ? 'सत्यापित पोर्टल सदस्य' : lang === 'hi' ? 'सत्यापित पोर्टल सदस्य' : 'Verified Portal Member'}
+                  {lang === 'mr' ? 'सत्यापित अर्जदार प्रोफाईल' : 'Verified Applicant Profile'}
                 </span>
               </div>
             </div>
 
-            {/* Profile Input Form */}
+            {/* Comprehensive 15-Point Form */}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 const form = e.target as any;
-                localStorage.setItem(`airavat_name_${sessionUser?.email}`, form.fullName.value);
-                localStorage.setItem(`airavat_mob_${sessionUser?.email}`, form.mobile.value);
-                localStorage.setItem(`airavat_cat_${sessionUser?.email}`, form.category.value);
-                localStorage.setItem(`airavat_city_${sessionUser?.email}`, form.city.value);
-                localStorage.setItem(`airavat_country_${sessionUser?.email}`, form.country.value);
+                const fields = [
+                  'fullName', 'fatherName', 'motherName', 'dob', 'gender',
+                  'mobile', 'altMobile', 'emailId', 'category', 'casteName',
+                  'annualIncome', 'aadhaarNo', 'panNo', 'address', 'taluka',
+                  'district', 'pincode', 'state'
+                ];
+                fields.forEach((f) => {
+                  if (form[f]) localStorage.setItem(`airavat_${f}_${sessionUser?.email}`, form[f].value);
+                });
 
-                alert(lang === 'mr' ? 'माहिती सेव्ह झाली!' : lang === 'hi' ? 'प्रोफ़ाइल सुरक्षित हो गई!' : 'Profile saved successfully!');
+                alert(lang === 'mr' ? 'सर्व 15 मुद्द्यांची माहिती सुरक्षित सेव्ह झाली!' : 'All 15 profile points saved successfully!');
                 setActiveTab('services');
               }}
               className="space-y-4"
             >
-              {/* Personal Details */}
+              {/* Section 1: Basic & Family Info (Points 1 to 5) */}
               <div className="space-y-3 bg-slate-900 border border-slate-800 rounded-2xl p-4">
                 <span className="text-[11px] font-bold text-cyan-400 uppercase tracking-wider block">
-                  1. {lang === 'mr' ? 'वैयक्तिक माहिती' : lang === 'hi' ? 'व्यक्तिगत जानकारी' : 'Personal Details'}
+                  1. {lang === 'mr' ? 'वैयक्तिक व कौटुंबिक माहिती' : 'Personal & Family Details'}
                 </span>
 
+                {/* Point 1: Full Name */}
                 <div>
                   <label className="block text-xs text-slate-300 mb-1 font-semibold">
-                    {lang === 'mr' ? 'पूर्ण नाव:' : lang === 'hi' ? 'पूरा नाम:' : 'Full Name:'}
+                    1. {lang === 'mr' ? 'पूर्ण नाव (मार्कशीट/आधार प्रमाणे):' : 'Full Name:'}
                   </label>
                   <input
                     name="fullName"
                     type="text"
-                    defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_name_${sessionUser?.email}`) || '' : ''}
-                    placeholder="e.g. Sarthak Nikam"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-400"
+                    defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_fullName_${sessionUser?.email}`) || localStorage.getItem(`airavat_name_${sessionUser?.email}`) || '' : ''}
+                    placeholder="उदा. Sarthak Ramesh Nikam"
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
                     required
                   />
                 </div>
 
-                <div>
-                  <label className="block text-xs text-slate-300 mb-1 font-semibold">
-                    {lang === 'mr' ? 'मोबाईल नंबर:' : lang === 'hi' ? 'मोबाइल नंबर:' : 'Mobile Number:'}
-                  </label>
-                  <input
-                    name="mobile"
-                    type="tel"
-                    maxLength={10}
-                    defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_mob_${sessionUser?.email}`) || '' : ''}
-                    placeholder="10-digit mobile number"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white font-mono focus:outline-none focus:border-cyan-400"
-                  />
-                </div>
-              </div>
-
-              {/* Category, City & Country */}
-              <div className="space-y-3 bg-slate-900 border border-slate-800 rounded-2xl p-4">
-                <span className="text-[11px] font-bold text-cyan-400 uppercase tracking-wider block">
-                  2. {lang === 'mr' ? 'प्रवर्ग, जिल्हा व देश' : lang === 'hi' ? 'प्रवर्ग, जिला और देश' : 'Category, Region & Country'}
-                </span>
-
-                <div>
-                  <label className="block text-xs text-slate-300 mb-1 font-semibold">
-                    {lang === 'mr' ? 'प्रवर्ग (Category):' : lang === 'hi' ? 'प्रवर्ग (Category):' : 'Category:'}
-                  </label>
-                  <select
-                    name="category"
-                    defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_cat_${sessionUser?.email}`) || 'Open / General' : 'Open / General'}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-2 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-400"
-                  >
-                    <option value="Open / General">Open / General</option>
-                    <option value="OBC">OBC</option>
-                    <option value="EWS">EWS</option>
-                    <option value="SC">SC</option>
-                    <option value="ST">ST</option>
-                    <option value="VJNT">VJNT / NT</option>
-                  </select>
-                </div>
-
+                {/* Points 2 & 3: Father & Mother Name */}
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="block text-xs text-slate-300 mb-1 font-semibold">
-                      {lang === 'mr' ? 'जिल्हा / शहर:' : lang === 'hi' ? 'जिला / शहर:' : 'City / District:'}
+                      2. {lang === 'mr' ? 'वडिलांचे नाव:' : "Father's Name:"}
                     </label>
                     <input
-                      name="city"
+                      name="fatherName"
                       type="text"
-                      defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_city_${sessionUser?.email}`) || 'Chhatrapati Sambhajinagar' : 'Chhatrapati Sambhajinagar'}
-                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-400"
+                      defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_fatherName_${sessionUser?.email}`) || '' : ''}
+                      placeholder="Father Name"
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
                     />
                   </div>
                   <div>
                     <label className="block text-xs text-slate-300 mb-1 font-semibold">
-                      {lang === 'mr' ? 'देश (Country):' : lang === 'hi' ? 'देश (Country):' : 'Country:'}
+                      3. {lang === 'mr' ? 'आईचे नाव:' : "Mother's Name:"}
                     </label>
                     <input
-                      name="country"
+                      name="motherName"
                       type="text"
-                      defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_country_${sessionUser?.email}`) || 'India (भारत)' : 'India (भारत)'}
-                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-400 font-semibold"
+                      defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_motherName_${sessionUser?.email}`) || '' : ''}
+                      placeholder="Mother Name"
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
+                    />
+                  </div>
+                </div>
+
+                {/* Points 4 & 5: DOB & Gender */}
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-xs text-slate-300 mb-1 font-semibold">
+                      4. {lang === 'mr' ? 'जन्मतारीख (DOB):' : 'Date of Birth:'}
+                    </label>
+                    <input
+                      name="dob"
+                      type="date"
+                      defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_dob_${sessionUser?.email}`) || '' : ''}
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-slate-300 mb-1 font-semibold">
+                      5. {lang === 'mr' ? 'लिंग (Gender):' : 'Gender:'}
+                    </label>
+                    <select
+                      name="gender"
+                      defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_gender_${sessionUser?.email}`) || 'Male' : 'Male'}
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
+                    >
+                      <option value="Male">{lang === 'mr' ? 'पुरुष (Male)' : 'Male'}</option>
+                      <option value="Female">{lang === 'mr' ? 'स्त्री (Female)' : 'Female'}</option>
+                      <option value="Other">{lang === 'mr' ? 'इतर (Other)' : 'Other'}</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {/* Section 2: Contact & Official IDs (Points 6 to 10) */}
+              <div className="space-y-3 bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                <span className="text-[11px] font-bold text-cyan-400 uppercase tracking-wider block">
+                  2. {lang === 'mr' ? 'संपर्क व अधिकृत ओळखपत्रे' : 'Contact & Official ID Proofs'}
+                </span>
+
+                {/* Points 6 & 7: Mobile & Alt Mobile */}
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-xs text-slate-300 mb-1 font-semibold">
+                      6. {lang === 'mr' ? 'मोबाईल नंबर:' : 'Primary Mobile:'}
+                    </label>
+                    <input
+                      name="mobile"
+                      type="tel"
+                      maxLength={10}
+                      defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_mobile_${sessionUser?.email}`) || localStorage.getItem(`airavat_mob_${sessionUser?.email}`) || '' : ''}
+                      placeholder="10-digit primary"
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-cyan-400"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-slate-300 mb-1 font-semibold">
+                      7. {lang === 'mr' ? 'पर्यायी मोबाईल:' : 'Alt Mobile / WhatsApp:'}
+                    </label>
+                    <input
+                      name="altMobile"
+                      type="tel"
+                      maxLength={10}
+                      defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_altMobile_${sessionUser?.email}`) || '' : ''}
+                      placeholder="WhatsApp number"
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-cyan-400"
+                    />
+                  </div>
+                </div>
+
+                {/* Point 8: Email */}
+                <div>
+                  <label className="block text-xs text-slate-300 mb-1 font-semibold">
+                    8. {lang === 'mr' ? 'ईमेल आयडी:' : 'Registered Email:'}
+                  </label>
+                  <input
+                    name="emailId"
+                    type="email"
+                    defaultValue={sessionUser?.email || ''}
+                    readOnly
+                    className="w-full bg-slate-950/60 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-400 font-mono"
+                  />
+                </div>
+
+                {/* Points 9 & 10: Aadhaar & PAN Card */}
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-xs text-slate-300 mb-1 font-semibold">
+                      9. {lang === 'mr' ? 'आधार कार्ड नंबर:' : 'Aadhaar Card No:'}
+                    </label>
+                    <input
+                      name="aadhaarNo"
+                      type="password"
+                      maxLength={12}
+                      defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_aadhaarNo_${sessionUser?.email}`) || '' : ''}
+                      placeholder="12-digit number"
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-cyan-400 tracking-widest"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-slate-300 mb-1 font-semibold">
+                      10. {lang === 'mr' ? 'पॅन कार्ड नंबर:' : 'PAN Card No:'}
+                    </label>
+                    <input
+                      name="panNo"
+                      type="text"
+                      maxLength={10}
+                      defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_panNo_${sessionUser?.email}`) || '' : ''}
+                      placeholder="ABCDE1234F"
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-mono uppercase focus:outline-none focus:border-cyan-400"
+                    />
+                  </div>
+                </div>
+              </div>
+              {/* Section 3: Caste, Income & Address (Points 11 to 15) */}
+              <div className="space-y-3 bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                <span className="text-[11px] font-bold text-cyan-400 uppercase tracking-wider block">
+                  3. {lang === 'mr' ? 'प्रवर्ग, उत्पन्न व पत्ता' : 'Category, Income & Address'}
+                </span>
+
+                {/* Points 11 & 12: Category & Caste Name */}
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-xs text-slate-300 mb-1 font-semibold">
+                      11. {lang === 'mr' ? 'प्रवर्ग (Category):' : 'Category:'}
+                    </label>
+                    <select
+                      name="category"
+                      defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_category_${sessionUser?.email}`) || 'Open / General' : 'Open / General'}
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
+                    >
+                      <option value="Open / General">Open / General</option>
+                      <option value="OBC">OBC</option>
+                      <option value="EWS">EWS</option>
+                      <option value="SC">SC</option>
+                      <option value="ST">ST</option>
+                      <option value="VJNT">VJNT / NT</option>
+                      <option value="SBC">SBC</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs text-slate-300 mb-1 font-semibold">
+                      12. {lang === 'mr' ? 'जात (Sub-Caste):' : 'Caste / Sub-Caste:'}
+                    </label>
+                    <input
+                      name="casteName"
+                      type="text"
+                      defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_casteName_${sessionUser?.email}`) || '' : ''}
+                      placeholder="उदा. Maratha / Kunbi"
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
+                    />
+                  </div>
+                </div>
+
+                {/* Point 13: Annual Family Income */}
+                <div>
+                  <label className="block text-xs text-slate-300 mb-1 font-semibold">
+                    13. {lang === 'mr' ? 'वार्षिक उत्पन्न (उत्पन्नाचा दाखला ₹):' : 'Annual Family Income (₹):'}
+                  </label>
+                  <input
+                    name="annualIncome"
+                    type="number"
+                    defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_annualIncome_${sessionUser?.email}`) || '' : ''}
+                    placeholder="उदा. 80000"
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-cyan-400"
+                  />
+                </div>
+
+                {/* Point 14: Complete Street Address */}
+                <div>
+                  <label className="block text-xs text-slate-300 mb-1 font-semibold">
+                    14. {lang === 'mr' ? 'पूर्ण पत्ता (घर क्र., गल्ली/गाव):' : 'Permanent Address:'}
+                  </label>
+                  <textarea
+                    name="address"
+                    rows={2}
+                    defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_address_${sessionUser?.email}`) || '' : ''}
+                    placeholder="घर क्र., गल्ली, पोस्ट..."
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-cyan-400"
+                  />
+                </div>
+
+                {/* Point 15: Taluka, District, Pincode & State */}
+                <div>
+                  <label className="block text-xs text-slate-300 mb-1 font-semibold">
+                    15. {lang === 'mr' ? 'तालुका, जिल्हा, पिनकोड व राज्य:' : 'Taluka, District, Pincode & State:'}
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      name="taluka"
+                      type="text"
+                      defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_taluka_${sessionUser?.email}`) || '' : ''}
+                      placeholder="Taluka"
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
+                    />
+                    <input
+                      name="district"
+                      type="text"
+                      defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_district_${sessionUser?.email}`) || 'Chhatrapati Sambhajinagar' : 'Chhatrapati Sambhajinagar'}
+                      placeholder="District"
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
+                    />
+                    <input
+                      name="pincode"
+                      type="text"
+                      maxLength={6}
+                      defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_pincode_${sessionUser?.email}`) || '' : ''}
+                      placeholder="PIN Code"
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-cyan-400"
+                    />
+                    <input
+                      name="state"
+                      type="text"
+                      defaultValue={typeof window !== 'undefined' ? localStorage.getItem(`airavat_state_${sessionUser?.email}`) || 'Maharashtra' : 'Maharashtra'}
+                      placeholder="State"
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
                     />
                   </div>
                 </div>
               </div>
 
-              {/* Help & Support Desk Quick Action */}
-              <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl flex items-center justify-between">
+              {/* Live Help Shortcut */}
+              <div className="p-3.5 bg-slate-900 border border-slate-800 rounded-2xl flex items-center justify-between">
                 <div>
                   <h4 className="text-xs font-bold text-white">
-                    {lang === 'mr' ? 'काही अडचण आहे का?' : lang === 'hi' ? 'कोई समस्या है?' : 'Need Help or Assistance?'}
+                    {lang === 'mr' ? 'काही अडचण किंवा फॉर्म शंका?' : 'Need Form Support?'}
                   </h4>
                   <p className="text-[10px] text-slate-400">
-                    {lang === 'mr' ? 'थेट ॲडमिनशी लाईव्ह चॅट करा.' : 'Connect directly to Admin Desk.'}
+                    {lang === 'mr' ? 'थेट ॲडमिन डेस्कशी लाईव्ह चॅट करा.' : 'Direct Live Chat with Admin Desk.'}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setActiveTab('chat')}
-                  className="px-3 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl text-xs font-bold cursor-pointer transition-all shadow"
+                  className="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl text-xs font-bold cursor-pointer transition-all shadow"
                 >
-                  💬 {lang === 'mr' ? 'मदत केंद्र' : lang === 'hi' ? 'सहायता' : 'Live Help'}
+                  💬 {lang === 'mr' ? 'मदत केंद्र' : 'Live Help'}
                 </button>
               </div>
 
@@ -3816,13 +3981,13 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                   onClick={() => setActiveTab('services')}
                   className="flex-1 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold cursor-pointer transition-all"
                 >
-                  {lang === 'mr' ? 'रद्द करा' : lang === 'hi' ? 'रद्द करें' : 'Cancel'}
+                  {lang === 'mr' ? 'रद्द करा' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
                   className="flex-2 py-3 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-cyan-500/20 cursor-pointer transition-all flex items-center justify-center gap-1.5"
                 >
-                  <span>{lang === 'mr' ? 'माहिती सेव्ह करा' : lang === 'hi' ? 'जानकारी सहेजें' : 'Save Profile'}</span>
+                  <span>{lang === 'mr' ? 'सर्व माहिती सेव्ह करा' : 'Save Complete Profile'}</span>
                 </button>
               </div>
             </form>
