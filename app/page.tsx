@@ -5464,81 +5464,66 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
           </div>
         </div>
       )}
-      {/* 100% Stable Professional Bottom Navigation Bar */}
-      <div className="fixed bottom-0 left-0 right-0 z-50 bg-slate-950/95 backdrop-blur-xl border-t border-slate-800/80 py-2.5 px-4 max-w-md mx-auto flex justify-between items-center shadow-[0_-5px_20px_rgba(0,0,0,0.6)]">
-       {/* Home Button - नेहमी सर्व्हिसेस/फॉर्म्सवर नेईल */}
-        <button
-          type="button"
-          onClick={() => setActiveTab('services')}
-          className={`flex-1 flex flex-col items-center justify-center gap-1 transition-colors select-none ${
-            activeTab === 'home' ? 'text-cyan-400 font-semibold' : 'text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-          </svg>
-          <span className="text-[10px] tracking-tight">{lang === 'mr' ? 'होम' : 'Home'}</span>
-        </button>
+      {/* 100% Stable Professional Balanced 4-Item Bottom Navigation Bar */}
+      <nav className="fixed bottom-0 left-0 right-0 z-50 bg-slate-950/95 backdrop-blur-xl border-t border-slate-800/80 shadow-[0_-5px_20px_rgba(0,0,0,0.6)]">
+        <div className="max-w-md mx-auto grid grid-cols-4 py-2 px-2">
+          {/* Home */}
+          <button
+            type="button"
+            onClick={() => setActiveTab('services')}
+            className={`flex flex-col items-center justify-center py-1 transition-colors select-none cursor-pointer ${
+              activeTab === 'home' ? 'text-cyan-400 font-semibold' : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <svg className="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+            </svg>
+            <span className="text-[10px] tracking-tight">{lang === 'mr' ? 'होम' : 'Home'}</span>
+          </button>
 
-        {/* Services Button - सर्व फॉर्म्सची यादी */}
-        <button
-          type="button"
-          onClick={() => setActiveTab('services')}
-          className={`flex-1 flex flex-col items-center justify-center gap-1 transition-colors select-none ${
-            activeTab === 'services' ? 'text-cyan-400 font-semibold' : 'text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
-          </svg>
-          <span className="text-[10px] tracking-tight">{lang === 'mr' ? 'सेवा' : 'Services'}</span>
-        </button>
+          {/* Services */}
+          <button
+            type="button"
+            onClick={() => setActiveTab('services')}
+            className={`flex flex-col items-center justify-center py-1 transition-colors select-none cursor-pointer ${
+              activeTab === 'services' ? 'text-cyan-400 font-semibold' : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <svg className="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+            </svg>
+            <span className="text-[10px] tracking-tight">{lang === 'mr' ? 'सेवा' : 'Services'}</span>
+          </button>
 
-        {/* Track */}
-        <button
-          type="button"
-          onClick={() => setActiveTab('track')}
-          className={`flex-1 flex flex-col items-center justify-center gap-1 transition-colors select-none ${
-            activeTab === 'track' ? 'text-cyan-400 font-semibold' : 'text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <span className="text-[10px] tracking-tight">{lang === 'mr' ? 'ट्रॅक' : 'Track'}</span>
-        </button>
+          {/* Track */}
+          <button
+            type="button"
+            onClick={() => setActiveTab('track')}
+            className={`flex flex-col items-center justify-center py-1 transition-colors select-none cursor-pointer ${
+              activeTab === 'track' ? 'text-cyan-400 font-semibold' : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <svg className="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span className="text-[10px] tracking-tight">{lang === 'mr' ? 'ट्रॅक' : 'Track'}</span>
+          </button>
 
-        {/* Support Chat */}
-        <button
-          type="button"
-          onClick={() => {
-            setActiveTab('chat');
-            if (typeof setIsMenuOpen === 'function') setIsMenuOpen(true);
-          }}
-          className={`flex-1 flex flex-col items-center justify-center gap-1 transition-colors select-none ${
-            activeTab === 'chat' ? 'text-cyan-400 font-semibold' : 'text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-          </svg>
-          <span className="text-[10px] tracking-tight">{lang === 'mr' ? 'मदत' : 'Support'}</span>
-        </button>
-
-        {/* Profile */}
-        <button
-          type="button"
-          onClick={() => setActiveTab('profile')}
-          className={`flex-1 flex flex-col items-center justify-center gap-1 transition-colors select-none ${
-            activeTab === 'profile' ? 'text-cyan-400 font-semibold' : 'text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-          </svg>
-          <span className="text-[10px] tracking-tight">{lang === 'mr' ? 'प्रोफाईल' : 'Profile'}</span>
-        </button>
-      </div>
+          {/* Profile */}
+          <button
+            type="button"
+            onClick={() => setActiveTab('profile')}
+            className={`flex flex-col items-center justify-center py-1 transition-colors select-none cursor-pointer ${
+              activeTab === 'profile' ? 'text-cyan-400 font-semibold' : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <svg className="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+            <span className="text-[10px] tracking-tight">{lang === 'mr' ? 'प्रोफाईल' : 'Profile'}</span>
+          </button>
+        </div>
+      </nav>
     </div>
   );
 }
