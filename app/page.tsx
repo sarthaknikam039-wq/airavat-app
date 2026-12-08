@@ -3587,30 +3587,27 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 
         {/* Multi-Step Service Modal (Steps 1 to 4) */}
         {/* Clean Zero-Error Profile Tab */}
-      {/* 100% True Edge-to-Edge Absolute Viewport Profile (Zero Header Leak) */}
+      {/* Clean In-Page Profile Tab (Keeps Bottom 3 Buttons Visible) */}
       {activeTab === 'profile' && (
-        <div 
-          style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, width: '100vw', height: '100vh', zIndex: 9999999 }}
-          className="bg-[#020617] flex flex-col justify-between overflow-y-auto"
-        >
-          {/* Top Sticky Header */}
-          <div className="sticky top-0 z-30 bg-slate-900/98 border-b border-slate-800 px-4 py-3.5 flex items-center justify-between shadow-2xl backdrop-blur-md">
+        <div className="min-h-screen bg-[#020617] pb-36 pt-1 max-w-md mx-auto px-2 space-y-4 text-white animate-fade-in">
+          {/* Top Header */}
+          <div className="bg-slate-900/90 border border-slate-800 px-4 py-3 rounded-2xl flex items-center justify-between shadow-lg">
             <div className="flex items-center gap-2.5">
               <button
                 type="button"
-                onClick={() => setActiveTab('services')}
+                onClick={() => setActiveTab('home')}
                 className="w-8 h-8 rounded-full bg-slate-800 text-slate-200 hover:text-white flex items-center justify-center text-sm font-bold cursor-pointer transition-all"
               >
                 ←
               </button>
-              <h2 className="text-sm sm:text-base font-black text-white">
+              <h2 className="text-sm font-black text-white">
                 {lang === 'mr' ? 'माझे संपूर्ण प्रोफाईल' : lang === 'hi' ? 'मेरी संपूर्ण प्रोफ़ाइल' : 'Complete Citizen Profile'}
               </h2>
             </div>
 
             <button
               type="button"
-              onClick={() => setActiveTab('services')}
+              onClick={() => setActiveTab('home')}
               className="text-xs px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white cursor-pointer font-bold border border-slate-700/60 transition-all"
             >
               ✕ {lang === 'mr' ? 'बंद करा' : lang === 'hi' ? 'बंद करें' : 'Close'}
