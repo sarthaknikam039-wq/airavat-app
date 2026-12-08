@@ -3587,11 +3587,14 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 
         {/* Multi-Step Service Modal (Steps 1 to 4) */}
         {/* Clean Zero-Error Profile Tab */}
-      {/* Dynamic Language-Aware Profile Tab */}
-      {(activeTab as string) === 'profile' && (
+      {/* Swatantra Profile Dashboard Overlay */}
+      {activeTab === 'profile' && (
         <AiravatProfileView 
-          userEmail={sessionUser?.email || ''} 
-          lang={lang || currentLang || language || 'mr'} 
+          {...({
+            userEmail: sessionUser?.email || '',
+            lang: lang || currentLang || language || 'mr',
+            onClose: () => setActiveTab('services')
+          } as any)}
         />
       )}
         {selectedServicePreview && (
