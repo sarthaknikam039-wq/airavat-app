@@ -3672,22 +3672,51 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
               </div>
             </div>
 
-            {/* Comprehensive 15-Point Form */}
+            {/* Comprehensive 15-Point Form with Supabase Realtime Sync */}
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
                 const form = e.target as any;
-                const fields = [
-                  'fullName', 'fatherName', 'motherName', 'dob', 'gender',
-                  'mobile', 'altMobile', 'emailId', 'category', 'casteName',
-                  'annualIncome', 'aadhaarNo', 'panNo', 'address', 'taluka',
-                  'district', 'pincode', 'state'
-                ];
-                fields.forEach((f) => {
-                  if (form[f]) localStorage.setItem(`airavat_${f}_${sessionUser?.email}`, form[f].value);
+                const userMail = sessionUser?.email || (typeof window !== 'undefined' ? localStorage.getItem('airavat_user_email') || '' : '');
+
+                const profPayload = {
+                  email: userMail,
+                  full_name: form.fullName?.value || '',
+                  father_name: form.fatherName?.value || '',
+                  mother_name: form.motherName?.value || '',
+                  dob: form.dob?.value || '',
+                  gender: form.gender?.value || 'Male',
+                  mobile: form.mobile?.value || '',
+                  alt_mobile: form.altMobile?.value || '',
+                  aadhaar_no: form.aadhaarNo?.value || '',
+                  pan_no: form.panNo?.value || '',
+                  category: form.category?.value || 'Open / General',
+                  caste_name: form.casteName?.value || '',
+                  annual_income: form.annualIncome?.value || '',
+                  address: form.address?.value || '',
+                  taluka: form.taluka?.value || '',
+                  district: form.district?.value || '',
+                  pincode: form.pincode?.value || '',
+                  state: form.state?.value || 'Maharashtra',
+                  avatar_url: typeof window !== 'undefined' ? localStorage.getItem(`airavat_avatar_${userMail}`) || '' : '',
+                  updated_at: new Date().toISOString()
+                };
+
+                // 1. Mobile LocalStorage Backup
+                Object.entries(profPayload).forEach(([k, v]) => {
+                  localStorage.setItem(`airavat_${k}_${userMail}`, v as string);
                 });
 
-                alert(lang === 'mr' ? 'सर्व १५ मुद्द्यांची माहिती सेव्ह झाली!' : 'All 15 points saved successfully!');
+                // 2. Supabase डेटाबेसमध्ये सेव्ह (Admin Desk वर दिसण्यासाठी)
+                try {
+                  if (typeof supabase !== 'undefined' && supabase) {
+                    await supabase.from('profiles').upsert(profPayload, { onConflict: 'email' });
+                  }
+                } catch (err) {
+                  console.error('Supabase profile sync error:', err);
+                }
+
+                alert(lang === 'mr' ? 'माहिती सुरक्षित सेव्ह व ॲडमिनकडे सिंक झाली!' : 'Profile saved and synced with Admin desk!');
                 setActiveTab('services');
               }}
               className="space-y-4"

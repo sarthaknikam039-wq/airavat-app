@@ -55,6 +55,10 @@ function AdminConsole() {
   // User Management Interactive State
   const [selectedUserEmail, setSelectedUserEmail] = useState<string | null>(null);
   const [userAppFilter, setUserAppFilter] = useState<'All' | 'Pending' | 'In Progress' | 'Completed'>('All');
+  // नवीन सर्च, सेंटर मॉडेल आणि स्टेटस फिल्टर स्टेट्स
+  const [userSearchQuery, setUserSearchQuery] = useState('');
+  const [selectedCustomerModal, setSelectedCustomerModal] = useState<any | null>(null);
+  const [activeFormFilter, setActiveFormFilter] = useState<'all' | 'pending' | 'progress' | 'completed' | 'rejected'>('all');
 
   // Official Receipt Generator (Master Unified Format)
   const downloadAdminCopyReceipt = (appData: any) => {
@@ -670,6 +674,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
         <main className="flex-1">
           {activeTab === 'users' ? (
             <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
+              {/* Header */}
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                 <div>
                   <h2 className="text-sm font-bold text-white flex items-center gap-2">
@@ -678,6 +683,29 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                   </h2>
                   <p className="text-[11px] text-slate-400">All registered user accounts and their submitted applications</p>
                 </div>
+              </div>
+
+              {/* १. सर्च बार (भाग ब) */}
+              <div className="my-2 flex items-center gap-3">
+                <div className="relative flex-1 max-w-md">
+                  <span className="absolute left-3.5 top-2.5 text-slate-400 text-xs">🔍</span>
+                  <input
+                    type="text"
+                    value={userSearchQuery}
+                    onChange={(e) => setUserSearchQuery(e.target.value)}
+                    placeholder="नाव, ईमेल किंवा मोबाईल नंबरने शोधा..."
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-4 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 shadow-inner"
+                  />
+                </div>
+                {userSearchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setUserSearchQuery('')}
+                    className="text-xs px-2.5 py-1.5 bg-slate-800 text-slate-300 hover:text-white rounded-xl cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                )}
               </div>
 
               {(() => {
@@ -699,10 +727,21 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
 
                 const allUsersList = Object.values(usersMap);
 
-                if (allUsersList.length === 0) {
+                // सर्च फिल्टर लागू करणे
+                const filteredUsersList = allUsersList.filter((u: any) => {
+                  if (!userSearchQuery.trim()) return true;
+                  const q = userSearchQuery.toLowerCase();
+                  return (
+                    (u.name || '').toLowerCase().includes(q) ||
+                    (u.email || '').toLowerCase().includes(q) ||
+                    (u.mobile || '').toLowerCase().includes(q)
+                  );
+                });
+
+                if (filteredUsersList.length === 0) {
                   return (
                     <div className="p-8 text-center text-slate-500 font-mono text-xs">
-                      No user accounts registered yet.
+                      {userSearchQuery ? 'या सर्चसाठी कोणतेही खाते सापडले नाही.' : 'No user accounts registered yet.'}
                     </div>
                   );
                 }
@@ -710,20 +749,40 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                 return (
                   <div className="space-y-6">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {allUsersList.map((usr: any, uIdx: number) => {
+                      {filteredUsersList.map((usr: any, uIdx: number) => {
                         const totalCount = usr.apps.length;
-                        const pendingCount = usr.apps.filter((a: any) => a.status === 'Pending' || a.status === 'Submitted').length;
+                        const pendingCount = usr.apps.filter((a: any) => a.status === 'Pending' || a.status === 'Submitted' || a.status === 'Pending Verification').length;
                         const progressCount = usr.apps.filter((a: any) => a.status === 'In Progress').length;
                         const doneCount = usr.apps.filter((a: any) => a.status === 'Completed').length;
-                        const isSelected = selectedUserEmail === usr.email;
 
                         return (
+                          /* २. युझर कार्डवर क्लिक केल्यावर १५ मुद्द्यांची प्रोफाईल आणि सेंटर मॉडेल उघडणे (भाग क) */
                           <div
                             key={uIdx}
-                            onClick={() => setSelectedUserEmail(isSelected ? null : usr.email)}
-                            className={`p-4 bg-slate-950 border rounded-2xl space-y-3 shadow-lg cursor-pointer transition-all ${
-                              isSelected ? 'border-cyan-500 ring-1 ring-cyan-500/50' : 'border-slate-800 hover:border-slate-700'
-                            }`}
+                            onClick={async () => {
+                              const targetEmail = usr.email;
+                              
+                              // Supabase profiles टेबलवरून कस्टमरचा सेव्ह केलेला सर्व डेटा व फोटो आणणे
+                              let profileData: any = {};
+                              try {
+                                const { data: prof } = await (supabase as any)
+                                  .from('profiles')
+                                  .select('*')
+                                  .eq('email', targetEmail)
+                                  .single();
+                                if (prof) profileData = prof;
+                              } catch (e) {
+                                console.error('Error fetching profile:', e);
+                              }
+
+                              setSelectedCustomerModal({
+                                ...usr,
+                                email: targetEmail,
+                                ...profileData
+                              });
+                              setActiveFormFilter('all');
+                            }}
+                            className="p-4 bg-slate-950 border border-slate-800 hover:border-cyan-500/70 rounded-2xl space-y-3 shadow-lg cursor-pointer transition-all hover:scale-[1.01]"
                           >
                             <div className="flex items-center justify-between">
                               <div className="flex items-center gap-2.5">
@@ -763,45 +822,6 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                         );
                       })}
                     </div>
-
-                    {/* Filtered forms list for selected account */}
-                    {selectedUserEmail && usersMap[selectedUserEmail] && (
-                      <div className="p-4 bg-slate-950 border border-cyan-500/30 rounded-2xl space-y-3">
-                        <div className="flex justify-between items-center border-b border-slate-800 pb-2">
-                          <span className="text-xs font-bold text-cyan-400">
-                            Forms by: {selectedUserEmail} ({usersMap[selectedUserEmail].apps.length})
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setSelectedUserEmail(null)}
-                            className="text-[10px] text-slate-400 hover:text-white"
-                          >
-                            ✕ Close View
-                          </button>
-                        </div>
-                        <div className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
-                          {usersMap[selectedUserEmail].apps.map((a: any, aIdx: number) => (
-                            <div
-                              key={aIdx}
-                              onClick={() => setSelectedApp(a)}
-                              className="p-2.5 bg-slate-900 border border-slate-800 rounded-xl flex items-center justify-between text-xs cursor-pointer hover:border-cyan-500/40"
-                            >
-                              <div>
-                                <span className="font-bold text-white block">{a.serviceName}</span>
-                                <span className="text-[10px] text-slate-400 font-mono">{a.id} • {a.date}</span>
-                              </div>
-                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono ${
-                                a.status === 'Completed' ? 'bg-emerald-500/20 text-emerald-400' :
-                                a.status === 'In Progress' ? 'bg-blue-500/20 text-blue-400' :
-                                a.status === 'Rejected' ? 'bg-rose-500/20 text-rose-400' : 'bg-slate-800 text-slate-300'
-                              }`}>
-                                {a.status}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
                   </div>
                 );
               })()}
@@ -1497,6 +1517,249 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
           </div>
         </div>
       )}
+      {/* 100% Center-Aligned Full Screen Customer Profile & Financial Tracking Modal */}
+      {selectedCustomerModal && (() => {
+        const curEmail = selectedCustomerModal.email || selectedCustomerModal.user_email || '';
+        
+        // या कस्टमरचे सर्व फॉर्म्स
+        const userApps = applications.filter((a: any) => 
+          (a.email && a.email.toLowerCase() === curEmail.toLowerCase()) ||
+          (a.applicant_email && a.applicant_email.toLowerCase() === curEmail.toLowerCase()) ||
+          (a.user_email && a.user_email.toLowerCase() === curEmail.toLowerCase())
+        );
+
+        // फॉर्म्सचे वर्गीकरण
+        const pendingApps = userApps.filter((a: any) => a.status === 'Pending' || a.status === 'Pending Verification');
+        const progressApps = userApps.filter((a: any) => a.status === 'In Progress');
+        const doneApps = userApps.filter((a: any) => a.status === 'Completed');
+        const rejectedApps = userApps.filter((a: any) => a.status === 'Rejected');
+
+        // एकूण मिळालेली रक्कम (रिजेक्ट केलेले फॉर्म्स वगळून - ऑटो मायनस)
+        const validRevenue = userApps
+          .filter((a: any) => a.status !== 'Rejected')
+          .reduce((sum: number, curr: any) => {
+            const num = Number(String(curr.totalFee || curr.total_fee || '0').replace(/[^0-9]/g, '')) || 0;
+            return sum + num;
+          }, 0);
+
+        // फिल्टरनुसार दाखवायचे फॉर्म्स
+        const displayedForms = userApps.filter((a: any) => {
+          if (activeFormFilter === 'pending') return a.status === 'Pending' || a.status === 'Pending Verification';
+          if (activeFormFilter === 'progress') return a.status === 'In Progress';
+          if (activeFormFilter === 'completed') return a.status === 'Completed';
+          if (activeFormFilter === 'rejected') return a.status === 'Rejected';
+          return true;
+        });
+
+        return (
+          <div 
+            onClick={() => setSelectedCustomerModal(null)}
+            className="fixed inset-0 z-[99999] bg-black/85 backdrop-blur-md flex items-center justify-center p-4"
+          >
+            <div 
+              onClick={(e) => e.stopPropagation()}
+              className="bg-slate-900 border border-slate-700/90 rounded-3xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden text-white"
+            >
+              {/* Modal Top Header with Photo and Valid Revenue */}
+              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-950/90 shrink-0">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-16 h-16 rounded-2xl overflow-hidden border-2 border-cyan-500 bg-slate-950 flex items-center justify-center shadow-lg shrink-0">
+                    {selectedCustomerModal.avatar_url ? (
+                      <img src={selectedCustomerModal.avatar_url} alt="Profile" className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="text-3xl text-cyan-400">👤</span>
+                    )}
+                  </div>
+                  <div>
+                    <h3 className="text-base sm:text-lg font-bold text-white leading-tight">
+                      {selectedCustomerModal.full_name || selectedCustomerModal.name || 'Citizen Member'}
+                    </h3>
+                    <p className="text-xs text-slate-400 font-mono">{curEmail}</p>
+                    <div className="flex items-center gap-2 mt-1">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-cyan-950 text-cyan-300 border border-cyan-800">
+                        नोंदणीकृत ग्राहक
+                      </span>
+                      {/* Live Net Fee (Excluding Rejections) */}
+                      <span className="px-2.5 py-0.5 rounded-lg text-xs font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                        एकूण फी जमा: ₹{validRevenue}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedCustomerModal(null)}
+                  className="w-8 h-8 rounded-full bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center text-xs font-bold cursor-pointer transition-all"
+                >
+                  ✕
+                </button>
+              </div>
+
+              {/* Status Tabs: Total, Pending, Progress, Done, Reject */}
+              <div className="px-6 py-3 bg-slate-950/50 border-b border-slate-800 flex items-center gap-2 overflow-x-auto shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setActiveFormFilter('all')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-all flex items-center gap-1.5 ${
+                    activeFormFilter === 'all' ? 'bg-cyan-500 text-slate-950 shadow-md' : 'bg-slate-800 text-slate-300 hover:text-white'
+                  }`}
+                >
+                  <span>एकूण (Total)</span>
+                  <span className="px-1.5 py-0.5 rounded-md bg-slate-950/40 text-[10px]">{userApps.length}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveFormFilter('pending')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-all flex items-center gap-1.5 ${
+                    activeFormFilter === 'pending' ? 'bg-amber-500 text-slate-950 shadow-md' : 'bg-slate-800 text-slate-300 hover:text-white'
+                  }`}
+                >
+                  <span>पेंडिंग (Pending)</span>
+                  <span className="px-1.5 py-0.5 rounded-md bg-slate-950/40 text-[10px]">{pendingApps.length}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveFormFilter('progress')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-all flex items-center gap-1.5 ${
+                    activeFormFilter === 'progress' ? 'bg-blue-600 text-white shadow-md' : 'bg-slate-800 text-slate-300 hover:text-white'
+                  }`}
+                >
+                  <span>चालू (Progress)</span>
+                  <span className="px-1.5 py-0.5 rounded-md bg-slate-950/40 text-[10px]">{progressApps.length}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveFormFilter('completed')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-all flex items-center gap-1.5 ${
+                    activeFormFilter === 'completed' ? 'bg-emerald-500 text-slate-950 shadow-md' : 'bg-slate-800 text-slate-300 hover:text-white'
+                  }`}
+                >
+                  <span>पूर्ण (Done)</span>
+                  <span className="px-1.5 py-0.5 rounded-md bg-slate-950/40 text-[10px]">{doneApps.length}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveFormFilter('rejected')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-all flex items-center gap-1.5 ${
+                    activeFormFilter === 'rejected' ? 'bg-rose-600 text-white shadow-md' : 'bg-slate-800 text-slate-300 hover:text-white'
+                  }`}
+                >
+                  <span>रद्द (Rejected)</span>
+                  <span className="px-1.5 py-0.5 rounded-md bg-slate-950/40 text-[10px]">{rejectedApps.length}</span>
+                </button>
+              </div>
+
+              {/* Scrollable Body: Forms List & 15 Complete Profile Details */}
+              <div className="flex-1 overflow-y-auto p-6 space-y-6 text-xs">
+                {/* 1. Forms List Under Selected Filter */}
+                <div className="space-y-3">
+                  <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
+                    <span>या श्रेणीतील अर्ज ({displayedForms.length})</span>
+                    <span className="text-[10px] text-slate-500 font-normal">फॉर्म रिजेक्ट केल्यास फी आपोआप एकूणमधून वजा होते</span>
+                  </h4>
+
+                  {displayedForms.length === 0 ? (
+                    <div className="p-4 bg-slate-950/60 border border-slate-800 rounded-2xl text-center text-slate-500 text-xs">
+                      या श्रेणीत कोणताही अर्ज उपलब्ध नाही.
+                    </div>
+                  ) : (
+                    displayedForms.map((app: any) => (
+                      <div 
+                        key={app.id || app.dbId}
+                        className="p-3.5 bg-slate-950/80 border border-slate-800 rounded-2xl flex items-center justify-between gap-3 shadow-md"
+                      >
+                        <div>
+                          <div className="font-bold text-white text-sm">{app.serviceName || app.service_name}</div>
+                          <div className="text-[10px] text-slate-400 font-mono mt-0.5">
+                            ID: {app.id} • फी: {app.totalFee || `₹${app.total_fee || 0}`}
+                          </div>
+                        </div>
+
+                        {/* Status Change Select Box */}
+                        <div className="flex items-center gap-2">
+                          <select
+                            value={app.status}
+                            onChange={async (e) => {
+                              const newSt = e.target.value as any;
+                              await updateStatusWithReason(app.id, newSt);
+                              app.status = newSt;
+                              setSelectedCustomerModal({ ...selectedCustomerModal });
+                            }}
+                            className="bg-slate-900 border border-slate-700 text-xs text-white rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-cyan-400 font-semibold cursor-pointer"
+                          >
+                            <option value="Pending">Pending</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Completed">Completed</option>
+                            <option value="Rejected">Rejected</option>
+                          </select>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                {/* 2. Complete 15 Profile Fields */}
+                <div className="space-y-4 pt-4 border-t border-slate-800/80">
+                  <h4 className="text-xs font-bold text-cyan-400 uppercase tracking-wider">
+                    📋 ग्राहकाची संपूर्ण १५ मुद्द्यांची प्रोफाईल माहिती
+                  </h4>
+
+                  {/* Section A: Personal & Family */}
+                  <div className="bg-slate-950/70 p-4 rounded-2xl border border-slate-800/80 space-y-2.5">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase block">१. वैयक्तिक व कौटुंबिक तपशील</span>
+                    <div className="grid grid-cols-2 gap-3 text-slate-200">
+                      <div><span className="text-slate-500 block text-[10px]">पूर्ण नाव:</span> {selectedCustomerModal.full_name || selectedCustomerModal.name || 'उपलब्ध नाही'}</div>
+                      <div><span className="text-slate-500 block text-[10px]">वडिलांचे नाव:</span> {selectedCustomerModal.father_name || 'उपलब्ध नाही'}</div>
+                      <div><span className="text-slate-500 block text-[10px]">आईचे नाव:</span> {selectedCustomerModal.mother_name || 'उपलब्ध नाही'}</div>
+                      <div><span className="text-slate-500 block text-[10px]">जन्मतारीख व लिंग:</span> {selectedCustomerModal.dob || 'उपलब्ध नाही'} ({selectedCustomerModal.gender || 'Male'})</div>
+                    </div>
+                  </div>
+
+                  {/* Section B: Contact & Government IDs */}
+                  <div className="bg-slate-950/70 p-4 rounded-2xl border border-slate-800/80 space-y-2.5">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase block">२. संपर्क व अधिकृत ओळखपत्रे</span>
+                    <div className="grid grid-cols-2 gap-3 text-slate-200 font-mono">
+                      <div><span className="text-slate-500 block text-[10px] font-sans">प्राथमिक मोबाईल:</span> {selectedCustomerModal.mobile || 'उपलब्ध नाही'}</div>
+                      <div><span className="text-slate-500 block text-[10px] font-sans">व्हॉट्सॲप मोबाईल:</span> {selectedCustomerModal.alt_mobile || 'उपलब्ध नाही'}</div>
+                      <div><span className="text-slate-500 block text-[10px] font-sans">आधार कार्ड क्रमांक:</span> {selectedCustomerModal.aadhaar_no ? '••••••••••••' : 'उपलब्ध नाही'}</div>
+                      <div><span className="text-slate-500 block text-[10px] font-sans">पॅन कार्ड क्रमांक:</span> {selectedCustomerModal.pan_no || 'उपलब्ध नाही'}</div>
+                    </div>
+                  </div>
+
+                  {/* Section C: Category, Income & Address */}
+                  <div className="bg-slate-950/70 p-4 rounded-2xl border border-slate-800/80 space-y-2.5">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase block">३. प्रवर्ग, उत्पन्न व कायमचा पत्ता</span>
+                    <div className="grid grid-cols-2 gap-3 text-slate-200">
+                      <div><span className="text-slate-500 block text-[10px]">प्रवर्ग (Category):</span> {selectedCustomerModal.category || 'Open / General'}</div>
+                      <div><span className="text-slate-500 block text-[10px]">जात / पोटजात:</span> {selectedCustomerModal.caste_name || 'उपलब्ध नाही'}</div>
+                      <div className="col-span-2 font-mono"><span className="text-slate-500 block text-[10px] font-sans">वार्षिक कौटुंबिक उत्पन्न:</span> ₹{selectedCustomerModal.annual_income || '०'}</div>
+                      <div className="col-span-2"><span className="text-slate-500 block text-[10px]">कायमचा पत्ता:</span> {selectedCustomerModal.address || 'उपलब्ध नाही'}</div>
+                      <div><span className="text-slate-500 block text-[10px]">तालुका व जिल्हा:</span> {selectedCustomerModal.taluka || ''}, {selectedCustomerModal.district || ''}</div>
+                      <div><span className="text-slate-500 block text-[10px]">पिनकोड व राज्य:</span> {selectedCustomerModal.pincode || ''}, {selectedCustomerModal.state || 'Maharashtra'}</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Modal Footer */}
+              <div className="px-6 py-3.5 border-t border-slate-800 bg-slate-950/90 flex justify-end shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setSelectedCustomerModal(null)}
+                  className="px-6 py-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-xl cursor-pointer transition-all"
+                >
+                  बंद करा (Close)
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
