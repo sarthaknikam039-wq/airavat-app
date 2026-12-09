@@ -2826,9 +2826,9 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
             <div className="p-4 rounded-2xl bg-gradient-to-b from-slate-900 to-slate-900/60 border border-slate-800 shadow-xl flex items-center gap-4">
               <div className="relative group">
                 <div className="w-16 h-16 rounded-2xl overflow-hidden border-2 border-cyan-500/50 bg-slate-950 flex items-center justify-center shadow-inner">
-                  {typeof window !== 'undefined' && (localStorage.getItem(`airavat_avatar_url_${(sessionUser?.email || '').toLowerCase()}`) || localStorage.getItem(`airavat_avatar_${sessionUser?.email}`)) ? (
+                  {typeof window !== 'undefined' && (localStorage.getItem(`airavat_avatar_url_${(sessionUser?.email || localStorage.getItem('airavat_user_email') || '').trim().toLowerCase()}`) || localStorage.getItem(`airavat_avatar_${sessionUser?.email}`)) ? (
                     <img 
-                      src={localStorage.getItem(`airavat_avatar_url_${(sessionUser?.email || '').toLowerCase()}`) || localStorage.getItem(`airavat_avatar_${sessionUser?.email}`) || ''} 
+                      src={localStorage.getItem(`airavat_avatar_url_${(sessionUser?.email || localStorage.getItem('airavat_user_email') || '').trim().toLowerCase()}`) || localStorage.getItem(`airavat_avatar_${sessionUser?.email}`) || ''} 
                       alt="Profile" 
                       className="w-full h-full object-cover" 
                     />
@@ -2854,9 +2854,12 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                       if (cleanEm) {
                         localStorage.setItem(`airavat_avatar_url_${cleanEm}`, cloudAvatarUrl);
                         localStorage.setItem(`airavat_avatar_${sessionUser?.email}`, cloudAvatarUrl);
-                        await (supabase as any)
+                        const { error: avErr } = await (supabase as any)
                           .from('profiles')
                           .upsert({ email: cleanEm, avatar_url: cloudAvatarUrl, updated_at: new Date().toISOString() }, { onConflict: 'email' });
+                        if (avErr) {
+                          console.error('Avatar DB sync error:', avErr);
+                        }
                       }
                       setActiveTab('services');
                       setTimeout(() => setActiveTab('profile'), 10);
@@ -2895,7 +2898,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                     (localStorage.getItem(`airavat_avatar_url_${userMail}`) || localStorage.getItem(`airavat_avatar_${rawMail}`))) ||
                   '';
 
-                const profPayload = {
+                const profPayload: any = {
                   email: userMail,
                   full_name: form.fullName?.value || '',
                   father_name: form.fatherName?.value || '',
@@ -2918,10 +2921,10 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                   updated_at: new Date().toISOString()
                 };
 
-                // 1. Per-Gmail LocalStorage Backup (both camelCase & snake_case so inputs always prefill)
+                // 1. Per-Gmail LocalStorage Backup
                 Object.entries(profPayload).forEach(([k, v]) => {
-                  localStorage.setItem(`airavat_${k}_${userMail}`, v as string);
-                  localStorage.setItem(`airavat_${k}_${rawMail}`, v as string);
+                  localStorage.setItem(`airavat_${k}_${userMail}`, String(v || ''));
+                  localStorage.setItem(`airavat_${k}_${rawMail}`, String(v || ''));
                 });
                 localStorage.setItem(`airavat_fullName_${rawMail}`, profPayload.full_name);
                 localStorage.setItem(`airavat_fatherName_${rawMail}`, profPayload.father_name);
@@ -2930,20 +2933,29 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                 localStorage.setItem(`airavat_casteName_${rawMail}`, profPayload.caste_name);
                 localStorage.setItem(`airavat_annualIncome_${rawMail}`, profPayload.annual_income);
 
-                // 2. Save directly to Supabase profiles table for Admin Panel
+                // 2. Save directly to Supabase profiles table
                 try {
                   if (typeof supabase !== 'undefined' && supabase) {
                     const { error: profErr } = await (supabase as any)
                       .from('profiles')
                       .upsert(profPayload, { onConflict: 'email' });
-                    if (profErr) console.error('Supabase profile sync error:', profErr);
+
+                    if (profErr) {
+                      console.error('Supabase profile sync error:', profErr);
+                      alert('⚠️ Database Sync Warning: ' + profErr.message);
+                    }
                   }
-                } catch (err) {
+                } catch (err: any) {
                   console.error('Supabase profile sync error:', err);
                 }
 
-                alert(lang === 'mr' ? 'माहिती सुरक्षित सेव्ह व ॲडमिनकडे सिंक झाली!' : 'Profile saved and synced with Admin desk!');
-                setActiveTab('services');
+                alert(
+  lang === 'mr'
+    ? 'माहिती सुरक्षित सेव्ह व ॲडमिनकडे सिंक झाली!'
+    : lang === 'hi'
+    ? 'जानकारी सुरक्षित रूप से सेव और एडमिन डेस्क के साथ सिंक हो गई!'
+    : 'Profile saved and synced with Admin desk!'
+);
               }}
               className="space-y-4"
             >
