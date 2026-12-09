@@ -57,7 +57,13 @@ function AdminConsole() {
   const [userAppFilter, setUserAppFilter] = useState<'All' | 'Pending' | 'In Progress' | 'Completed'>('All');
   // नवीन सर्च, सेंटर मॉडेल आणि स्टेटस फिल्टर स्टेट्स
   const [userSearchQuery, setUserSearchQuery] = useState('');
+  const [userCurrentPage, setUserCurrentPage] = useState<number>(1);
+  const USERS_PER_PAGE = 20;
   const [selectedCustomerModal, setSelectedCustomerModal] = useState<any | null>(null);
+
+  useEffect(() => {
+    setUserCurrentPage(1);
+  }, [userSearchQuery]);
   const [activeFormFilter, setActiveFormFilter] = useState<'all' | 'pending' | 'progress' | 'completed' | 'rejected'>('all');
   const [isAdminEditingCustomerName, setIsAdminEditingCustomerName] = useState(false);
   const [adminCustomerNameInput, setAdminCustomerNameInput] = useState('');
@@ -829,10 +835,50 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                   );
                 }
 
+                const totalUserPages = Math.max(1, Math.ceil(filteredUsersList.length / USERS_PER_PAGE));
+                const safeUserPage = Math.min(userCurrentPage, totalUserPages);
+                const paginatedUsersList = filteredUsersList.slice(
+                  (safeUserPage - 1) * USERS_PER_PAGE,
+                  safeUserPage * USERS_PER_PAGE
+                );
+
                 return (
-                  <div className="space-y-6">
+                  <div className="space-y-4">
+                    {/* Top Pagination Bar for Registered Accounts (20 users per page, unlimited pages) */}
+                    <div className="px-3.5 py-2.5 rounded-2xl bg-slate-950/70 border border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
+                      <span className="text-slate-400 font-mono">
+                        Showing <strong className="text-cyan-400">{(safeUserPage - 1) * USERS_PER_PAGE + 1}</strong> -{' '}
+                        <strong className="text-cyan-400">{Math.min(safeUserPage * USERS_PER_PAGE, filteredUsersList.length)}</strong> of{' '}
+                        <strong className="text-white">{filteredUsersList.length}</strong> registered accounts
+                      </span>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={safeUserPage === 1}
+                          onClick={() => setUserCurrentPage((prev) => Math.max(1, prev - 1))}
+                          className="px-3 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 font-bold border border-slate-700 transition-all cursor-pointer"
+                        >
+                          ← Previous
+                        </button>
+
+                        <span className="px-3 py-1 rounded-xl bg-slate-900 border border-slate-700 text-cyan-400 font-mono font-bold">
+                          Page {safeUserPage} / {totalUserPages}
+                        </span>
+
+                        <button
+                          type="button"
+                          disabled={safeUserPage === totalUserPages}
+                          onClick={() => setUserCurrentPage((prev) => Math.min(totalUserPages, prev + 1))}
+                          className="px-3 py-1 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-black transition-all cursor-pointer"
+                        >
+                          Next →
+                        </button>
+                      </div>
+                    </div>
+
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {filteredUsersList.map((usr: any, uIdx: number) => {
+                      {paginatedUsersList.map((usr: any, uIdx: number) => {
                         const totalCount = usr.apps.length;
                         const pendingCount = usr.apps.filter((a: any) => a.status === 'Pending' || a.status === 'Submitted' || a.status === 'Pending Verification').length;
                         const progressCount = usr.apps.filter((a: any) => a.status === 'In Progress').length;
