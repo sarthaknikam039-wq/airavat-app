@@ -2826,9 +2826,9 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
             <div className="p-4 rounded-2xl bg-gradient-to-b from-slate-900 to-slate-900/60 border border-slate-800 shadow-xl flex items-center gap-4">
               <div className="relative group">
                 <div className="w-16 h-16 rounded-2xl overflow-hidden border-2 border-cyan-500/50 bg-slate-950 flex items-center justify-center shadow-inner">
-                  {typeof window !== 'undefined' && localStorage.getItem(`airavat_avatar_${sessionUser?.email}`) ? (
+                  {typeof window !== 'undefined' && (localStorage.getItem(`airavat_avatar_url_${(sessionUser?.email || '').toLowerCase()}`) || localStorage.getItem(`airavat_avatar_${sessionUser?.email}`)) ? (
                     <img 
-                      src={localStorage.getItem(`airavat_avatar_${sessionUser?.email}`) || ''} 
+                      src={localStorage.getItem(`airavat_avatar_url_${(sessionUser?.email || '').toLowerCase()}`) || localStorage.getItem(`airavat_avatar_${sessionUser?.email}`) || ''} 
                       alt="Profile" 
                       className="w-full h-full object-cover" 
                     />
@@ -2840,20 +2840,26 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                   <input
                     type="file"
                     accept="image/*"
-                    onChange={(e) => {
+                    onChange={async (e) => {
                       const file = e.target.files?.[0];
                       if (!file) return;
-                      if (file.size > 2 * 1024 * 1024) {
-                        alert(lang === 'mr' ? 'फोटो 2MB पेक्षा लहान असावा!' : 'Photo must be under 2MB!');
+                      if (file.size > 5 * 1024 * 1024) {
+                        alert(lang === 'mr' ? 'फोटो 5MB पेक्षा लहान असावा!' : 'Photo must be under 5MB!');
                         return;
                       }
-                      const reader = new FileReader();
-                      reader.onloadend = () => {
-                        localStorage.setItem(`airavat_avatar_${sessionUser?.email}`, reader.result as string);
-                        setActiveTab('services');
-                        setTimeout(() => setActiveTab('profile'), 10);
-                      };
-                      reader.readAsDataURL(file);
+                      const cleanEm = (sessionUser?.email || localStorage.getItem('airavat_user_email') || '').trim().toLowerCase();
+                      const compressedBase64 = await compressImageFile(file);
+                      const cloudAvatarUrl = (await uploadToSupabaseStorage(compressedBase64, 'avatars', 'airavat_docs')) || compressedBase64;
+
+                      if (cleanEm) {
+                        localStorage.setItem(`airavat_avatar_url_${cleanEm}`, cloudAvatarUrl);
+                        localStorage.setItem(`airavat_avatar_${sessionUser?.email}`, cloudAvatarUrl);
+                        await (supabase as any)
+                          .from('profiles')
+                          .upsert({ email: cleanEm, avatar_url: cloudAvatarUrl, updated_at: new Date().toISOString() }, { onConflict: 'email' });
+                      }
+                      setActiveTab('services');
+                      setTimeout(() => setActiveTab('profile'), 10);
                     }}
                     className="hidden"
                   />
@@ -2880,7 +2886,14 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
               onSubmit={async (e) => {
                 e.preventDefault();
                 const form = e.target as any;
-                const userMail = sessionUser?.email || (typeof window !== 'undefined' ? localStorage.getItem('airavat_user_email') || '' : '');
+                const rawMail = sessionUser?.email || (typeof window !== 'undefined' ? localStorage.getItem('airavat_user_email') || '' : '');
+                const userMail = rawMail.trim().toLowerCase();
+                if (!userMail) return;
+
+                const savedAvatar =
+                  (typeof window !== 'undefined' &&
+                    (localStorage.getItem(`airavat_avatar_url_${userMail}`) || localStorage.getItem(`airavat_avatar_${rawMail}`))) ||
+                  '';
 
                 const profPayload = {
                   email: userMail,
@@ -2891,7 +2904,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                   gender: form.gender?.value || 'Male',
                   mobile: form.mobile?.value || '',
                   alt_mobile: form.altMobile?.value || '',
-                  aadhaar_no: form.aadhaarNo?.value || '',
+                  aadhaar_no: form.aadhaarNo?.value ? 'MASKED' : '',
                   pan_no: form.panNo?.value || '',
                   category: form.category?.value || 'Open / General',
                   caste_name: form.casteName?.value || '',
@@ -2901,19 +2914,29 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                   district: form.district?.value || '',
                   pincode: form.pincode?.value || '',
                   state: form.state?.value || 'Maharashtra',
-                  avatar_url: typeof window !== 'undefined' ? localStorage.getItem(`airavat_avatar_${userMail}`) || '' : '',
+                  avatar_url: savedAvatar,
                   updated_at: new Date().toISOString()
                 };
 
-                // 1. Mobile LocalStorage Backup
+                // 1. Per-Gmail LocalStorage Backup (both camelCase & snake_case so inputs always prefill)
                 Object.entries(profPayload).forEach(([k, v]) => {
                   localStorage.setItem(`airavat_${k}_${userMail}`, v as string);
+                  localStorage.setItem(`airavat_${k}_${rawMail}`, v as string);
                 });
+                localStorage.setItem(`airavat_fullName_${rawMail}`, profPayload.full_name);
+                localStorage.setItem(`airavat_fatherName_${rawMail}`, profPayload.father_name);
+                localStorage.setItem(`airavat_motherName_${rawMail}`, profPayload.mother_name);
+                localStorage.setItem(`airavat_panNo_${rawMail}`, profPayload.pan_no);
+                localStorage.setItem(`airavat_casteName_${rawMail}`, profPayload.caste_name);
+                localStorage.setItem(`airavat_annualIncome_${rawMail}`, profPayload.annual_income);
 
-                // 2. Supabase डेटाबेसमध्ये सेव्ह (Admin Desk वर दिसण्यासाठी)
+                // 2. Save directly to Supabase profiles table for Admin Panel
                 try {
                   if (typeof supabase !== 'undefined' && supabase) {
-                    await supabase.from('profiles').upsert(profPayload, { onConflict: 'email' });
+                    const { error: profErr } = await (supabase as any)
+                      .from('profiles')
+                      .upsert(profPayload, { onConflict: 'email' });
+                    if (profErr) console.error('Supabase profile sync error:', profErr);
                   }
                 } catch (err) {
                   console.error('Supabase profile sync error:', err);

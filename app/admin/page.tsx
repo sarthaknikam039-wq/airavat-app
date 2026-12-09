@@ -59,6 +59,8 @@ function AdminConsole() {
   const [userSearchQuery, setUserSearchQuery] = useState('');
   const [selectedCustomerModal, setSelectedCustomerModal] = useState<any | null>(null);
   const [activeFormFilter, setActiveFormFilter] = useState<'all' | 'pending' | 'progress' | 'completed' | 'rejected'>('all');
+  const [isAdminEditingCustomerName, setIsAdminEditingCustomerName] = useState(false);
+  const [adminCustomerNameInput, setAdminCustomerNameInput] = useState('');
 
   // Official Receipt Generator (Master Unified Format)
   const downloadAdminCopyReceipt = (appData: any) => {
@@ -847,6 +849,8 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                                 email: targetEmail,
                                 ...profileData
                               });
+                              setAdminCustomerNameInput(profileData.full_name || usr.name || '');
+                              setIsAdminEditingCustomerName(false);
                               setActiveFormFilter('all');
                             }}
                             className="p-4 bg-slate-950 border border-slate-800 hover:border-cyan-500/70 rounded-2xl space-y-3 shadow-lg cursor-pointer transition-all hover:scale-[1.01]"
