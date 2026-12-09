@@ -91,6 +91,13 @@ function AdminConsole() {
   const [filterStatus, setFilterStatus] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const ITEMS_PER_PAGE = 20;
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [filterStatus, searchQuery]);
+
   const [applications, setApplications] = useState<ApplicationItem[]>([]);
   const [selectedApp, setSelectedApp] = useState<ApplicationItem | null>(null);
   const [docPreviewModal, setDocPreviewModal] = useState<{ name: string; url: string } | null>(null);
@@ -437,6 +444,13 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
       (app.id || '').toLowerCase().includes(q)
     );
   });
+
+  const totalPages = Math.max(1, Math.ceil(filteredApps.length / ITEMS_PER_PAGE));
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+  const paginatedApps = filteredApps.slice(
+    (safeCurrentPage - 1) * ITEMS_PER_PAGE,
+    safeCurrentPage * ITEMS_PER_PAGE
+  );
   // Supabase messages & chat_users real-time sync (Accounts + Messages direct display)
   useEffect(() => {
     const fetchAllAdminChats = async () => {
@@ -878,7 +892,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                         </td>
                       </tr>
                     ) : (
-                      filteredApps.map(item => (
+                      paginatedApps.map(item => (
                         <tr key={item.id} className="hover:bg-slate-800/30 transition-colors">
                           <td className="py-3 px-3 font-mono text-cyan-400 font-bold">{item.id}</td>
                           <td className="py-3 px-3">
@@ -924,6 +938,40 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                   </tbody>
                 </table>
               </div>
+
+              {filteredApps.length > 0 && (
+                <div className="mt-4 pt-4 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+                  <span className="text-slate-400 font-mono">
+                    Showing {(safeCurrentPage - 1) * ITEMS_PER_PAGE + 1} -{' '}
+                    {Math.min(safeCurrentPage * ITEMS_PER_PAGE, filteredApps.length)} of{' '}
+                    <strong className="text-white">{filteredApps.length}</strong> applications
+                  </span>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={safeCurrentPage === 1}
+                      onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+                      className="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 font-bold border border-slate-700 transition-all cursor-pointer"
+                    >
+                      ← Previous
+                    </button>
+
+                    <span className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-cyan-400 font-mono font-bold">
+                      Page {safeCurrentPage} / {totalPages}
+                    </span>
+
+                    <button
+                      type="button"
+                      disabled={safeCurrentPage === totalPages}
+                      onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+                      className="px-3.5 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-black transition-all cursor-pointer"
+                    >
+                      Next →
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
             <div className="bg-slate-900 border border-slate-800 rounded-3xl shadow-xl h-[620px] flex overflow-hidden">
