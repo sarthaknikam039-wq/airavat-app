@@ -437,16 +437,25 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
   };
 
   const filteredApps = applications.filter(app => {
-    // Fakt ARV walya real requests dakhva, AIR wale duplicate kadha
-   if (app.id && String(app.id).startsWith('AIR-')) return false;
+    if (app.id && String(app.id).startsWith('AIR-')) return false;
 
     const matchesFilter = filterStatus === 'All' ? true : app.status === filterStatus;
-    const q = searchQuery.toLowerCase();
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return matchesFilter;
+
+    const cleanQ = q.replace(/\s+/g, '');
+    const appId = String(app.id || '').toLowerCase();
+    const appName = String(app.applicantName || '').toLowerCase();
+    const srvName = String(app.serviceName || '').toLowerCase();
+    const utrVal = String(app.utr || '').toLowerCase();
+    const mobVal = String(app.mobile || '').toLowerCase();
+
     return matchesFilter && (
-      (app.applicantName || '').toLowerCase().includes(q) ||
-      (app.serviceName || '').toLowerCase().includes(q) ||
-      (app.utr || '').includes(q) ||
-      (app.id || '').toLowerCase().includes(q)
+      appId.includes(cleanQ) ||
+      appName.includes(q) ||
+      srvName.includes(q) ||
+      utrVal.includes(cleanQ) ||
+      mobVal.includes(cleanQ)
     );
   });
 
@@ -852,19 +861,28 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
             </div>
           ) : activeTab === 'applications' ? (
             <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl">
-              <div className="flex items-center justify-between gap-4 mb-5 pb-4 border-b border-slate-800">
-                <div className="relative flex-1 max-w-sm">
+              <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 mb-4 pb-4 border-b border-slate-800">
+                <div className="relative flex-1">
                   <span className="absolute left-3.5 top-2.5 text-xs text-slate-500">🔍</span>
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search applicant name, UTR, ID..."
-                    className="w-full pl-9 pr-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 outline-none focus:border-cyan-400"
+                    placeholder="Search exact ARV ID (e.g. ARV-2026-515782), Form Name, Applicant, UTR..."
+                    className="w-full pl-9 pr-14 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 outline-none focus:border-cyan-400"
                   />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      className="absolute right-2 top-1.5 px-2 py-0.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] rounded-lg cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                  )}
                 </div>
 
-                <div className="flex items-center gap-1.5 bg-slate-950 border border-slate-800 rounded-xl p-1">
+                <div className="flex items-center gap-1.5 bg-slate-950 border border-slate-800 rounded-xl p-1 shrink-0 overflow-x-auto">
                   {['All', 'Pending', 'In Progress', 'Completed', 'Rejected'].map(st => (
                     <button
                       key={st}
@@ -879,6 +897,41 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                   ))}
                 </div>
               </div>
+
+              {/* Top Pagination Bar (Unlimited Pages - 20 per page) */}
+              {filteredApps.length > 0 && (
+                <div className="mb-4 px-3.5 py-2.5 rounded-2xl bg-slate-950/70 border border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
+                  <span className="text-slate-400 font-mono">
+                    Showing <strong className="text-cyan-400">{(safeCurrentPage - 1) * ITEMS_PER_PAGE + 1}</strong> -{' '}
+                    <strong className="text-cyan-400">{Math.min(safeCurrentPage * ITEMS_PER_PAGE, filteredApps.length)}</strong> of{' '}
+                    <strong className="text-white">{filteredApps.length}</strong> ({filterStatus})
+                  </span>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={safeCurrentPage === 1}
+                      onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+                      className="px-3 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 font-bold border border-slate-700 transition-all cursor-pointer"
+                    >
+                      ← Previous
+                    </button>
+
+                    <span className="px-3 py-1 rounded-xl bg-slate-900 border border-slate-700 text-cyan-400 font-mono font-bold">
+                      Page {safeCurrentPage} / {totalPages}
+                    </span>
+
+                    <button
+                      type="button"
+                      disabled={safeCurrentPage === totalPages}
+                      onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+                      className="px-3 py-1 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-black transition-all cursor-pointer"
+                    >
+                      Next →
+                    </button>
+                  </div>
+                </div>
+              )}
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
@@ -949,39 +1002,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                 </table>
               </div>
 
-              {filteredApps.length > 0 && (
-                <div className="mt-4 pt-4 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-                  <span className="text-slate-400 font-mono">
-                    Showing {(safeCurrentPage - 1) * ITEMS_PER_PAGE + 1} -{' '}
-                    {Math.min(safeCurrentPage * ITEMS_PER_PAGE, filteredApps.length)} of{' '}
-                    <strong className="text-white">{filteredApps.length}</strong> applications
-                  </span>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={safeCurrentPage === 1}
-                      onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-                      className="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 font-bold border border-slate-700 transition-all cursor-pointer"
-                    >
-                      ← Previous
-                    </button>
-
-                    <span className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-cyan-400 font-mono font-bold">
-                      Page {safeCurrentPage} / {totalPages}
-                    </span>
-
-                    <button
-                      type="button"
-                      disabled={safeCurrentPage === totalPages}
-                      onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
-                      className="px-3.5 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-black transition-all cursor-pointer"
-                    >
-                      Next →
-                    </button>
-                  </div>
-                </div>
-              )}
+              
             </div>
           ) : (
             <div className="bg-slate-900 border border-slate-800 rounded-3xl shadow-xl h-[620px] flex overflow-hidden">
