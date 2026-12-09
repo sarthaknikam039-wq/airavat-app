@@ -104,6 +104,8 @@ const AIRAVAT_SERVICES = [
     title: { mr: 'MahaDBT शिष्यवृत्ती (Scholarship)', hi: 'महाडीबीटी छात्रवृत्ति', en: 'MahaDBT Scholarship Portal' },
     desc: { mr: 'महाविद्यालयीन फी सवलत व स्कॉलरशिप', hi: 'कॉलेज छात्रवृत्ति आवेदन', en: 'State Govt Scholarship Renewal/Fresh' },
     govtFee: 0,
+
+
     ourFee: 100,
     duration: '2 ते 5 दिवस',
     docs: ['ओळख पुरावा (मोबाईल लिंक)', 'बँक पासबुक (NPCI / DBT ॲक्टिव्ह)', '१०वी, १२वी व मागील वर्षांच्या सर्व गुणपत्रिका', 'चालू वर्षाची कॉलेज फी पावती व बोनाफाइड', 'तहसीलदार चालू उत्पन्न दाखला', 'जात प्रमाणपत्र व जात पडताळणी (Validity)', 'रेशन कार्ड व डोमिसिल प्रमाणपत्र'],
@@ -3899,17 +3901,44 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
   createdAt: now
 };
                               
-                              // १. युझरने टाकलेला फोटो Supabase Storage मध्ये अपलोड करणे
+                              // १. पेमेंट पावती Cloudinary वर अपलोड करणे
                               let uploadedProofUrl = '';
                               if (paymentProofImage) {
                                 uploadedProofUrl = await uploadToSupabaseStorage(paymentProofImage, 'payment-proofs', 'receipts') || '';
                               }
 
-                              // २. हलका डेटा तयार करणे (यात Base64 फोटो नाही, फक्त Supabase URL असेल)
+                              // २. ग्राहकाने जोडलेली सर्व कागदपत्रे (Docs) Cloudinary वर अपलोड करणे
+                              const rawDocs = (Array.isArray(selectedDocs) && selectedDocs.length > 0)
+                                ? selectedDocs
+                                : (attachedFilesList || []);
+
+                              const uploadedDocs = await Promise.all(
+                                rawDocs.map(async (doc: any) => {
+                                  if (typeof doc === 'string') {
+                                    if (doc.startsWith('https://res.cloudinary.com')) return doc;
+                                    if (doc.startsWith('data:')) {
+                                      return (await uploadToSupabaseStorage(doc, 'documents', 'airavat_docs')) || doc;
+                                    }
+                                    return doc;
+                                  }
+
+                                  const fileSource = doc?.file || doc?.url || doc?.data_url;
+                                  if (fileSource && !String(fileSource).startsWith('https://res.cloudinary.com')) {
+                                    const cloudUrl = await uploadToSupabaseStorage(fileSource, 'documents', 'airavat_docs');
+                                    if (cloudUrl) {
+                                      return { ...doc, url: cloudUrl, data_url: cloudUrl, file: undefined };
+                                    }
+                                  }
+                                  return doc;
+                                })
+                              );
+
+                              // ३. हलका डेटा तयार करणे (सर्व फाईल्स आता Cloudinary URL असतील)
                               const finalApp = {
                                 ...newApp,
                                 paymentProof: uploadedProofUrl || '',
-                                docs: (Array.isArray(selectedDocs) && selectedDocs.length > 0) ? selectedDocs : (attachedFilesList || [])
+                                docs: uploadedDocs,
+                                additionalDocs: uploadedDocs
                               };
 
                               // ३. Supabase Database मध्ये कायमस्वरूपी सेव्ह करणे (Admin Panel Sync)
