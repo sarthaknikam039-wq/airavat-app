@@ -3958,9 +3958,9 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                                   fee: 50,
                                   utr: activeUtr,
                                   utr_number: activeUtr,
-                                  status: 'In Progress',
-                                  progress_percent: 25,
-                                  admin_notes: 'Application received and under processing',
+                                  status: 'Pending',
+                                  progress_percent: 10,
+                                  admin_notes: 'Application submitted and pending admin review',
                                   notes: (finalApp as any)?.notes || '',
                                   details: finalApp || {},
                                   created_at: new Date().toISOString()

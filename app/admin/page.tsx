@@ -169,7 +169,7 @@ function AdminConsole() {
             paymentProof: item.payment_proof || det.paymentProof || '',
             docs: extractedDocs,
             documents: extractedDocs,
-            status: item.status || 'Pending Verification',
+            status: (!item.status || item.status === 'Pending Verification' || item.status === 'Submitted') ? 'Pending' : item.status,
             rejectionReason: item.rejection_reason || '',
             date: item.created_at ? new Date(item.created_at).toLocaleString('en-IN') : '-',
             createdAt: item.created_at || new Date().toISOString(),
@@ -207,6 +207,11 @@ function AdminConsole() {
 
   const [rejectModalAppId, setRejectModalAppId] = useState<string | null>(null);
   const [customRejectReason, setCustomRejectReason] = useState<string>('');
+  const [statusConfirmModal, setStatusConfirmModal] = useState<{
+    appId: string;
+    newStatus: 'In Progress' | 'Completed';
+    applicantName: string;
+  } | null>(null);
 
 const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['status'], reason: string = '') => {
     const targetId = String(id || '');
@@ -699,7 +704,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                 </div>
               </div>
 
-              {/* १. सर्च बार (भाग ब) */}
+              {/* Search Bar */}
               <div className="my-2 flex items-center gap-3">
                 <div className="relative flex-1 max-w-md">
                   <span className="absolute left-3.5 top-2.5 text-slate-400 text-xs">🔍</span>
@@ -707,7 +712,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                     type="text"
                     value={userSearchQuery}
                     onChange={(e) => setUserSearchQuery(e.target.value)}
-                    placeholder="नाव, ईमेल किंवा मोबाईल नंबरने शोधा..."
+                    placeholder="Search by name, email, or mobile number..."
                     className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-4 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 shadow-inner"
                   />
                 </div>
@@ -755,7 +760,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                 if (filteredUsersList.length === 0) {
                   return (
                     <div className="p-8 text-center text-slate-500 font-mono text-xs">
-                      {userSearchQuery ? 'या सर्चसाठी कोणतेही खाते सापडले नाही.' : 'No user accounts registered yet.'}
+                      {userSearchQuery ? 'No matching user accounts found for this search.' : 'No user accounts registered yet.'}
                     </div>
                   );
                 }
@@ -768,6 +773,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                         const pendingCount = usr.apps.filter((a: any) => a.status === 'Pending' || a.status === 'Submitted' || a.status === 'Pending Verification').length;
                         const progressCount = usr.apps.filter((a: any) => a.status === 'In Progress').length;
                         const doneCount = usr.apps.filter((a: any) => a.status === 'Completed').length;
+                        const rejectedCount = usr.apps.filter((a: any) => a.status === 'Rejected').length;
 
                         return (
                           /* २. युझर कार्डवर क्लिक केल्यावर १५ मुद्द्यांची प्रोफाईल आणि सेंटर मॉडेल उघडणे (भाग क) */
@@ -814,7 +820,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                               </span>
                             </div>
 
-                            <div className="grid grid-cols-4 gap-2 text-center text-[10px] font-mono bg-slate-900/60 p-2 rounded-xl border border-slate-800/60">
+                            <div className="grid grid-cols-5 gap-1.5 text-center text-[10px] font-mono bg-slate-900/60 p-2 rounded-xl border border-slate-800/60">
                               <div>
                                 <span className="text-slate-400 block">Total</span>
                                 <span className="text-white font-bold text-xs">{totalCount}</span>
@@ -830,6 +836,10 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                               <div>
                                 <span className="text-emerald-400 block">Done</span>
                                 <span className="text-emerald-300 font-bold text-xs">{doneCount}</span>
+                              </div>
+                              <div>
+                                <span className="text-rose-400 block">Rejected</span>
+                                <span className="text-rose-300 font-bold text-xs">{rejectedCount}</span>
                               </div>
                             </div>
                           </div>
@@ -1421,13 +1431,19 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
               )}
             </div>
 
-            {/* Status Control with Reject Reason Capture */}
+            {/* Status Control with Confirmation & Reject Reason Capture */}
             <div className="space-y-2 pt-2">
               <span className="text-[10px] text-slate-400 uppercase font-mono block">Application Status Control</span>
               <div className="grid grid-cols-3 gap-2.5">
                 <button
                   type="button"
-                  onClick={() => updateStatusWithReason(selectedApp.id, 'In Progress')}
+                  onClick={() =>
+                    setStatusConfirmModal({
+                      appId: selectedApp.id,
+                      newStatus: 'In Progress',
+                      applicantName: selectedApp.applicantName
+                    })
+                  }
                   className={`py-2.5 rounded-xl text-xs font-bold transition-all duration-300 cursor-pointer shadow-lg transform active:scale-95 ${
                     selectedApp.status === 'In Progress'
                       ? 'bg-blue-600 text-white ring-2 ring-blue-400 shadow-blue-500/30'
@@ -1438,7 +1454,13 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                 </button>
                 <button
                   type="button"
-                  onClick={() => updateStatusWithReason(selectedApp.id, 'Completed')}
+                  onClick={() =>
+                    setStatusConfirmModal({
+                      appId: selectedApp.id,
+                      newStatus: 'Completed',
+                      applicantName: selectedApp.applicantName
+                    })
+                  }
                   className={`py-2.5 rounded-xl text-xs font-bold transition-all duration-300 cursor-pointer shadow-lg transform active:scale-95 ${
                     selectedApp.status === 'Completed'
                       ? 'bg-emerald-600 text-white ring-2 ring-emerald-400 shadow-emerald-500/30'
@@ -1523,19 +1545,62 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
         </div>
       )}
 
+      {/* In Progress & Completed Confirmation Modal */}
+      {statusConfirmModal && (
+        <div className="fixed inset-0 z-[150] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-cyan-500/40 p-6 rounded-3xl max-w-md w-full space-y-4 shadow-2xl">
+            <h3 className="text-sm font-bold text-cyan-400 flex items-center gap-2">
+              <span>{statusConfirmModal.newStatus === 'Completed' ? '✅' : '⏳'}</span>
+              <span>Confirm Status Update ({statusConfirmModal.newStatus})</span>
+            </h3>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Are you sure you want to mark <strong className="text-white">{statusConfirmModal.applicantName}</strong>&apos;s application (<span className="font-mono text-cyan-400">{statusConfirmModal.appId}</span>) as{' '}
+              <strong className={statusConfirmModal.newStatus === 'Completed' ? 'text-emerald-400' : 'text-blue-400'}>
+                {statusConfirmModal.newStatus}
+              </strong>
+              ? This will immediately update on the customer&apos;s dashboard.
+            </p>
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                onClick={async () => {
+                  const { appId, newStatus } = statusConfirmModal;
+                  setStatusConfirmModal(null);
+                  await updateStatusWithReason(appId, newStatus);
+                }}
+                className={`flex-1 py-2.5 text-white text-xs font-bold rounded-xl shadow cursor-pointer transition-all ${
+                  statusConfirmModal.newStatus === 'Completed'
+                    ? 'bg-emerald-600 hover:bg-emerald-500'
+                    : 'bg-blue-600 hover:bg-blue-500'
+                }`}
+              >
+                Yes, Confirm ({statusConfirmModal.newStatus})
+              </button>
+              <button
+                type="button"
+                onClick={() => setStatusConfirmModal(null)}
+                className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Reject Reason Modal */}
       {rejectModalAppId && (
         <div className="fixed inset-0 z-[150] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-slate-900 border border-rose-900/50 p-6 rounded-3xl max-w-md w-full space-y-4 shadow-2xl">
             <h3 className="text-sm font-bold text-rose-400 flex items-center gap-2">
-              <span>⚠️</span> रिजेक्ट करण्याचे कारण द्या (Specify Rejection Reason)
+              <span>⚠️</span> Specify Rejection Reason
             </h3>
-            <p className="text-xs text-slate-400">हे कारण थेट कस्टमरच्या डॅशबोर्डवर लाल रंगात दिसेल.</p>
+            <p className="text-xs text-slate-400">This reason will be visible directly in red on the customer&apos;s dashboard.</p>
             <textarea
               rows={3}
               value={customRejectReason}
               onChange={(e) => setCustomRejectReason(e.target.value)}
-              placeholder="उदा. आधार कार्ड अस्पष्ट आहे / सही जुळत नाही / १०वी मार्कशीट परत अपलोड करा..."
+              placeholder="e.g., Aadhaar card is blurry / Signature mismatch / Re-upload 10th marksheet..."
               className="w-full p-3 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white outline-none focus:border-rose-500"
             ></textarea>
             <div className="flex gap-2">
@@ -1543,7 +1608,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                 type="button"
                 onClick={async () => {
                   const targetId = rejectModalAppId;
-                  const reason = customRejectReason.trim() || 'दस्तावेज अपूर्ण आहेत.';
+                  const reason = customRejectReason.trim() || 'Documents are incomplete or invalid.';
                   setRejectModalAppId(null);
                   setCustomRejectReason('');
                   if (targetId) {
