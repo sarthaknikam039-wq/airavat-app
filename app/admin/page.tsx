@@ -99,6 +99,7 @@ function AdminConsole() {
   }, [filterStatus, searchQuery]);
 
   const [applications, setApplications] = useState<ApplicationItem[]>([]);
+  const [dbProfiles, setDbProfiles] = useState<any[]>([]);
   const [selectedApp, setSelectedApp] = useState<ApplicationItem | null>(null);
   const [docPreviewModal, setDocPreviewModal] = useState<{ name: string; url: string } | null>(null);
 
@@ -177,8 +178,16 @@ function AdminConsole() {
           } as any;
         });
 
-        // डुप्लिकेट्स न येता थेट सर्व रिअल अर्ज स्टेटमध्ये सेट करणे
+       // डुप्लिकेट्स न येता थेट सर्व रिअल अर्ज स्टेटमध्ये सेट करणे
         setApplications(formatted as any);
+      }
+
+      // नवीन लॉगिन झालेल्या सर्व युझर्सचे प्रोफाईल आणणे
+      const { data: profList } = await (supabase as any)
+        .from('profiles')
+        .select('*');
+      if (Array.isArray(profList)) {
+        setDbProfiles(profList);
       }
     } catch (err) {
       console.error('loadAdminData error:', err);
@@ -736,10 +745,37 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                 )}
               </div>
 
-              {(() => {
-                // 1. Group all applications by unique user email
+             {(() => {
+                // 1. Combine Logged-in Profiles + Chat Users + Applications
                 const usersMap: { [key: string]: { name: string; email: string; mobile: string; apps: any[] } } = {};
 
+                // A. First add all logged-in users from profiles table
+                (dbProfiles || []).forEach((prof: any) => {
+                  const em = (prof.email || '').trim().toLowerCase();
+                  if (em && em !== 'admin' && em !== 'guest@airavat.in') {
+                    usersMap[em] = {
+                      name: prof.full_name || prof.name || em.split('@')[0],
+                      email: em,
+                      mobile: prof.mobile || '-',
+                      apps: []
+                    };
+                  }
+                });
+
+                // B. Also add any user who logged in / opened chat
+                Object.values(chatAccounts || {}).forEach((acc: any) => {
+                  const em = (acc.email || '').trim().toLowerCase();
+                  if (em && em !== 'admin' && em !== 'guest@airavat.in' && !usersMap[em]) {
+                    usersMap[em] = {
+                      name: acc.name && acc.name !== em ? acc.name : em.split('@')[0],
+                      email: em,
+                      mobile: acc.mobile || '-',
+                      apps: []
+                    };
+                  }
+                });
+
+                // C. Attach submitted applications to respective users
                 (applications || []).forEach((app: any) => {
                   const em = (app.email || app.user_email || app.applicant_email || 'guest@airavat.in').trim().toLowerCase();
                   if (!usersMap[em]) {
@@ -749,6 +785,8 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                       mobile: app.mobile || '-',
                       apps: []
                     };
+                  } else if (usersMap[em].mobile === '-' && app.mobile && app.mobile !== '-') {
+                    usersMap[em].mobile = app.mobile;
                   }
                   usersMap[em].apps.push(app);
                 });

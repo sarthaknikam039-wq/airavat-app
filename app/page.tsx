@@ -385,12 +385,31 @@ function AiravatProfileView({ userEmail, lang = 'mr' }: { userEmail: string; lan
     } catch (e) {}
   }, [userEmail]);
 
-  const handleSubmit = (e: any) => {
+  const handleSubmit = async (e: any) => {
     e.preventDefault();
     try {
-      const email = userEmail || localStorage.getItem('airavat_user_email') || '';
+      const email = (userEmail || localStorage.getItem('airavat_user_email') || '').trim().toLowerCase();
       const payload = { name, mobile, gender, category, city, college, fatherName, annualIncome };
       localStorage.setItem('airavat_profile_' + email, JSON.stringify(payload));
+
+      if (email) {
+        await (supabase as any)
+          .from('profiles')
+          .upsert(
+            {
+              email,
+              full_name: name || email.split('@')[0],
+              mobile: mobile || '-',
+              gender,
+              category,
+              district: city,
+              father_name: fatherName,
+              annual_income: annualIncome
+            },
+            { onConflict: 'email' }
+          );
+      }
+
       setIsSaved(true);
       setTimeout(() => setIsSaved(false), 2000);
     } catch (err) {}
@@ -612,6 +631,16 @@ export default function CustomerDashboard() {
   const [tempNameInput, setTempNameInput] = useState<string>('Sarthak Nikam');
 
   useEffect(() => {
+    const loggedEmail = (localStorage.getItem('airavat_user_email') || '').trim().toLowerCase();
+    if (loggedEmail && loggedEmail !== 'admin' && loggedEmail !== 'guest@airavat.in') {
+      (supabase as any)
+        .from('profiles')
+        .upsert({ email: loggedEmail }, { onConflict: 'email' })
+        .then(({ error }: any) => {
+          if (error) console.error('Profile auto-register error:', error);
+        });
+    }
+
     /* SYNC_ADMIN_REPLIES_INTERVAL */
     const chatSyncTimer = setInterval(() => {
       try {
