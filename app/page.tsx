@@ -9,38 +9,29 @@ const SUPABASE_URL = "https://rczigueskhwrysjuhjsl.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJjemlndWVza2h3cnlzanVoanNsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUyNTY1NjksImV4cCI6MjExMDgzMjU2OX0.InH1gXQuuq3mlPS7QQ-2I_2vPKKAMs_wnvjFSggx9nk";
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-// Supabase Storage मध्ये फोटो अपलोड करून लाईव्ह लिंक मिळवणारा फंक्शन
+// Cloudinary मध्ये फोटो/PDF अपलोड करून लाईव्ह लिंक मिळवणारा फंक्शन
 const uploadToSupabaseStorage = async (fileOrBase64: File | string, bucketName: string, folder: string = 'receipts') => {
   try {
-    let fileBlob: Blob;
-    let fileName: string;
+    const formData = new FormData();
+    formData.append('file', fileOrBase64);
+    formData.append('upload_preset', 'airavat_docs');
+    formData.append('folder', folder || 'airavat');
 
-    if (typeof fileOrBase64 === 'string') {
-      const res = await fetch(fileOrBase64);
-      fileBlob = await res.blob();
-      fileName = `${folder}/${Date.now()}_receipt.jpg`;
-    } else {
-      fileBlob = fileOrBase64;
-      fileName = `${folder}/${Date.now()}_${fileOrBase64.name}`;
+    const response = await fetch(
+      'https://api.cloudinary.com/v1_1/tcesyon3/auto/upload',
+      {
+        method: 'POST',
+        body: formData,
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error?.message || 'Cloudinary upload failed');
     }
 
-    const { data, error } = await supabase.storage
-      .from(bucketName)
-      .upload(fileName, fileBlob, {
-        contentType: fileBlob.type || 'image/jpeg',
-        upsert: true
-      });
-
-    if (error) {
-      console.error('Storage Upload Error:', error);
-      return null;
-    }
-
-    const { data: urlData } = supabase.storage
-      .from(bucketName)
-      .getPublicUrl(fileName);
-
-    return urlData.publicUrl;
+    return data.secure_url;
   } catch (err) {
     console.error('Upload failed:', err);
     return null;
