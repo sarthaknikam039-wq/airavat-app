@@ -4458,7 +4458,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
               </a>
 
               <a
-                href="/delete-account"
+                href={`/delete-account?lang=${language || 'mr'}`}
                 className="w-full flex items-center justify-between px-4 py-3 rounded-2xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 text-xs font-bold transition-all"
               >
                 <span className="flex items-center gap-2">
