@@ -3747,12 +3747,24 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                       </div>
 
                       <div className="block sm:hidden space-y-1.5">
-                        <label className="text-[11px] font-semibold text-slate-400">ॲप निवडून थेट भरा:</label>
+                        <label className="text-[11px] font-semibold text-slate-400">
+                          {(language || lang) === 'en'
+                            ? 'Pay directly using UPI app:'
+                            : (language || lang) === 'hi'
+                            ? 'ऐप चुनकर सीधे भुगतान करें:'
+                            : 'ॲप निवडून थेट भरा:'}
+                        </label>
                         <a
                           href={`upi://pay?pa=8468833685@axl&pn=AIRAVAT&am=${activeTotalFee}&cu=INR&mode=02&tn=${encodeURIComponent(selectedService?.name || 'AiravatSeva')}`}
                           className="block text-center py-2.5 px-3 bg-gradient-to-r from-cyan-600 to-blue-600 text-white shadow-lg rounded-xl text-xs font-bold hover:opacity-95 transition-all"
                         >
-                          <span>PhonePe / GPay / Paytm द्वारे Pay करा &rarr;</span>
+                          <span>
+                            {(language || lang) === 'en'
+                              ? 'Pay via PhonePe / GPay / Paytm →'
+                              : (language || lang) === 'hi'
+                              ? 'PhonePe / GPay / Paytm द्वारा पेमेंट करें →'
+                              : 'PhonePe / GPay / Paytm द्वारे Pay करा →'}
+                          </span>
                         </a>
                       </div>
 
