@@ -4390,7 +4390,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl relative"
+            className="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto"
           >
             <div className="flex justify-between items-center pb-3 border-b border-slate-800 mb-5">
               <h3 className="text-base font-bold text-white flex items-center gap-2">
@@ -4433,7 +4433,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
               </div>
             </div>
 
-            <div className="p-3.5 bg-slate-950 border border-slate-800/80 rounded-2xl space-y-2 mb-5">
+            <div className="p-3.5 bg-slate-950 border border-slate-800/80 rounded-2xl space-y-2 mb-4">
               <div className="flex justify-between items-center text-xs text-slate-300">
                 <span>{language === 'en' ? 'Auto-save Applications' : 'अर्जांची स्वयंचलित बचत'}</span>
                 <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">Active</span>
@@ -4442,6 +4442,31 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                 <span>{language === 'en' ? 'Secure 256-bit Encryption' : 'सुरक्षित डेटा एन्क्रिप्शन'}</span>
                 <span className="text-[10px] font-mono text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded-full border border-cyan-500/20">Enabled</span>
               </div>
+            </div>
+
+            {/* Privacy Policy & Delete Account Links */}
+            <div className="space-y-2 mb-5">
+              <a
+                href="/privacy-policy"
+                className="w-full flex items-center justify-between px-4 py-3 rounded-2xl bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-cyan-500/40 text-cyan-400 text-xs font-bold transition-all"
+              >
+                <span className="flex items-center gap-2">
+                  <span>🛡️</span>
+                  <span>{language === 'en' ? 'Privacy Policy' : language === 'hi' ? 'गोपनीयता नीति (Privacy Policy)' : 'गोपनीयता धोरण (Privacy Policy)'}</span>
+                </span>
+                <span>↗</span>
+              </a>
+
+              <a
+                href="/delete-account"
+                className="w-full flex items-center justify-between px-4 py-3 rounded-2xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 text-xs font-bold transition-all"
+              >
+                <span className="flex items-center gap-2">
+                  <span>🗑️</span>
+                  <span>{language === 'en' ? 'Delete Account' : language === 'hi' ? 'अकाउंट हटाएं (Delete Account)' : 'अकाउंट कायमचे डिलीट करा'}</span>
+                </span>
+                <span>↗</span>
+              </a>
             </div>
 
             <button
