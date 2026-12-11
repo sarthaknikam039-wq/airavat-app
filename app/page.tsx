@@ -3651,7 +3651,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
               )}
 
               {formStep === 4 && (
-                <div className="space-y-4 pb-36">
+                <div className="space-y-4 pb-24">
                   <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                     <div className="flex items-center gap-2">
                       <span className="w-2.5 h-2.5 rounded-full bg-cyan-500 animate-pulse" />
@@ -3907,7 +3907,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                         </div>
                       )}
 
-                      <div className="flex gap-2 pt-2 mb-12">
+                      <div className="flex gap-2 pt-2 mb-16">
                         <button
                           type="button"
                           onClick={() => setFormStep(3)}
