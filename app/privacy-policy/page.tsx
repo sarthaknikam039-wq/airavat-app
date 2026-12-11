@@ -1,0 +1,60 @@
+'use client';
+
+import React from 'react';
+import Link from 'next/link';
+
+export default function PrivacyPolicyPage() {
+  return (
+    <div className="min-h-screen bg-[#020617] text-slate-200 py-10 px-4">
+      <div className="max-w-3xl mx-auto bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
+        <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+          <div>
+            <h1 className="text-xl sm:text-2xl font-black text-white">Privacy Policy — AIRAVAT SEVA</h1>
+            <p className="text-xs text-slate-400 mt-1">Last Updated: December 2026</p>
+          </div>
+          <Link
+            href="/"
+            className="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-cyan-400 text-xs font-bold rounded-xl"
+          >
+            ← Back to App
+          </Link>
+        </div>
+
+        <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 leading-relaxed">
+          <strong>Important Government Disclaimer:</strong> AIRAVAT SEVA is a private digital facilitation service and is <strong>NOT affiliated with, endorsed by, or associated with any Government entity</strong>. We assist citizens in filling out publicly available online forms. Official government portals (such as mahadbt.maharashtra.gov.in, nta.ac.in, cetcell.mahacet.org) remain the sole official sources.
+        </div>
+
+        <section className="space-y-2 text-xs sm:text-sm leading-relaxed text-slate-300">
+          <h2 className="text-base font-bold text-cyan-400">1. Information We Collect</h2>
+          <p>
+            To process online application forms requested by you, AIRAVAT SEVA collects basic personal and demographic details you voluntarily submit, including your name, email address, mobile number, date of birth, category, address, payment transaction reference (UTR), and supporting documents uploaded by you.
+          </p>
+        </section>
+
+        <section className="space-y-2 text-xs sm:text-sm leading-relaxed text-slate-300">
+          <h2 className="text-base font-bold text-cyan-400">2. How We Use & Protect Your Data</h2>
+          <p>
+            Your information is used strictly to complete the specific form-filling service you request and to provide live application status updates. All data is transmitted over encrypted HTTPS connections and stored securely on cloud infrastructure (Supabase & Cloudinary). We never sell, rent, or trade your personal data to third parties.
+          </p>
+        </section>
+
+        <section className="space-y-2 text-xs sm:text-sm leading-relaxed text-slate-300">
+          <h2 className="text-base font-bold text-cyan-400">3. Account & Data Deletion</h2>
+          <p>
+            You have full control over your data. You can permanently delete your profile and associated records anytime directly inside the app or via our{' '}
+            <Link href="/delete-account" className="text-cyan-400 underline font-semibold">
+              Account Deletion Page
+            </Link>.
+          </p>
+        </section>
+
+        <section className="space-y-2 text-xs sm:text-sm leading-relaxed text-slate-300">
+          <h2 className="text-base font-bold text-cyan-400">4. Contact Support</h2>
+          <p>
+            For any privacy or data-related questions, reach out via the in-app Support Chat Desk or email us at <span className="text-cyan-400 font-mono">nikamsarthak401@gmail.com</span>.
+          </p>
+        </section>
+      </div>
+    </div>
+  );
+}
