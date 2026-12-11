@@ -4768,22 +4768,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
         </div>
       )}
       
-      {/* Google Play Policy Disclaimer & Legal Links */}
-      <div className="max-w-md mx-auto mt-6 mb-24 px-3">
-        <div className="p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800 text-[11px] text-slate-400 space-y-2 leading-relaxed">
-          <p>
-            <strong className="text-amber-400">Disclaimer:</strong> AIRAVAT SEVA is a private facilitation portal and is <strong>not affiliated with any Government entity</strong>. Official portals:{' '}
-            <a href="https://mahadbt.maharashtra.gov.in" target="_blank" rel="noreferrer" className="text-cyan-400 underline">MahaDBT</a>,{' '}
-            <a href="https://cetcell.mahacet.org" target="_blank" rel="noreferrer" className="text-cyan-400 underline">CET Cell</a>,{' '}
-            <a href="https://www.nta.ac.in" target="_blank" rel="noreferrer" className="text-cyan-400 underline">NTA</a>.
-          </p>
-          <div className="flex items-center gap-4 pt-1 border-t border-slate-800/80 text-cyan-400 font-semibold">
-            <a href="/privacy-policy" className="hover:underline">Privacy Policy</a>
-            <span>•</span>
-            <a href="/delete-account" className="hover:underline text-rose-400">Delete Account</a>
-          </div>
-        </div>
-      </div>
+      
 
       {/* 100% Balanced 3-Item Bottom Navigation Bar (Home, Track, Profile) */}
       <nav className="fixed bottom-0 left-0 right-0 z-50 bg-slate-950/95 backdrop-blur-xl border-t border-slate-800/80 shadow-[0_-5px_20px_rgba(0,0,0,0.6)]">
