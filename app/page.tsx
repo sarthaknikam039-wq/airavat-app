@@ -2075,9 +2075,9 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
   if (!isReady) return null;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white font-sans selection:bg-cyan-500 selection:text-black pb-28">
+    <div className="h-dvh w-full overflow-hidden flex flex-col bg-slate-950 text-white font-sans selection:bg-cyan-500 selection:text-black">
       {/* Modern Navbar Header */}
-      <header className="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-xl sticky top-0 z-40 py-1">
+      <header className="shrink-0 z-40 border-b border-slate-800/80 bg-slate-950/95 backdrop-blur-xl py-1">
           <div className="w-full max-w-[96%] xl:max-w-[98%] mx-auto px-2 sm:px-4 py-2 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 sm:gap-4 shrink-0">
               <button 
@@ -2223,7 +2223,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
       )}
 
         {/* Main Content */}
-      <main className="w-full max-w-[96%] xl:max-w-[98%] mx-auto px-3 sm:px-6 py-6 space-y-6">
+      <main className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain w-full max-w-[96%] xl:max-w-[98%] mx-auto px-3 sm:px-6 pt-4 pb-28 space-y-6">
         {isReady && !sessionUser ? (
           <div className="max-w-md mx-auto p-6 rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl space-y-5 my-8">
             <div className="text-center space-y-1">
