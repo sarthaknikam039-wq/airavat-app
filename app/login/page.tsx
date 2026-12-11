@@ -165,7 +165,7 @@ export default function AiravatLoginPage() {
     },
     en: {
       subTitle: "Government & Digital Public Services Portal",
-      choiceTitle: "Welcome to AIRAVAT",
+      choiceTitle: "Welcome to AIRAVAT SEVA",
       choiceSub: "Please select an option to get started",
       newAccBtn: "Create New Account",
       oldAccBtn: "Sign In with Existing Account",
