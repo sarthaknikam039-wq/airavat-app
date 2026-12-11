@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.airavatseva.app",
+        "sha256_cert_fingerprints": ["1F:17:A2:1C:24:84:90:5E:A2:1E:81:C7:7A:68:A3:17:F2:0C:11:11:21:C3:AC:4E:4B:62:1A:04:7A:1F:15:7F"]
+      }
+    }]
