@@ -1398,7 +1398,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   // सर्व जुने (my_orders) आणि नवीन (home, chat, profile) एकत्र ठेवले आहेत जेणेकरून कुठेही टाईप एरर येणार नाही
   // सर्व जुने (my_orders) आणि नवीन (home, chat, profile) एकत्र ठेवले आहेत जेणेकरून कुठेही टाईप एरर येणार नाही
-  const [activeTab, setActiveTab] = useState<'home' | 'services' | 'track' | 'my_orders' | 'chat' | 'profile'>('services');
+  const [activeTab, setActiveTab] = useState<'home' | 'services' | 'track' | 'my_orders' | 'chat' | 'profile' | 'receipts'>('services');
   const [userProfileName, setUserProfileName] = useState('');
   const [userProfileMobile, setUserProfileMobile] = useState('');
   const [userProfileCategory, setUserProfileCategory] = useState('open');
@@ -2794,6 +2794,151 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
         {/* Multi-Step Service Modal (Steps 1 to 4) */}
         {/* Clean Zero-Error Profile Tab */}
       {/* Clean In-Page Profile Tab (Keeps Bottom 3 Buttons Visible) */}
+      {/* Live Payment Receipts Tab */}
+      {activeTab === 'receipts' && (
+        <div className="min-h-screen bg-[#020617] pb-36 pt-1 max-w-md mx-auto px-2 space-y-4 text-white animate-fade-in">
+          {/* Top Header */}
+          <div className="bg-slate-900/90 border border-slate-800 px-4 py-3 rounded-2xl flex items-center justify-between shadow-lg">
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setActiveTab('home')}
+                className="w-8 h-8 rounded-full bg-slate-800 text-slate-200 hover:text-white flex items-center justify-center text-sm font-bold cursor-pointer transition-all"
+              >
+                ←
+              </button>
+              <h2 className="text-sm font-black text-white">
+                {lang === 'mr' ? 'पेमेंट पावत्या (Receipts)' : lang === 'hi' ? 'भुगतान रसीदें (Receipts)' : 'Payment Receipts'}
+              </h2>
+            </div>
+            <span className="text-[10px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-2.5 py-1 rounded-full font-bold">
+              {(orders || []).length} {lang === 'mr' ? 'पावत्या' : 'Receipts'}
+            </span>
+          </div>
+
+          {/* Live Receipts List */}
+          <div className="space-y-4 px-1">
+            {(!orders || orders.length === 0) ? (
+              <div className="p-8 rounded-2xl bg-slate-900/70 border border-slate-800 text-center space-y-2">
+                <div className="text-3xl">🧾</div>
+                <p className="text-xs font-bold text-slate-300">
+                  {lang === 'mr' ? 'अजून कोणतीही पेमेंट पावती उपलब्ध नाही.' : lang === 'hi' ? 'अभी तक कोई भुगतान रसीद उपलब्ध नहीं है।' : 'No payment receipts found yet.'}
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  {lang === 'mr' ? 'नवीन अर्ज व पेमेंट केल्यावर अधिकृत पावती येथे लाईव्ह दिसेल.' : 'Your official payment receipt will appear live here after submitting an application.'}
+                </p>
+              </div>
+            ) : (
+              orders.map((ord: any) => {
+                const reqId = ord.req_code || ord.requestCode || ord.id || 'ARV-2026-101';
+                const appName = ord.applicant_name || ord.applicantName || customUserName || 'Citizen';
+                const appMobile = ord.mobile || ord.phone || '-';
+                const srvName = ord.serviceName || ord.service_name || 'Service Form';
+                const genderCat = `${ord.gender || 'Male'} (${ord.category || 'Open'})`;
+                const utrNo = ord.utr || ord.utr_number || ord.txnId || '-';
+                const govtFee = Number(ord.govt_fee ?? ord.govtFee ?? 0);
+                const srvFee = Number(ord.service_fee ?? ord.serviceFee ?? 0);
+                const totalPaid = Number(ord.total_fee ?? ord.totalFee ?? ord.amount ?? (govtFee + srvFee));
+                const subDate = ord.created_at
+                  ? new Date(ord.created_at).toLocaleString('en-IN')
+                  : ord.createdAt || new Date().toLocaleString('en-IN');
+
+                return (
+                  <div key={ord.id || reqId} className="bg-slate-900 border border-slate-800 rounded-2xl p-3 space-y-3 shadow-xl">
+                    {/* Live White Official Receipt Card */}
+                    <div className="bg-white text-slate-900 rounded-xl p-4 shadow-md space-y-2.5">
+                      <div className="border-b border-slate-200 pb-2">
+                        <h3 className="text-sky-600 font-black text-sm tracking-wide">AIRAVAT SEVA</h3>
+                        <p className="text-[10px] text-slate-400 font-medium">AIRAVAT SEVA - Official Receipt</p>
+                      </div>
+
+                      <div className="text-[11px] space-y-1.5">
+                        <div className="flex justify-between">
+                          <span className="text-slate-400">Application ID:</span>
+                          <span className="font-bold text-slate-800 font-mono">{reqId}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-400">Applicant Name:</span>
+                          <span className="font-bold text-slate-800">{appName}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-400">Mobile Number:</span>
+                          <span className="font-bold text-slate-800 font-mono">{appMobile}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-400">Service:</span>
+                          <span className="font-bold text-slate-800 text-right max-w-[180px]">{srvName}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-400">Gender & Category:</span>
+                          <span className="font-bold text-slate-800">{genderCat}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-400">12 Digit UTR:</span>
+                          <span className="font-bold text-slate-800 font-mono">{utrNo}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-400">Govt Fee:</span>
+                          <span className="font-bold text-slate-800">Rs. {govtFee}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-400">AIRAVAT Fee:</span>
+                          <span className="font-bold text-slate-800">Rs. {srvFee}</span>
+                        </div>
+                      </div>
+
+                      <div className="border-t-2 border-slate-700 pt-2 flex justify-between items-center">
+                        <span className="text-xs font-extrabold text-slate-900">Total Paid:</span>
+                        <span className="text-xs font-black text-emerald-600">Rs. {totalPaid}</span>
+                      </div>
+
+                      <div className="flex justify-between text-[10px] pt-0.5">
+                        <span className="text-slate-400">Submission Date:</span>
+                        <span className="font-bold text-slate-700">{subDate}</span>
+                      </div>
+
+                      <p className="text-[9px] text-slate-400 text-center pt-2 border-t border-slate-100">
+                        This is an official digital receipt. No signature required.
+                      </p>
+                    </div>
+
+                    {/* Download Official Receipt Button */}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        downloadHtmlReceipt({
+                          id: reqId,
+                          applicantName: appName,
+                          mobile: appMobile,
+                          serviceName: srvName,
+                          gender: ord.gender || 'Male',
+                          category: ord.category || 'Open',
+                          govtFee: govtFee,
+                          serviceFee: srvFee,
+                          totalFee: totalPaid,
+                          utr: utrNo,
+                          createdAt: subDate
+                        })
+                      }
+                      className="w-full py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs rounded-xl shadow cursor-pointer transition-all flex items-center justify-center gap-1.5"
+                    >
+                      <span>📥</span>
+                      <span>
+                        {lang === 'en'
+                          ? 'Download Official Receipt'
+                          : lang === 'hi'
+                          ? 'अधिकृत रसीद डाउनलोड करें'
+                          : 'अधिकृत पावती डाउनलोड करा'}
+                      </span>
+                    </button>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+      
       {activeTab === 'profile' && (
         <div className="min-h-screen bg-[#020617] pb-36 pt-1 max-w-md mx-auto px-2 space-y-4 text-white animate-fade-in">
           {/* Top Header */}
@@ -4272,9 +4417,35 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
             <div>
               <div className="flex items-center justify-between pb-5 border-b border-slate-800/80 mb-6">
                 <div className="flex items-center gap-3">
-                  <div className="p-1.5 text-slate-400 hover:text-white">
-                    A
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMenuOpen(false);
+                      setActiveTab('profile');
+                    }}
+                    title="Open Citizen Profile"
+                    className="w-10 h-10 rounded-full overflow-hidden border border-cyan-500/60 bg-slate-900 flex items-center justify-center text-white font-bold cursor-pointer hover:ring-2 hover:ring-cyan-400 transition-all shrink-0"
+                  >
+                    {typeof window !== 'undefined' &&
+                    (localStorage.getItem(
+                      `airavat_avatar_url_${(sessionUser?.email || localStorage.getItem('airavat_user_email') || '').trim().toLowerCase()}`
+                    ) ||
+                      localStorage.getItem(`airavat_avatar_${sessionUser?.email}`)) ? (
+                      <img
+                        src={
+                          localStorage.getItem(
+                            `airavat_avatar_url_${(sessionUser?.email || localStorage.getItem('airavat_user_email') || '').trim().toLowerCase()}`
+                          ) ||
+                          localStorage.getItem(`airavat_avatar_${sessionUser?.email}`) ||
+                          ''
+                        }
+                        alt="Profile"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span>A</span>
+                    )}
+                  </button>
                   <div>
                     {isEditingName ? (
                       <div className="flex items-center gap-1">
@@ -4817,19 +4988,19 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
             </span>
           </button>
 
-          {/* 3. Profile */}
+          {/* 3. Receipts */}
           <button
             type="button"
-            onClick={() => setActiveTab('profile')}
+            onClick={() => setActiveTab('receipts')}
             className={`flex flex-col items-center justify-center py-1 transition-colors select-none cursor-pointer ${
-              activeTab === 'profile' ? 'text-cyan-400 font-bold' : 'text-slate-400 hover:text-slate-200'
+              activeTab === 'receipts' ? 'text-cyan-400 font-bold' : 'text-slate-400 hover:text-slate-200'
             }`}
           >
             <svg className="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
             <span className="text-[11px] tracking-tight">
-              {(lang || language) === 'en' ? 'Profile' : (lang || language) === 'hi' ? 'प्रोफ़ाइल' : 'प्रोफाईल'}
+              {(lang || language) === 'en' ? 'Receipts' : (lang || language) === 'hi' ? 'रसीदें' : 'पावत्या'}
             </span>
           </button>
         </div>
