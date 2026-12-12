@@ -1225,6 +1225,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isGeneralRulesOpen, setIsGeneralRulesOpen] = useState(false);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isChangePassOpen, setIsChangePassOpen] = useState(false);
   const [dashboardTheme, setDashboardTheme] = useState<'default' | 'cyan' | 'emerald' | 'purple' | 'slate'>('default');
@@ -2940,34 +2941,34 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
         </div>
       )}
       
-      {activeTab === 'profile' && (
-        <div className="min-h-screen bg-[#020617] pb-36 pt-1 max-w-md mx-auto px-2 space-y-4 text-white animate-fade-in">
-          {/* Top Header */}
-          <div className="bg-slate-900/90 border border-slate-800 px-4 py-3 rounded-2xl flex items-center justify-between shadow-lg">
-            <div className="flex items-center gap-2.5">
+      {isProfileModalOpen && (
+        <div
+          onClick={() => setIsProfileModalOpen(false)}
+          className="fixed inset-0 z-[130] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full p-5 shadow-2xl relative max-h-[88vh] flex flex-col text-white"
+          >
+            {/* Popup Header */}
+            <div className="flex justify-between items-center pb-3 border-b border-slate-800 mb-4 shrink-0">
+              <h2 className="text-base font-bold text-white flex items-center gap-2">
+                <span>👤</span>
+                <span>
+                  {lang === 'mr' ? 'माझे संपूर्ण प्रोफाईल' : lang === 'hi' ? 'मेरी संपूर्ण प्रोफ़ाइल' : 'Complete Citizen Profile'}
+                </span>
+              </h2>
               <button
                 type="button"
-                onClick={() => setActiveTab('home')}
-                className="w-8 h-8 rounded-full bg-slate-800 text-slate-200 hover:text-white flex items-center justify-center text-sm font-bold cursor-pointer transition-all"
+                onClick={() => setIsProfileModalOpen(false)}
+                className="w-7 h-7 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center text-xs font-bold cursor-pointer"
               >
-                ←
+                ✕
               </button>
-              <h2 className="text-sm font-black text-white">
-                {lang === 'mr' ? 'माझे संपूर्ण प्रोफाईल' : lang === 'hi' ? 'मेरी संपूर्ण प्रोफ़ाइल' : 'Complete Citizen Profile'}
-              </h2>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab('home')}
-              className="text-xs px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white cursor-pointer font-bold border border-slate-700/60 transition-all"
-            >
-              ✕ {lang === 'mr' ? 'बंद करा' : lang === 'hi' ? 'बंद करें' : 'Close'}
-            </button>
-          </div>
-
-          {/* Form Area - 15 Points */}
-          <div className="flex-1 max-w-lg w-full mx-auto p-4 space-y-4 pb-32">
+            {/* Scrollable Form Area - 15 Points */}
+            <div className="overflow-y-auto space-y-4 pr-1 pb-4"></div>
             {/* 1. Photo & Identity Card */}
             <div className="p-4 rounded-2xl bg-gradient-to-b from-slate-900 to-slate-900/60 border border-slate-800 shadow-xl flex items-center gap-4">
               <div className="relative group">
@@ -3007,8 +3008,8 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
                           console.error('Avatar DB sync error:', avErr);
                         }
                       }
-                      setActiveTab('services');
-                      setTimeout(() => setActiveTab('profile'), 10);
+                      setIsProfileModalOpen(false);
+                      setTimeout(() => setIsProfileModalOpen(true), 10);
                     }}
                     className="hidden"
                   />
@@ -4422,7 +4423,7 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
                     type="button"
                     onClick={() => {
                       setIsMenuOpen(false);
-                      setActiveTab('profile');
+                      setIsProfileModalOpen(true);
                     }}
                     title="Open Citizen Profile"
                     className="w-10 h-10 rounded-full overflow-hidden border border-cyan-500/60 bg-slate-900 flex items-center justify-center text-white font-bold cursor-pointer hover:ring-2 hover:ring-cyan-400 transition-all shrink-0"
