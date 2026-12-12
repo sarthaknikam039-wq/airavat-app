@@ -2944,31 +2944,35 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
       {isProfileModalOpen && (
         <div
           onClick={() => setIsProfileModalOpen(false)}
-          className="fixed inset-0 z-[130] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in"
+          className="fixed inset-0 z-[130] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 animate-fade-in"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full p-5 shadow-2xl relative max-h-[88vh] flex flex-col text-white"
+            className="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full h-[85vh] flex flex-col overflow-hidden shadow-2xl text-white"
           >
-            {/* Popup Header */}
-            <div className="flex justify-between items-center pb-3 border-b border-slate-800 mb-4 shrink-0">
-              <h2 className="text-base font-bold text-white flex items-center gap-2">
-                <span>👤</span>
-                <span>
+            {/* Clean Header */}
+            <div className="flex justify-between items-center px-5 py-4 border-b border-slate-800 bg-slate-950/60 shrink-0">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                  </svg>
+                </div>
+                <h2 className="text-sm font-bold text-white">
                   {lang === 'mr' ? 'माझे संपूर्ण प्रोफाईल' : lang === 'hi' ? 'मेरी संपूर्ण प्रोफ़ाइल' : 'Complete Citizen Profile'}
-                </span>
-              </h2>
+                </h2>
+              </div>
               <button
                 type="button"
                 onClick={() => setIsProfileModalOpen(false)}
-                className="w-7 h-7 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center text-xs font-bold cursor-pointer"
+                className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center text-xs font-bold cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
-            {/* Scrollable Form Area - 15 Points */}
-            <div className="overflow-y-auto space-y-4 pr-1 pb-4"></div>
+            {/* Scrollable Form Area */}
+            <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4 pb-8"></div>
             {/* 1. Photo & Identity Card */}
             <div className="p-4 rounded-2xl bg-gradient-to-b from-slate-900 to-slate-900/60 border border-slate-800 shadow-xl flex items-center gap-4">
               <div className="relative group">
