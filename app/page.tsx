@@ -2836,9 +2836,10 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                 const srvName = ord.serviceName || ord.service_name || 'Service Form';
                 const genderCat = `${ord.gender || 'Male'} (${ord.category || 'Open'})`;
                 const utrNo = ord.utr || ord.utr_number || ord.txnId || '-';
-                const govtFee = Number(ord.govt_fee ?? ord.govtFee ?? 0);
-                const srvFee = Number(ord.service_fee ?? ord.serviceFee ?? 0);
-                const totalPaid = Number(ord.total_fee ?? ord.totalFee ?? ord.amount ?? (govtFee + srvFee));
+                const totalPaid = Number(ord.total_fee ?? ord.totalFee ?? ord.amount ?? 0);
+const srvFee = Number(ord.service_fee ?? ord.serviceFee ?? ord.airavat_fee ?? 0);
+const rawGovtFee = Number(ord.govt_fee ?? ord.govtFee ?? 0);
+const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
                 const subDate = ord.created_at
                   ? new Date(ord.created_at).toLocaleString('en-IN')
                   : ord.createdAt || new Date().toLocaleString('en-IN');
