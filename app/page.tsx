@@ -2944,11 +2944,11 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
       {isProfileModalOpen && (
         <div
           onClick={() => setIsProfileModalOpen(false)}
-          className="fixed inset-0 z-[130] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 animate-fade-in"
+          className="fixed inset-0 z-[9999] bg-black/85 backdrop-blur-md flex items-center justify-center p-3 touch-none"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full h-[85vh] flex flex-col overflow-hidden shadow-2xl text-white"
+            className="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full h-[85vh] flex flex-col overflow-hidden shadow-2xl text-white touch-auto"
           >
             {/* Clean Header */}
             <div className="flex justify-between items-center px-5 py-4 border-b border-slate-800 bg-slate-950/60 shrink-0">
@@ -2972,7 +2972,7 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
             </div>
 
             {/* Scrollable Form Area */}
-            <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4 pb-8"></div>
+            <div style={{ WebkitOverflowScrolling: 'touch' }} className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y p-4 space-y-4 pb-12"></div>
             {/* 1. Photo & Identity Card */}
             <div className="p-4 rounded-2xl bg-gradient-to-b from-slate-900 to-slate-900/60 border border-slate-800 shadow-xl flex items-center gap-4">
               <div className="relative group">
