@@ -2079,10 +2079,10 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 
   if (!isReady) return null;
 
-  return (<div className="h-dvh w-full overflow-hidden flex flex-col bg-slate-950 text-white font-sans selection:bg-cyan-500 selection:text-black">
-    
+  return (
+    <div className="fixed inset-0 overflow-hidden flex flex-col bg-slate-950 text-white font-sans selection:bg-cyan-500 selection:text-black">
       {/* Modern Navbar Header */}
-      <header className="shrink-0 z-40 border-b border-slate-800/80 bg-slate-950/95 backdrop-blur-xl py-1">
+      <header className="fixed top-0 left-0 right-0 z-50 border-b border-slate-800/80 bg-slate-950/95 backdrop-blur-xl py-1">
           <div className="w-full max-w-[96%] xl:max-w-[98%] mx-auto px-2 sm:px-4 py-2 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 sm:gap-4 shrink-0">
               <button 
@@ -2227,8 +2227,8 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
         </div>
       )}
 
-        {/* Main Content */}
-      <main className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain w-full max-w-[96%] xl:max-w-[98%] mx-auto px-3 sm:px-6 pt-4 pb-28 space-y-6">
+       {/* Main Content */}
+      <main className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain w-full max-w-[96%] xl:max-w-[98%] mx-auto px-3 sm:px-6 pt-20 pb-28 space-y-6">
         {!isReady || !authChecked ? (
           <div className="min-h-[60vh] flex items-center justify-center">
             <div className="w-7 h-7 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin" />
