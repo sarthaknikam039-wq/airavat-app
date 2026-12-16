@@ -267,59 +267,113 @@ export default function DocumentVaultPage() {
   }, []);
 
   const [previewDoc, setPreviewDoc] = useState<VaultDoc | null>(null);
-const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
+const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     setErrorMsg(null);
-    if (e.target.files && e.target.files[0]) {
-      const rawFile = e.target.files[0];
+    if (!e.target.files || e.target.files.length === 0) return;
+
+    const chosenFiles = Array.from(e.target.files);
+    e.target.value = "";
+
+    if (chosenFiles.length > 10) {
+      setErrorMsg(
+        lang === "en"
+          ? "You can select maximum 10 documents at one time!"
+          : lang === "hi"
+          ? "आप एक बार में अधिकतम 10 दस्तावेज़ ही चुन सकते हैं!"
+          : "एका वेळी कमाल १० कागदपत्रेच निवडता येतात!"
+      );
+      return;
+    }
+
+    const remainingSlots = MAX_DOCS_LIMIT - documents.length;
+    if (remainingSlots <= 0) {
+      setErrorMsg(
+        lang === "en"
+          ? `Vault limit reached (Max ${MAX_DOCS_LIMIT} documents). Delete old ones first.`
+          : lang === "hi"
+          ? `वॉल्ट की अधिकतम सीमा (${MAX_DOCS_LIMIT} दस्तावेज़) पूरी हो गई है!`
+          : `व्हॉल्टची कमाल ${MAX_DOCS_LIMIT} कागदपत्रांची मर्यादा पूर्ण झाली आहे!`
+      );
+      return;
+    }
+
+    if (chosenFiles.length > remainingSlots) {
+      setErrorMsg(
+        lang === "en"
+          ? `Only ${remainingSlots} slots left in your Vault (Max ${MAX_DOCS_LIMIT} docs).`
+          : lang === "hi"
+          ? `आपके वॉल्ट में केवल ${remainingSlots} जगह शेष है!`
+          : `तुमच्या व्हॉल्टमध्ये फक्त ${remainingSlots} कागदपत्रांची जागा शिल्लक आहे!`
+      );
+      return;
+    }
+
+    // Confirmation Popup dakhavnyasathi pendingFiles set kara
+    setPendingFiles(chosenFiles);
+  };
+
+  const handleConfirmSavePending = async () => {
+    if (pendingFiles.length === 0) return;
+    const filesToProcess = [...pendingFiles];
+    setPendingFiles([]);
+    setErrorMsg(null);
+
+    let workingDocs = [...documents];
+    const newlyCreatedDocs: VaultDoc[] = [];
+
+    for (let i = 0; i < filesToProcess.length; i++) {
+      const rawFile = filesToProcess[i];
       const file = await compressImageUnder500KB(rawFile);
-      const limitErr = validateVaultLimits(file, documents);
+
+      const limitErr = validateVaultLimits(file, workingDocs);
       if (limitErr) {
         setErrorMsg(limitErr);
-        return;
+        break;
       }
 
-      if (documents.length >= MAX_DOCS_LIMIT) {
+      if (workingDocs.length >= MAX_DOCS_LIMIT) {
         setErrorMsg(`व्हॉल्टमध्ये कमाल ${MAX_DOCS_LIMIT} कागदपत्रे सेव्ह करता येतात.`);
-        return;
+        break;
       }
 
       const previewUrl = URL.createObjectURL(file);
-      const formattedSize = `${(file.size / 1024).toFixed(1)} KB`;
-
+      const formattedSize = `${Math.max(1, Number((file.size / 1024).toFixed(1)))} KB`;
       const rawTitle = file.name.replace(/\.[^/.]+$/, "");
       const shortTitle = rawTitle.length > 18 ? rawTitle.slice(0, 18) + "..." : rawTitle;
-      const shortFileName = file.name.length > 22 ? file.name.slice(0, 15) + "..." + file.name.slice(-6) : file.name;
+      const shortFileName =
+        file.name.length > 22 ? file.name.slice(0, 15) + "..." + file.name.slice(-6) : file.name;
 
-      const saveDocWithUrl = (resolvedDataUrl: string) => {
-        const newDoc: VaultDoc = {
-          id: "DOC-" + Date.now(),
-          bytes: file.size,
-          name: shortTitle,
-          type: file.type || "Document",
-          size: formattedSize,
-          category: "User Upload",
-          fileName: shortFileName,
-          fileUrl: previewUrl,
-          data_url: resolvedDataUrl,
-          updatedAt: new Date().toISOString().split("T")[0],
-        };
+      const resolvedDataUrl: string = await new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () =>
+          resolve(typeof reader.result === "string" ? reader.result : previewUrl);
+        reader.onerror = () => resolve(previewUrl);
+        reader.readAsDataURL(file);
+      });
 
-        const updated = [newDoc, ...documents];
-        setDocuments(updated);
-        try {
-          localStorage.setItem(getVaultStorageKey(), JSON.stringify(updated));
-        } catch (err) {}
+      const newDoc: VaultDoc = {
+        id: `DOC-${Date.now()}-${i}`,
+        bytes: file.size,
+        name: shortTitle,
+        type: file.type || "Document",
+        size: formattedSize,
+        category: "User Upload",
+        fileName: shortFileName,
+        fileUrl: previewUrl,
+        data_url: resolvedDataUrl,
+        updatedAt: new Date().toISOString().split("T")[0],
       };
 
-      const reader = new FileReader();
-      reader.onload = () => {
-        const resultStr = typeof reader.result === "string" ? reader.result : previewUrl;
-        saveDocWithUrl(resultStr);
-      };
-      reader.onerror = () => {
-        saveDocWithUrl(previewUrl);
-      };
-      reader.readAsDataURL(file);
+      workingDocs = [newDoc, ...workingDocs];
+      newlyCreatedDocs.push(newDoc);
+    }
+
+    if (newlyCreatedDocs.length > 0) {
+      setDocuments(workingDocs);
+      try {
+        localStorage.setItem(getVaultStorageKey(), JSON.stringify(workingDocs));
+      } catch (err) {}
     }
   };
 
@@ -449,6 +503,7 @@ const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
             type="file"
             id="vault-file-upload"
             accept="image/*,application/pdf"
+            multiple
             onChange={handleFileUpload}
             className="hidden"
           />
@@ -551,7 +606,79 @@ const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
           </div>
         </div>
       </main>
+{/* Confirm Save Documents Popup (Marathi / Hindi / English) */}
+      {pendingFiles.length > 0 && (
+        <div
+          onClick={() => setPendingFiles([])}
+          className="fixed inset-0 z-[110] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-slate-900 border border-cyan-500/40 rounded-3xl max-w-sm w-full p-6 shadow-[0_0_35px_rgba(6,182,212,0.25)] space-y-4"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-2xl bg-cyan-500/15 border border-cyan-500/40 flex items-center justify-center text-2xl shrink-0">
+                🔐
+              </div>
+              <div>
+                <h3 className="text-base font-black text-white">
+                  {lang === "en"
+                    ? "Save to Document Vault?"
+                    : lang === "hi"
+                    ? "क्या आप इसे वॉल्ट में सेव करना चाहते हैं?"
+                    : "व्हॉल्टमध्ये सेव्ह करायचे का?"}
+                </h3>
+                <p className="text-xs text-cyan-300 font-semibold">
+                  {lang === "en"
+                    ? `${pendingFiles.length} file(s) selected (Max 10 at once)`
+                    : lang === "hi"
+                    ? `${pendingFiles.length} फ़ाइल चुनी गई (एक बार में अधिकतम 10)`
+                    : `${pendingFiles.length} फाईल निवडल्या आहेत (एका वेळी कमाल १०)`}
+                </p>
+              </div>
+            </div>
 
+            <p className="text-xs text-slate-300 leading-relaxed">
+              {lang === "en"
+                ? "Are you sure you want to save these selected documents to your Airavat Vault? Photos will be auto-compressed under 500 KB."
+                : lang === "hi"
+                ? "क्या आप वाकई चुने गए दस्तावेज़ अपने ऐरावत वॉल्ट में सेव करना चाहते हैं? फ़ोटो अपने आप 500 KB से कम हो जाएंगे।"
+                : "तुम्ही निवडलेली ही कागदपत्रे तुमच्या ऐरावत व्हॉल्टमध्ये खरोखर सेव्ह करणार आहात का? फोटो आपोआप ५०० KB च्या आत कॉम्प्रेस होतील."}
+            </p>
+
+            {/* Selected file names preview list */}
+            <div className="max-h-32 overflow-y-auto bg-slate-950/90 border border-slate-800 rounded-xl p-2.5 space-y-1.5">
+              {pendingFiles.map((f, idx) => (
+                <div key={idx} className="flex items-center justify-between text-[11px] text-slate-300">
+                  <span className="truncate max-w-[190px]">📄 {f.name}</span>
+                  <span className="text-cyan-400 font-mono shrink-0">
+                    {(f.size / (1024 * 1024) >= 1
+                      ? (f.size / (1024 * 1024)).toFixed(1) + " MB"
+                      : Math.round(f.size / 1024) + " KB")}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setPendingFiles([])}
+                className="flex-1 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl transition cursor-pointer"
+              >
+                {lang === "en" ? "Cancel" : lang === "hi" ? "रद्द करें" : "रद्द करा"}
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmSavePending}
+                className="flex-1 py-2.5 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 text-xs font-black rounded-xl shadow-lg shadow-cyan-500/25 transition cursor-pointer"
+              >
+                {lang === "en" ? "✓ Yes, Save" : lang === "hi" ? "✓ हाँ, सेव करें" : "✓ हो, सेव्ह करा"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {/* Single Unified Preview Modal */}
       {previewDoc && (
         <div
