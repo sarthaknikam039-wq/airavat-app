@@ -2079,8 +2079,8 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 
   if (!isReady) return null;
 
-  return (
-    <div className="h-dvh w-full overflow-hidden flex flex-col bg-slate-950 text-white font-sans selection:bg-cyan-500 selection:text-black">
+  return (<div className="h-dvh w-full overflow-hidden flex flex-col bg-slate-950 text-white font-sans selection:bg-cyan-500 selection:text-black">
+    
       {/* Modern Navbar Header */}
       <header className="shrink-0 z-40 border-b border-slate-800/80 bg-slate-950/95 backdrop-blur-xl py-1">
           <div className="w-full max-w-[96%] xl:max-w-[98%] mx-auto px-2 sm:px-4 py-2 flex items-center justify-between gap-4">
@@ -2428,7 +2428,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                     type="button"
                     onClick={() => {
                       const el = document.getElementById('services-grid-anchor');
-                      el?.scrollIntoView({ behavior: 'smooth' });
+                      el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                     }}
                     className="self-start md:self-auto px-3.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-cyan-400 hover:text-cyan-300 text-xs font-semibold border border-slate-700/60 transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
                   >
