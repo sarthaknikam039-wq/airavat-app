@@ -1548,6 +1548,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
  const fLang = formDict[((language || lang) as 'mr' | 'hi' | 'en') || 'mr'];
 
   const [sessionUser, setSessionUser] = useState<any>(null);
+  const [authChecked, setAuthChecked] = useState(false);
   const [emailInput, setEmailInput] = useState('');
   const [otpInput, setOtpInput] = useState('');
   const [otpSent, setOtpSent] = useState(false);
@@ -1801,8 +1802,11 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
     let mounted = true;
     async function checkUser() {
       const { data: { session } } = await supabase.auth.getSession();
-      if (mounted && session?.user) {
-        setSessionUser(session.user);
+      if (mounted) {
+        if (session?.user) {
+          setSessionUser(session.user);
+        }
+        setAuthChecked(true);
       }
     }
     checkUser();
@@ -2224,8 +2228,12 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
       )}
 
         {/* Main Content */}
-      <main className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain w-full max-w-[96%] xl:max-w-[98%] mx-auto px-3 sm:px-6 pt-20 pb-28 space-y-6">
-        {isReady && !sessionUser ? (
+      <main className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain w-full max-w-[96%] xl:max-w-[98%] mx-auto px-3 sm:px-6 pt-4 pb-28 space-y-6">
+        {!isReady || !authChecked ? (
+          <div className="min-h-[60vh] flex items-center justify-center">
+            <div className="w-7 h-7 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin" />
+          </div>
+        ) : !sessionUser ? (
           <div className="max-w-md mx-auto p-6 rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl space-y-5 my-8">
             <div className="text-center space-y-1">
               <h2 className="text-xl font-bold text-white">{t[lang].loginTitle}</h2>
