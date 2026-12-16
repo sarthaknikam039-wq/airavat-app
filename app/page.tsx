@@ -2136,7 +2136,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
             <div className="absolute right-0 mt-1.5 w-32 bg-slate-900 border border-slate-700 rounded-lg shadow-xl py-1 z-50">
               <button
                 type="button"
-                onClick={() => { setLang('mr'); setIsLangDropdownOpen(false); }}
+                onClick={() => { setLang('mr'); localStorage.setItem('airavat_lang', 'mr'); setIsLangDropdownOpen(false); }}
                 className="w-full text-left px-3 py-2 text-xs hover:bg-slate-800 transition-colors flex items-center justify-between text-slate-200"
               >
                 <span>मराठी</span>
@@ -2144,7 +2144,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
               </button>
               <button
                 type="button"
-                onClick={() => { setLang('hi'); setIsLangDropdownOpen(false); }}
+                onClick={() => { setLang('hi'); localStorage.setItem('airavat_lang', 'hi'); setIsLangDropdownOpen(false); }}
                 className="w-full text-left px-3 py-2 text-xs hover:bg-slate-800 transition-colors flex items-center justify-between text-slate-200"
               >
                 <span>हिन्दी</span>
@@ -2152,7 +2152,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
               </button>
               <button
                 type="button"
-                onClick={() => { setLang('en'); setIsLangDropdownOpen(false); }}
+                onClick={() => { setLang('en'); localStorage.setItem('airavat_lang', 'en'); setIsLangDropdownOpen(false); }}
                 className="w-full text-left px-3 py-2 text-xs hover:bg-slate-800 transition-colors flex items-center justify-between text-slate-200"
               >
                 <span>English</span>

@@ -412,40 +412,10 @@ const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 md:gap-3">
-            <div className="flex items-center gap-1 bg-slate-950 border border-slate-800 p-1 rounded-xl text-xs">
-              <button
-                type="button"
-                onClick={() => handleLangChange("mr")}
-                className={`px-2 py-0.5 rounded-lg transition font-bold ${
-                  lang === "mr" ? "bg-blue-600 text-white shadow-md" : "text-slate-400 hover:text-white"
-                }`}
-              >
-                मराठी
-              </button>
-              <button
-                type="button"
-                onClick={() => handleLangChange("hi")}
-                className={`px-2 py-0.5 rounded-lg transition font-bold ${
-                  lang === "hi" ? "bg-blue-600 text-white shadow-md" : "text-slate-400 hover:text-white"
-                }`}
-              >
-                हिंदी
-              </button>
-              <button
-                type="button"
-                onClick={() => handleLangChange("en")}
-                className={`px-2 py-0.5 rounded-lg transition font-bold ${
-                  lang === "en" ? "bg-blue-600 text-white shadow-md" : "text-slate-400 hover:text-white"
-                }`}
-              >
-                English
-              </button>
-            </div>
-
+          <div className="flex items-center">
             <button
               onClick={() => router.push("/")}
-              className="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3.5 py-2 rounded-xl transition font-semibold"
+              className="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3.5 py-2 rounded-xl transition font-semibold cursor-pointer"
             >
               {ui.backBtn}
             </button>
@@ -722,7 +692,7 @@ const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
                   download={previewDoc.name || "airavat-doc.jpg"}
                   className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-lg cursor-pointer"
                 >
-                  ⬇ फोटो डाऊनलोड करा (Download)
+                  ⬇ {ui.downloadBtn}
                 </a>
               )}
               <button
@@ -730,7 +700,7 @@ const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
                 onClick={() => setPreviewDoc(null)}
                 className="px-5 py-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-xl cursor-pointer"
               >
-                बंद करा (Close)
+                {ui.closeBtn}
               </button>
             </div>
           </div>
