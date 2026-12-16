@@ -85,7 +85,15 @@ interface VaultDoc {
 
 export default function DocumentVaultPage() {
   /* airavat_lang_sync_state */
-  const [lang, setLang] = useState<"mr" | "hi" | "en">("mr");
+  const [lang, setLang] = useState<"mr" | "hi" | "en">(() => {
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem("airavat_lang");
+      if (saved === "mr" || saved === "hi" || saved === "en") {
+        return saved;
+      }
+    }
+    return "mr";
+  });
   useEffect(() => {
     const active = (localStorage.getItem("airavat_lang") || "mr") as "mr" | "hi" | "en";
     if (active === "mr" || active === "hi" || active === "en") {
