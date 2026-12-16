@@ -2224,7 +2224,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
       )}
 
         {/* Main Content */}
-      <main className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain w-full max-w-[96%] xl:max-w-[98%] mx-auto px-3 sm:px-6 pt-4 pb-28 space-y-6">
+      <main className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain w-full max-w-[96%] xl:max-w-[98%] mx-auto px-3 sm:px-6 pt-20 pb-28 space-y-6">
         {isReady && !sessionUser ? (
           <div className="max-w-md mx-auto p-6 rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl space-y-5 my-8">
             <div className="text-center space-y-1">
@@ -2972,7 +2972,7 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
             </div>
 
             {/* Scrollable Form Area */}
-            <div style={{ WebkitOverflowScrolling: 'touch' }} className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y p-4 space-y-4 pb-12"></div>
+         <div style={{ WebkitOverflowScrolling: 'touch' }} className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y p-4 space-y-4 pb-12">
             {/* 1. Photo & Identity Card */}
             <div className="p-4 rounded-2xl bg-gradient-to-b from-slate-900 to-slate-900/60 border border-slate-800 shadow-xl flex items-center gap-4">
               <div className="relative group">
@@ -3395,6 +3395,7 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
                 </button>
               </div>
             </form>
+          </div>
           </div>
           </div>
       )}
