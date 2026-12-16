@@ -7,6 +7,65 @@ import { useRouter } from "next/navigation";
 type Lang = "mr" | "hi" | "en";
 
 const MAX_SINGLE_FILE_KB = 500;
+
+const compressImageUnder500KB = (file: File): Promise<File> => {
+  return new Promise((resolve) => {
+    if (!file.type.startsWith("image/") || file.size <= MAX_SINGLE_FILE_KB * 1024) {
+      resolve(file);
+      return;
+    }
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = (event) => {
+      const img = new Image();
+      img.src = event.target?.result as string;
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        let width = img.width;
+        let height = img.height;
+        const MAX_DIM = 1600;
+        if (width > MAX_DIM || height > MAX_DIM) {
+          if (width > height) {
+            height = Math.round((height * MAX_DIM) / width);
+            width = MAX_DIM;
+          } else {
+            width = Math.round((width * MAX_DIM) / height);
+            height = MAX_DIM;
+          }
+        }
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx?.drawImage(img, 0, 0, width, height);
+
+        let quality = 0.88;
+        const attempt = () => {
+          canvas.toBlob(
+            (blob) => {
+              if (!blob) return resolve(file);
+              if (blob.size <= MAX_SINGLE_FILE_KB * 1024 || quality <= 0.3) {
+                resolve(
+                  new File([blob], file.name.replace(/\.[^/.]+$/, ".jpg"), {
+                    type: "image/jpeg",
+                    lastModified: Date.now(),
+                  })
+                );
+              } else {
+                quality -= 0.1;
+                attempt();
+              }
+            },
+            "image/jpeg",
+            quality
+          );
+        };
+        attempt();
+      };
+      img.onerror = () => resolve(file);
+    };
+    reader.onerror = () => resolve(file);
+  });
+};
 const MAX_TOTAL_VAULT_MB = 10;
 const MAX_DOCS_LIMIT = 50;
 
@@ -44,8 +103,8 @@ export default function DocumentVaultPage() {
 
   /* airavat_vault_storage_rules */
   const validateVaultLimits = (file: File, currentDocs: any[]) => {
-    if (file.size > MAX_SINGLE_FILE_KB * 1024) {
-      return "एका फोटोची साईझ कमाल ५०० KB पेक्षा जास्त नसावी!";
+    if (!file.type.startsWith("image/") && file.size > MAX_SINGLE_FILE_KB * 1024) {
+      return "PDF फाईलची साईझ कमाल ५०० KB पेक्षा जास्त नसावी!";
     }
     const totalBytes = currentDocs.reduce((acc: number, d: any) => {
       const b = d.bytes || (d.data_url ? d.data_url.length * 0.75 : 0);
@@ -208,11 +267,11 @@ export default function DocumentVaultPage() {
   }, []);
 
   const [previewDoc, setPreviewDoc] = useState<VaultDoc | null>(null);
-
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     setErrorMsg(null);
     if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
+      const rawFile = e.target.files[0];
+      const file = await compressImageUnder500KB(rawFile);
       const limitErr = validateVaultLimits(file, documents);
       if (limitErr) {
         setErrorMsg(limitErr);
@@ -227,15 +286,19 @@ export default function DocumentVaultPage() {
       const previewUrl = URL.createObjectURL(file);
       const formattedSize = `${(file.size / 1024).toFixed(1)} KB`;
 
+      const rawTitle = file.name.replace(/\.[^/.]+$/, "");
+      const shortTitle = rawTitle.length > 18 ? rawTitle.slice(0, 18) + "..." : rawTitle;
+      const shortFileName = file.name.length > 22 ? file.name.slice(0, 15) + "..." + file.name.slice(-6) : file.name;
+
       const saveDocWithUrl = (resolvedDataUrl: string) => {
         const newDoc: VaultDoc = {
           id: "DOC-" + Date.now(),
           bytes: file.size,
-          name: file.name.split(".")[0],
+          name: shortTitle,
           type: file.type || "Document",
           size: formattedSize,
           category: "User Upload",
-          fileName: file.name,
+          fileName: shortFileName,
           fileUrl: previewUrl,
           data_url: resolvedDataUrl,
           updatedAt: new Date().toISOString().split("T")[0],
@@ -277,17 +340,22 @@ export default function DocumentVaultPage() {
     }
   };
 
-  return (
-    <div className="min-h-screen bg-slate-950 text-white font-sans pb-16">
+ return (
+    <div className="fixed inset-0 overflow-y-auto overflow-x-hidden bg-slate-950 text-white font-sans pb-24">
       <header className="sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-4 md:px-8 py-3.5 shadow-xl">
         <div className="max-w-5xl mx-auto flex items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <span className="text-2xl font-black tracking-wider text-blue-500">
-              AIRAVAT
-            </span>
-            <span className="text-xs bg-blue-950 text-blue-300 border border-blue-800 px-2.5 py-0.5 rounded-full font-bold">
-              Vault 🔐
-            </span>
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-[0_0_15px_rgba(6,182,212,0.45)] shrink-0">
+              <span className="text-base">🔐</span>
+            </div>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:gap-2">
+              <span className="text-lg sm:text-2xl font-black tracking-wide bg-gradient-to-r from-white via-cyan-200 to-blue-400 bg-clip-text text-transparent leading-none">
+                AIRAVAT SEVA
+              </span>
+              <span className="w-fit mt-0.5 sm:mt-0 text-[10px] bg-cyan-950/90 text-cyan-300 border border-cyan-500/40 px-2.5 py-0.5 rounded-full font-extrabold tracking-wider uppercase">
+                Doc Vault
+              </span>
+            </div>
           </div>
 
           <div className="flex items-center gap-2 md:gap-3">
@@ -430,17 +498,17 @@ export default function DocumentVaultPage() {
                     </div>
                   )}
 
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <h4 className="text-sm font-bold text-white flex items-center gap-2">
-                      {doc.name}
+                      <span className="truncate max-w-[165px] sm:max-w-[260px] block">{doc.name}</span>
                       {(doc.fileUrl || doc.data_url) && (
-                        <span className="text-[10px] bg-blue-950 text-blue-400 border border-blue-800/60 px-2 py-0.5 rounded-md font-normal">
+                        <span className="text-[10px] bg-blue-950 text-blue-400 border border-blue-800/60 px-2 py-0.5 rounded-md font-normal shrink-0">
                           {ui.liveBadge}
                         </span>
                       )}
                     </h4>
-                    <p className="text-xs text-slate-400">
-                      {doc.fileName} • <span className="text-blue-400">{doc.category}</span> • Updated: {doc.updatedAt}
+                    <p className="text-xs text-slate-400 truncate max-w-[220px] sm:max-w-[340px]">
+                      {doc.fileName} • <span className="text-blue-400">{doc.category}</span> • {doc.updatedAt}
                     </p>
                   </div>
                 </div>
