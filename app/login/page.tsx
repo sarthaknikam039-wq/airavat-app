@@ -362,7 +362,7 @@ export default function AiravatLoginPage() {
       localStorage.setItem('airavat_session_unlocked', 'true');
       setShowWelcomeAnim(true);
       redirectTimeoutRef.current = setTimeout(() => {
-        window.location.replace('/');
+        window.location.replace(localStorage.getItem('airavat_last_route') || '/');
       }, 1800);
     } catch (err: any) {
       setErrorMsg('Database save error: ' + err.message);
@@ -393,7 +393,7 @@ export default function AiravatLoginPage() {
         localStorage.setItem('airavat_session_unlocked', 'true');
         setShowWelcomeAnim(true);
         redirectTimeoutRef.current = setTimeout(() => {
-          window.location.replace('/');
+          window.location.replace(localStorage.getItem('airavat_last_route') || '/');
         }, 1800);
       } else {
         setErrorMsg(t.errWrongPin);

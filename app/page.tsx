@@ -1624,6 +1624,10 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
             setRzpPaymentId(verifyData.paymentId);
             setUtrNumber(verifyData.paymentId);
             setRzpStatus('PAID');
+            if (typeof window !== 'undefined') {
+              localStorage.setItem('airavat_paid_order', verifyData.orderId);
+              localStorage.setItem('airavat_paid_id', verifyData.paymentId);
+            }
           } else {
             setRzpStatus('FAILED');
           }
