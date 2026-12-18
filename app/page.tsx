@@ -1558,6 +1558,98 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 
   const [paymentState, setPaymentState] = useState<'IDLE' | 'VERIFYING' | 'SUCCESS'>('IDLE');
   const [utrNumber, setUtrNumber] = useState('');
+  /* AIRAVAT Automatic Razorpay States */
+  const [rzpStatus, setRzpStatus] = useState<'PENDING' | 'PAID' | 'FAILED'>('PENDING');
+  const [rzpOrderId, setRzpOrderId] = useState<string>('');
+  const [rzpPaymentId, setRzpPaymentId] = useState<string>('');
+  const [isRzpPaying, setIsRzpPaying] = useState<boolean>(false);
+
+  const isPaymentVerified = rzpStatus === 'PAID' && Boolean(rzpPaymentId);
+
+  const loadRazorpayScript = () =>
+    new Promise<boolean>((resolve) => {
+      if (typeof window !== 'undefined' && (window as any).Razorpay) return resolve(true);
+      const script = document.createElement('script');
+      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      script.onload = () => resolve(true);
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
+    });
+
+  const handleStartRazorpayPayment = async () => {
+    setIsRzpPaying(true);
+    setRzpStatus('PENDING');
+    try {
+      const loaded = await loadRazorpayScript();
+      if (!loaded) {
+        alert(lang === 'en' ? 'Razorpay failed to load. Check internet.' : 'Razorpay लोड झाले नाही. इंटरनेट तपासा.');
+        setIsRzpPaying(false);
+        return;
+      }
+
+      const orderRes = await fetch('/api/razorpay/create-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount: activeTotalFee, receiptId: `ARV_${Date.now()}` }),
+      });
+      const orderData = await orderRes.json();
+
+      if (!orderData.orderId) {
+        alert(lang === 'en' ? 'Could not create payment order.' : 'पेमेंट ऑर्डर तयार करता आली नाही.');
+        setIsRzpPaying(false);
+        return;
+      }
+
+      const options = {
+        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+        amount: orderData.amount,
+        currency: orderData.currency || 'INR',
+        name: 'AIRAVAT SEVA',
+        description: activeSrv?.name || 'Digital Citizen Service',
+        order_id: orderData.orderId,
+        handler: async function (response: any) {
+          const verifyRes = await fetch('/api/razorpay/verify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+            }),
+          });
+          const verifyData = await verifyRes.json();
+
+          if (verifyData.verified) {
+            setRzpOrderId(verifyData.orderId);
+            setRzpPaymentId(verifyData.paymentId);
+            setUtrNumber(verifyData.paymentId);
+            setRzpStatus('PAID');
+          } else {
+            setRzpStatus('FAILED');
+          }
+          setIsRzpPaying(false);
+        },
+        modal: {
+          ondismiss: function () {
+            setRzpStatus('PENDING');
+            setIsRzpPaying(false);
+          },
+        },
+        prefill: { name: custName || '', contact: custMobile || '', email: sessionUser?.email || '' },
+        theme: { color: '#06b6d4' },
+      };
+
+      const rzp = new (window as any).Razorpay(options);
+      rzp.on('payment.failed', () => {
+        setRzpStatus('FAILED');
+        setIsRzpPaying(false);
+      });
+      rzp.open();
+    } catch (err) {
+      setRzpStatus('FAILED');
+      setIsRzpPaying(false);
+    }
+  };
   const [paymentProofImage, setPaymentProofImage] = useState<string>('');
   const [previewPaymentProof, setPreviewPaymentProof] = useState<boolean>(false);
   const [receiptData, setReceiptData] = useState<{
@@ -3906,162 +3998,41 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
                         </div>
                       </div>
 
-                      <div className="block sm:hidden space-y-1.5">
-                        <label className="text-[11px] font-semibold text-slate-400">
+                      {/* AIRAVAT Automatic Razorpay Payment Gateway */}
+                      <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-3 text-center">
+                        <div className="text-xs font-semibold text-slate-300">
                           {(language || lang) === 'en'
-                            ? 'Pay directly using UPI app:'
+                            ? 'Pay securely via UPI, GPay, PhonePe, Paytm, Card or Net Banking:'
                             : (language || lang) === 'hi'
-                            ? 'ऐप चुनकर सीधे भुगतान करें:'
-                            : 'ॲप निवडून थेट भरा:'}
-                        </label>
-                        <a
-                          href={`upi://pay?pa=8468833685@axl&pn=AIRAVAT&am=${activeTotalFee}&cu=INR&mode=02&tn=${encodeURIComponent(selectedService?.name || 'AiravatSeva')}`}
-                          className="block text-center py-2.5 px-3 bg-gradient-to-r from-cyan-600 to-blue-600 text-white shadow-lg rounded-xl text-xs font-bold hover:opacity-95 transition-all"
-                        >
-                          <span>
-                            {(language || lang) === 'en'
-                              ? 'Pay via PhonePe / GPay / Paytm →'
-                              : (language || lang) === 'hi'
-                              ? 'PhonePe / GPay / Paytm द्वारा पेमेंट करें →'
-                              : 'PhonePe / GPay / Paytm द्वारे Pay करा →'}
-                          </span>
-                        </a>
-                      </div>
-
-                      <div className="bg-slate-950 border border-slate-800 rounded-2xl p-3 text-center space-y-2">
-                        <span className="text-[11px] text-slate-400 block">{fLang.scanText}</span>
-                        <div className="bg-white p-2.5 rounded-xl inline-block shadow-md">
-                          <img
-                            src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(
-                              `upi://pay?pa=8468833685@axl&pn=AIRAVAT&am=${activeTotalFee}&cu=INR&mode=02&tn=${encodeURIComponent(selectedService?.name || 'AiravatSeva')}`
-                            )}`}
-                            alt="AIRAVAT Payment QR"
-                            className="w-36 h-36 object-contain mx-auto"
-                          />
-                        </div>
-                        <p className="text-[11px] font-mono text-cyan-400 font-bold">UPI ID: 8468833685@axl</p>
-                      </div>
-
-                      <div className="bg-slate-950 border border-slate-800 p-3 rounded-2xl space-y-1.5">
-                        <label className="text-xs font-semibold text-slate-300 block">
-                          {fLang.utrText}
-                        </label>
-                        <input
-                          type="text"
-                          maxLength={12}
-                          placeholder={lang === 'en' ? 'e.g. 4321XXXXXXXX' : lang === 'hi' ? 'जैसे 4321XXXXXXXX' : 'उदा. 4321XXXXXXXX'}
-                          value={utrNumber}
-                          onChange={(e) => setUtrNumber(e.target.value.replace(/[^0-9]/g, ''))}
-                          className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs font-mono tracking-wider focus:outline-none focus:border-cyan-500"
-                        />
-                      </div>
-                      {/* Screenshot Upload with Preview and Remove */}
-                      <div className="bg-slate-950 border border-slate-800 p-3 rounded-2xl space-y-2">
-                        <div className="flex items-center justify-between">
-                          <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-  <span>📸</span>
-  <span>
-    {(language || lang) === 'en'
-      ? 'Payment Receipt Screenshot (Mandatory):'
-      : (language || lang) === 'hi'
-      ? 'पेमेंट रसीद का स्क्रीनशॉट (अनिवार्य):'
-      : 'पेमेंट पावतीचा स्क्रीनशॉट (अनिवार्य):'}
-  </span>
-</label>
-                         {paymentProofImage && (
-                            <span className="text-[10px] text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                              {lang === 'en' ? '✓ Attached' : lang === 'hi' ? '✓ जोड़ा गया' : '✓ जोडले'}
-                            </span>
-                          )}
+                            ? 'UPI, GPay, PhonePe, Paytm, कार्ड या नेट बैंकिंग से सुरक्षित भुगतान करें:'
+                            : 'UPI, GPay, PhonePe, Paytm, कार्ड किंवा नेट बँकिंगने सुरक्षित पेमेंट करा:'}
                         </div>
 
-                        {!paymentProofImage ? (
-                          <label className="border-2 border-dashed border-slate-700 hover:border-cyan-500/60 rounded-xl p-3 flex flex-col items-center justify-center cursor-pointer bg-slate-900/40 hover:bg-slate-900 transition-all">
-                            <span className="text-lg mb-1">📁</span>
-<span className="text-xs text-slate-300 font-semibold">
-  {(language || lang) === 'en'
-    ? 'Click here to upload receipt screenshot'
-    : (language || lang) === 'hi'
-    ? 'रसीद का स्क्रीनशॉट अपलोड करने के लिए क्लिक करें'
-    : 'पावतीचा फोटो निवडण्यासाठी येथे क्लिक करा'}
-</span>
-<span className="text-[10px] text-slate-500 mt-0.5">
-  {(language || lang) === 'en'
-    ? 'Only JPG, PNG (Max 5MB)'
-    : (language || lang) === 'hi'
-    ? 'केवल JPG, PNG (अधिकतम 5MB)'
-    : 'फक्त JPG, PNG (कमाल 5MB)'}
-</span>
-                            <input
-  type="file"
-  accept="image/png, image/jpeg, image/jpg"
-  className="hidden"
-  onChange={(e) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const img = new Image();
-        img.src = event.target?.result as string;
-        img.onload = () => {
-          // फोटो लहान करण्यासाठी बॅकग्राउंड कॅनव्हास
-          const canvas = document.createElement('canvas');
-          const MAX_WIDTH = 600;
-          const scaleSize = MAX_WIDTH / img.width;
-          canvas.width = MAX_WIDTH;
-          canvas.height = img.height * scaleSize;
-
-          const ctx = canvas.getContext('2d');
-          ctx?.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-          // कॉम्प्रेस करून ५०-६० KB ची सुरक्षित इमेज तयार होते
-          const compressedBase64 = canvas.toDataURL('image/jpeg', 0.6);
-          setPaymentProofImage(compressedBase64);
-        };
-      };
-      reader.readAsDataURL(file);
-    }
-  }}
-/>
-                          </label>
+                        {!isPaymentVerified ? (
+                          <button
+                            type="button"
+                            disabled={isRzpPaying}
+                            onClick={handleStartRazorpayPayment}
+                            className="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-black text-sm shadow-lg shadow-cyan-500/25 transition-all cursor-pointer disabled:opacity-60"
+                          >
+                            {isRzpPaying
+                              ? (lang === 'en' ? '⏳ Processing Payment...' : lang === 'hi' ? '⏳ भुगतान प्रक्रिया जारी...' : '⏳ पेमेंट प्रक्रिया सुरू आहे...')
+                              : `💳 Pay ₹${activeTotalFee} Securely →`}
+                          </button>
                         ) : (
-                          <div className="p-2.5 bg-slate-900 border border-cyan-500/30 rounded-xl flex items-center justify-between gap-3">
-                            <div 
-                              onClick={() => setPreviewPaymentProof(true)}
-                              className="flex items-center gap-2.5 cursor-pointer"
-                            >
-                              <img
-                                src={paymentProofImage}
-                                alt="Proof"
-                                className="w-11 h-11 object-cover rounded-lg border border-cyan-500/40 hover:scale-105 transition-transform"
-                              />
-                              <div>
-                                <p className="text-xs font-bold text-white">
-                                  {(language || lang) === 'en' ? 'Receipt Attached ✓' : (language || lang) === 'hi' ? 'रसीद जोड़ी गई ✓' : 'पावती जोडली आहे ✓'}
-                                </p>
-                                <p className="text-[10px] text-slate-400">
-                                  {(language || lang) === 'en' ? 'Click to inspect / review' : (language || lang) === 'hi' ? 'देखने के लिए टैप करें' : 'तपासण्यासाठी फोटोवर क्लिक करा'}
-                                </p>
-                              </div>
+                          <div className="p-3 rounded-xl bg-emerald-950/60 border border-emerald-500/50 text-emerald-300 text-xs font-bold space-y-1">
+                            <div>
+                              {lang === 'en' ? '✅ Payment Successful!' : lang === 'hi' ? '✅ भुगतान सफल!' : '✅ पेमेंट यशस्वी!'}
                             </div>
-                            <div className="flex items-center gap-1.5">
-                              {/* He navin View/Review button */}
-                              <button
-                                type="button"
-                                onClick={() => setPreviewPaymentProof(true)}
-                                className="px-2.5 py-1 bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 text-xs font-bold rounded-lg cursor-pointer"
-                              >
-                                {(language || lang) === 'en' ? '👁️ View' : (language || lang) === 'hi' ? '👁️ देखें' : '👁️ पहा'}
-                              </button>
-                              {/* Tujha already aslele Remove button */}
-                              <button
-                                type="button"
-                                onClick={() => setPaymentProofImage('')}
-                                className="px-2 py-1 bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 text-xs font-bold rounded-lg cursor-pointer"
-                              >
-                                {(language || lang) === 'en' ? '✕ Remove' : (language || lang) === 'hi' ? '✕ हटाएं' : '✕ काढा'}
-                              </button>
+                            <div className="text-[11px] font-mono text-emerald-200/90">
+                              Payment ID: {rzpPaymentId}
                             </div>
+                          </div>
+                        )}
+
+                        {rzpStatus === 'FAILED' && (
+                          <div className="p-2.5 rounded-xl bg-rose-950/60 border border-rose-700/70 text-rose-300 text-xs font-semibold">
+                            {lang === 'en' ? '❌ Payment Failed. Try again.' : lang === 'hi' ? '❌ भुगतान विफल।' : '❌ पेमेंट अयशस्वी झाले.'}
                           </div>
                         )}
                       </div>
@@ -4091,21 +4062,11 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
                        <button
                           type="button"
                           onClick={async () => {
-                            // १. १२ अंकी UTR तपासणी
-                            if (utrNumber.trim().length !== 12) {
+                            if (!isPaymentVerified || !rzpPaymentId) {
                               return alert(
                                 language === 'en'
-                                  ? 'Please enter valid 12-digit UTR number!'
-                                  : 'कृपया पेमेंट पावतीवरील अचूक १२-अंकी UTR / UPI Ref No टाका!'
-                              );
-                            }
-
-                            // २. स्क्रीनशॉट तपासणी (फोटो नसल्यास पुढे जाऊ देणार नाही)
-                            if (!paymentProofImage) {
-                              return alert(
-                                language === 'en'
-                                  ? 'Please upload payment receipt screenshot before submitting!'
-                                  : 'कृपया पुढे जाण्यापूर्वी PhonePe / GPay पावतीचा स्क्रीनशॉट अपलोड करा!'
+                                  ? 'Please complete the payment first!'
+                                  : 'कृपया आधी पेमेंट पूर्ण करा!'
                               );
                             }
 
@@ -4114,40 +4075,29 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
                             setTimeout(async () => {
                               const reqId = `ARV-2026-${Math.floor(100000 + Math.random() * 900000)}`;
                               const now = new Date().toLocaleString('en-IN');
-                              
-                              // ॲडमिनसाठी अर्जात फोटोची लिंक सेव्ह करणे
-                             const newApp = {
-  id: reqId,
-  applicantName: custName || 'Applicant',
-  mobile: custMobile || 'उपलब्ध नाही',
-  serviceName: activeSrv.name,
-  gender: selectedGender || 'Male',
-  category: selectedCategoryKey || 'General',
-  govtFee: typeof getDynamicGovtFee === 'function' ? getDynamicGovtFee() : 0,
-  serviceFee: activeAiravatFee || 50,
-  totalFee: activeTotalFee,
-  utr: utrNumber.trim(),
-  paymentProof: paymentProofImage,
-  // ग्राहकाने निवडलेली मूळ कागदपत्रे ॲडमिनला पाठवण्यासाठी:
-  docs: (Array.isArray(selectedDocs) && selectedDocs.length > 0)
-    ? selectedDocs
-    : (attachedFilesList || []),
-  additionalDocs: attachedFilesList || [],
-  status: 'Pending Verification',
-  createdAt: now
-};
-                              
-                              // १. पेमेंट पावती Cloudinary वर अपलोड करणे
-                              let uploadedProofUrl = '';
-                              if (paymentProofImage) {
-                                uploadedProofUrl = await uploadToSupabaseStorage(paymentProofImage, 'payment-proofs', 'receipts') || '';
-                              }
 
-                              // २. ग्राहकाने जोडलेली सर्व कागदपत्रे (Docs) Cloudinary वर अपलोड करणे
-                              const rawDocs = (Array.isArray(selectedDocs) && selectedDocs.length > 0)
-                                ? selectedDocs
-                                : (attachedFilesList || []);
+                              const newApp = {
+                                id: reqId,
+                                applicantName: custName || 'Applicant',
+                                mobile: custMobile || 'उपलब्ध नाही',
+                                serviceName: activeSrv.name,
+                                gender: selectedGender || 'Male',
+                                category: selectedCategoryKey || 'General',
+                                govtFee: typeof getDynamicGovtFee === 'function' ? getDynamicGovtFee() : 0,
+                                serviceFee: activeAiravatFee || 50,
+                                totalFee: activeTotalFee,
+                                utr: rzpPaymentId,
+                                razorpayOrderId: rzpOrderId,
+                                razorpayPaymentId: rzpPaymentId,
+                                paymentStatus: 'Payment Successful',
+                                paymentProof: '',
+                                docs: (Array.isArray(selectedDocs) && selectedDocs.length > 0) ? selectedDocs : (attachedFilesList || []),
+                                additionalDocs: attachedFilesList || [],
+                                status: 'Payment Successful',
+                                createdAt: now
+                              };
 
+                              const rawDocs = (Array.isArray(selectedDocs) && selectedDocs.length > 0) ? selectedDocs : (attachedFilesList || []);
                               const uploadedDocs = await Promise.all(
                                 rawDocs.map(async (doc: any) => {
                                   if (typeof doc === 'string') {
@@ -4157,32 +4107,20 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
                                     }
                                     return doc;
                                   }
-
                                   const fileSource = doc?.file || doc?.url || doc?.data_url;
                                   if (fileSource && !String(fileSource).startsWith('https://res.cloudinary.com')) {
                                     const cloudUrl = await uploadToSupabaseStorage(fileSource, 'documents', 'airavat_docs');
-                                    if (cloudUrl) {
-                                      return { ...doc, url: cloudUrl, data_url: cloudUrl, file: undefined };
-                                    }
+                                    if (cloudUrl) return { ...doc, url: cloudUrl, data_url: cloudUrl, file: undefined };
                                   }
                                   return doc;
                                 })
                               );
 
-                              // ३. हलका डेटा तयार करणे (सर्व फाईल्स आता Cloudinary URL असतील)
-                              const finalApp = {
-                                ...newApp,
-                                paymentProof: uploadedProofUrl || '',
-                                docs: uploadedDocs,
-                                additionalDocs: uploadedDocs
-                              };
+                              const finalApp = { ...newApp, docs: uploadedDocs, additionalDocs: uploadedDocs };
 
-                              // ३. Supabase Database मध्ये कायमस्वरूपी सेव्ह करणे (Admin Panel Sync)
                               try {
                                 const storedEmail = typeof window !== 'undefined' ? localStorage.getItem('airavat_user_email') : null;
                                 const userEmail = storedEmail || 'sarthaknikam039@gmail.com';
-                                const activeUtr = (typeof utrNumber !== 'undefined' && utrNumber) ? String(utrNumber).trim() : ((finalApp as any)?.utr || 'DIRECT');
-
                                 const appRecord = {
                                   req_code: String((finalApp as any)?.id || Date.now()),
                                   applicant_name: (finalApp as any)?.applicantName || 'Customer',
@@ -4191,76 +4129,54 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
                                   service_name: (finalApp as any)?.serviceName || 'Govt Service',
                                   mobile: (finalApp as any)?.mobile || '',
                                   total_fee: String((finalApp as any)?.totalFee || '₹50'),
-                                  fee: 50,
-                                  utr: activeUtr,
-                                  utr_number: activeUtr,
-                                  status: 'Pending',
-                                  progress_percent: 10,
-                                  admin_notes: 'Application submitted and pending admin review',
+                                  fee: activeTotalFee || 50,
+                                  utr: rzpPaymentId,
+                                  utr_number: rzpPaymentId,
+                                  status: 'Payment Successful',
+                                  progress_percent: 25,
+                                  admin_notes: 'Automatic Razorpay payment verified & pending admin review',
                                   notes: (finalApp as any)?.notes || '',
                                   details: finalApp || {},
                                   created_at: new Date().toISOString()
                                 };
 
-                                const { data: insertedData, error: insErr } = await (supabase as any)
-                                  .from('applications')
-                                  .insert([appRecord])
-                                  .select();
-
-                                if (insErr) {
-                                  console.error('Supabase direct insert error:', insErr);
-                                }
-
+                                const { data: insertedData } = await (supabase as any).from('applications').insert([appRecord]).select();
                                 const savedRecord = (insertedData && insertedData[0]) ? insertedData[0] : { ...finalApp, ...appRecord, id: Date.now() };
-
-                                if (typeof setOrders === 'function') {
-                                  setOrders((prevOrders: any[]) => [savedRecord, ...(prevOrders || [])]);
-                                }
-                                if (typeof setSelectedOrder === 'function') {
-                                  setSelectedOrder(savedRecord);
-                                }
-
+                                if (typeof setOrders === 'function') setOrders((prevOrders: any[]) => [savedRecord, ...(prevOrders || [])]);
+                                if (typeof setSelectedOrder === 'function') setSelectedOrder(savedRecord);
                                 if (typeof window !== 'undefined') {
-                                  try {
-                                    const existing = JSON.parse(localStorage.getItem('airavat_my_orders') || '[]');
-                                    localStorage.setItem('airavat_my_orders', JSON.stringify([savedRecord, ...existing]));
-                                  } catch (e) {}
+                                  const existing = JSON.parse(localStorage.getItem('airavat_my_orders') || '[]');
+                                  localStorage.setItem('airavat_my_orders', JSON.stringify([savedRecord, ...existing]));
                                 }
-
-                                if (typeof loadOrders === 'function') {
-                                  await loadOrders();
-                                }
+                                if (typeof loadOrders === 'function') await loadOrders();
                               } catch (dbErr) {
                                 console.error('Database save error:', dbErr);
                               }
 
-                              // ४. Admin Panel साठी सेफ सेव्हिंग (Quota भरणार नाही)
                               try {
                                 const all = JSON.parse(localStorage.getItem('AIRAVAT_ALL_APPLICATIONS') || '[]');
                                 localStorage.setItem('AIRAVAT_ALL_APPLICATIONS', JSON.stringify([finalApp, ...all].slice(0, 10)));
-                              } catch (quotaErr) {
-                                console.warn('LocalStorage limit handled safely:', quotaErr);
-                              }
+                              } catch (quotaErr) {}
 
-                              
-
-                              setReceiptData({
-                                requestId: reqId,
-                                txnId: utrNumber.trim(),
-                                date: now,
-                                amount: activeTotalFee,
-                                serviceName: activeSrv.name
-                              });
+                              setReceiptData({ requestId: reqId, txnId: rzpPaymentId, date: now, amount: activeTotalFee, serviceName: activeSrv.name });
                               setPaymentState('SUCCESS');
-                              setPaymentProofImage(''); // पुढील अर्जासाठी रीसेट
-                            }, 2000);
+                              setRzpStatus('PENDING');
+                              setRzpOrderId('');
+                              setRzpPaymentId('');
+                            }, 800);
                           }}
-                          disabled={paymentState === 'VERIFYING'}
-                          className="flex-2 py-2.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs rounded-xl shadow-lg shadow-cyan-500/25 cursor-pointer transition-all disabled:opacity-50"
+                          disabled={!isPaymentVerified || paymentState === 'VERIFYING'}
+                          className={`flex-2 py-2.5 text-xs font-bold rounded-xl transition-all duration-300 ${
+                            !isPaymentVerified || paymentState === 'VERIFYING'
+                              ? 'bg-slate-900 text-slate-600 border border-slate-800 cursor-not-allowed'
+                              : 'bg-cyan-500 hover:bg-cyan-400 text-slate-950 shadow-lg shadow-cyan-500/25 cursor-pointer'
+                          }`}
                         >
                           {paymentState === 'VERIFYING'
-                            ? (lang === 'en' ? 'Verifying...' : lang === 'hi' ? 'जाँच रहे हैं...' : 'तपासत आहे...')
-                            : (lang === 'en' ? 'Verify & Submit ✓' : lang === 'hi' ? 'सत्यापित करें और सबमिट करें ✓' : (fLang?.submitBtn || 'पडताळणी करा आणि सबमिट करा ✓'))}
+                            ? (lang === 'en' ? 'Submitting...' : lang === 'hi' ? 'सबमिट हो रहा है...' : 'सबमिट होत आहे...')
+                            : !isPaymentVerified
+                            ? (lang === 'en' ? '🔒 Pay First to Submit' : lang === 'hi' ? '🔒 पहले भुगतान करें' : '🔒 आधी पेमेंट करा')
+                            : (lang === 'en' ? 'Submit Application ✓' : lang === 'hi' ? 'आवेदन सबमिट करें ✓' : 'अर्ज सबमिट करा ✓')}
                         </button>
                       </div>
                     </>
