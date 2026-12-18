@@ -1244,11 +1244,18 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
     try {
       const u = localStorage.getItem('airavat_user_email');
       const s = localStorage.getItem('airavat_session_unlocked');
-      const isPaying = localStorage.getItem('airavat_pending_order_id');
+      const pendingOrder = localStorage.getItem('airavat_pending_order_id');
+      const pendingTime = Number(localStorage.getItem('airavat_pending_time') || '0');
+      const isPayingNow = Boolean(pendingOrder) && (Date.now() - pendingTime < 5 * 60 * 1000); // fakta 5 min
       const appOpened = sessionStorage.getItem('airavat_app_opened');
 
-      // Jar user login nasel, kiva navin app open kela asel ani payment suru nasel tarach PIN/Login vichar
-      if (!u || s !== 'true' || (!isPaying && appOpened !== 'true')) {
+      // Jar 5 min peksha jast vel zala asel tar pending order clear kar (mhanje PIN screen parat yeil)
+      if (pendingOrder && !isPayingNow) {
+        localStorage.removeItem('airavat_pending_order_id');
+        localStorage.removeItem('airavat_pending_time');
+      }
+
+      if (!u || s !== 'true' || (!isPayingNow && appOpened !== 'true')) {
         sessionStorage.setItem('airavat_app_opened', 'true');
         window.location.replace('/login');
       } else {
@@ -1654,6 +1661,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 
       if (typeof window !== 'undefined') {
         localStorage.setItem('airavat_pending_order_id', orderData.orderId);
+        localStorage.setItem('airavat_pending_time', String(Date.now()));
         if (typeof window !== 'undefined') {
   localStorage.setItem('airavat_pending_order_id', orderData.orderId);
   localStorage.setItem('airavat_pending_service_id', String(selectedServicePreview?.id || ''));
