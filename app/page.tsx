@@ -1575,6 +1575,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
   const [rzpOrderId, setRzpOrderId] = useState<string>('');
   const [rzpPaymentId, setRzpPaymentId] = useState<string>('');
   const [isRzpPaying, setIsRzpPaying] = useState<boolean>(false);
+  const [isVerifyingRedirect, setIsVerifyingRedirect] = useState<boolean>(false);
 
   const isPaymentVerified = rzpStatus === 'PAID' && Boolean(rzpPaymentId);
   // Page reload hone par pending/paid order server se check karke Step 4/4 wapas open karega
@@ -1604,6 +1605,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
     }
 
     if (pendingOrderId) {
+      setIsVerifyingRedirect(true);
       fetch('/api/razorpay/check-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1621,7 +1623,10 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
             reopenFormStep4();
           }
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => {
+          setIsVerifyingRedirect(false);
+        });
     }
   }, []);
 
@@ -4336,6 +4341,26 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
               </button>
             </div>
           </div>
+        </div>
+      )}
+      {/* Verifying Razorpay Payment Overlay */}
+      {isVerifyingRedirect && (
+        <div className="fixed inset-0 z-[200] bg-slate-950/95 backdrop-blur-md flex flex-col items-center justify-center p-4">
+          <div className="w-12 h-12 rounded-full border-4 border-cyan-500/30 border-t-cyan-400 animate-spin mb-4" />
+          <h2 className="text-lg font-bold text-white">
+            {(language || lang) === 'en'
+              ? 'Verifying Payment...'
+              : (language || lang) === 'hi'
+              ? 'पेमेंट की पुष्टि हो रही है...'
+              : 'पेमेंटची पडताळणी सुरू आहे...'}
+          </h2>
+          <p className="text-xs text-slate-400 mt-1">
+            {(language || lang) === 'en'
+              ? 'Please wait, do not close or refresh.'
+              : (language || lang) === 'hi'
+              ? 'कृपया प्रतीक्षा करें, पेज बंद न करें।'
+              : 'कृपया थांबा, पेज बंद करू नका.'}
+          </p>
         </div>
       )}
 
