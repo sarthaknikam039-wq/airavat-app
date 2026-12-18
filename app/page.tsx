@@ -1243,7 +1243,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
   useEffect(() => {
     try {
       const u = localStorage.getItem('airavat_user_email');
-      const s = sessionStorage.getItem('airavat_session_unlocked');
+      const s = localStorage.getItem('airavat_session_unlocked')
       if (!u || s !== 'true') {
         window.location.replace('/login');
       } else {

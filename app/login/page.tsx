@@ -359,7 +359,7 @@ export default function AiravatLoginPage() {
 
       localStorage.setItem('airavat_user_email', cleanEmail);
       localStorage.setItem('airavat_session_active', 'true');
-      sessionStorage.setItem('airavat_session_unlocked', 'true');
+      localStorage.setItem('airavat_session_unlocked', 'true');
       setShowWelcomeAnim(true);
       redirectTimeoutRef.current = setTimeout(() => {
         window.location.replace('/');
@@ -390,7 +390,7 @@ export default function AiravatLoginPage() {
       if (data && data.pin_code === enteredPin.trim()) {
         localStorage.setItem('airavat_user_email', cleanEmail);
         localStorage.setItem('airavat_session_active', 'true');
-        sessionStorage.setItem('airavat_session_unlocked', 'true');
+        localStorage.setItem('airavat_session_unlocked', 'true');
         setShowWelcomeAnim(true);
         redirectTimeoutRef.current = setTimeout(() => {
           window.location.replace('/');
