@@ -1565,6 +1565,18 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
   const [isRzpPaying, setIsRzpPaying] = useState<boolean>(false);
 
   const isPaymentVerified = rzpStatus === 'PAID' && Boolean(rzpPaymentId);
+  // Page reload zalyavar saved Razorpay payment parat restore karnyasathi
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const savedPaidId = localStorage.getItem('airavat_paid_id');
+    const savedOrderId = localStorage.getItem('airavat_paid_order');
+    if (savedPaidId) {
+      setRzpPaymentId(savedPaidId);
+      setRzpOrderId(savedOrderId || '');
+      setUtrNumber(savedPaidId);
+      setRzpStatus('PAID');
+    }
+  }, []);
 
   const loadRazorpayScript = () =>
     new Promise<boolean>((resolve) => {
@@ -4163,6 +4175,8 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
                               } catch (quotaErr) {}
 
                               setReceiptData({ requestId: reqId, txnId: rzpPaymentId, date: now, amount: activeTotalFee, serviceName: activeSrv.name });
+                              localStorage.removeItem('airavat_paid_id');
+                              localStorage.removeItem('airavat_paid_order');
                               setPaymentState('SUCCESS');
                               setRzpStatus('PENDING');
                               setRzpOrderId('');
