@@ -432,6 +432,46 @@ export const AIRAVAT_CITIZEN_SERVICES: any[] = [
       hi: ['ABHA और आयुष्मान कार्ड दो अलग सेवाएं हैं.', 'आयुष्मान कार्ड के लिए सरकारी पात्रता सूची में नाम होना जरूरी है.'],
       en: ['ABHA ID and Ayushman Card are distinct services.', 'Ayushman card requires an existing name on the official beneficiary list.']
     }
+  },
+  {
+    id: 'laptop-test',
+    category: 'citizen',
+    title: { mr: 'Laptop (टेस्ट फॉर्म)', hi: 'Laptop (टेस्ट फॉर्म)', en: 'Laptop' },
+    desc: { mr: '₹1 पेमेंट टेस्टिंग फॉर्म', hi: '₹1 पेमेंट टेस्टिंग फॉर्म', en: '₹1 Payment Testing Form' },
+    portal: 'https://airavat-app.vercel.app/',
+    duration: { mr: '1 दिवस', hi: '1 दिन', en: '1 Day' },
+    airavatFee: 1,
+    baseGovtFee: 0,
+    docs: {
+      mr: ['ओळख पुरावा'],
+      hi: ['पहचान पत्र'],
+      en: ['Photo ID']
+    },
+    instructions: {
+      mr: ['हा फक्त पेमेंट टेस्टिंगसाठी ₹1 चा फॉर्म आहे.'],
+      hi: ['यह केवल पेमेंट टेस्टिंग के लिए ₹1 का फॉर्म है.'],
+      en: ['This is a ₹1 test form for payment testing.']
+    }
+  },
+  {
+    id: 'mobile-test',
+    category: 'citizen',
+    title: { mr: 'Mobile (टेस्ट फॉर्म)', hi: 'Mobile (टेस्ट फॉर्म)', en: 'Mobile' },
+    desc: { mr: '₹2 पेमेंट टेस्टिंग फॉर्म', hi: '₹2 पेमेंट टेस्टिंग फॉर्म', en: '₹2 Payment Testing Form' },
+    portal: 'https://airavat-app.vercel.app/',
+    duration: { mr: '1 दिवस', hi: '1 दिन', en: '1 Day' },
+    airavatFee: 2,
+    baseGovtFee: 0,
+    docs: {
+      mr: ['ओळख पुरावा'],
+      hi: ['पहचान पत्र'],
+      en: ['Photo ID']
+    },
+    instructions: {
+      mr: ['हा फक्त पेमेंट टेस्टिंगसाठी ₹2 चा फॉर्म आहे.'],
+      hi: ['यह केवल पेमेंट टेस्टिंग के लिए ₹2 का फॉर्म है.'],
+      en: ['This is a ₹2 test form for payment testing.']
+    }
   }
 ];
 // Combined 20 Services
