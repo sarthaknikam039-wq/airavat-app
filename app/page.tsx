@@ -1243,8 +1243,13 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
   useEffect(() => {
     try {
       const u = localStorage.getItem('airavat_user_email');
-      const s = localStorage.getItem('airavat_session_unlocked')
-      if (!u || s !== 'true') {
+      const s = localStorage.getItem('airavat_session_unlocked');
+      const isPaying = localStorage.getItem('airavat_pending_order_id');
+      const appOpened = sessionStorage.getItem('airavat_app_opened');
+
+      // Jar user login nasel, kiva navin app open kela asel ani payment suru nasel tarach PIN/Login vichar
+      if (!u || s !== 'true' || (!isPaying && appOpened !== 'true')) {
+        sessionStorage.setItem('airavat_app_opened', 'true');
         window.location.replace('/login');
       } else {
         setIsReady(true);
