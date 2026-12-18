@@ -1570,16 +1570,51 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
   const [isRzpPaying, setIsRzpPaying] = useState<boolean>(false);
 
   const isPaymentVerified = rzpStatus === 'PAID' && Boolean(rzpPaymentId);
-  // Page reload zalyavar saved Razorpay payment parat restore karnyasathi
+  // Page reload hone par pending/paid order server se check karke Step 4/4 wapas open karega
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const savedPaidId = localStorage.getItem('airavat_paid_id');
     const savedOrderId = localStorage.getItem('airavat_paid_order');
+    const pendingOrderId = localStorage.getItem('airavat_pending_order_id');
+    const pendingSrvId = localStorage.getItem('airavat_pending_service_id');
+
+    const reopenFormStep4 = () => {
+      if (!pendingSrvId) return;
+      const found = AIRAVAT_ALL_20_SERVICES.find((s: any) => String(s.id) === String(pendingSrvId));
+      if (found) {
+        setSelectedServicePreview(found);
+        setFormStep(4);
+      }
+    };
+
     if (savedPaidId) {
       setRzpPaymentId(savedPaidId);
       setRzpOrderId(savedOrderId || '');
       setUtrNumber(savedPaidId);
       setRzpStatus('PAID');
+      reopenFormStep4();
+      return;
+    }
+
+    if (pendingOrderId) {
+      fetch('/api/razorpay/check-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId: pendingOrderId }),
+      })
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.paid) {
+            setRzpOrderId(data.orderId);
+            setRzpPaymentId(data.paymentId);
+            setUtrNumber(data.paymentId);
+            setRzpStatus('PAID');
+            localStorage.setItem('airavat_paid_id', data.paymentId);
+            localStorage.setItem('airavat_paid_order', data.orderId);
+            reopenFormStep4();
+          }
+        })
+        .catch(() => {});
     }
   }, []);
 
@@ -1619,6 +1654,10 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 
       if (typeof window !== 'undefined') {
         localStorage.setItem('airavat_pending_order_id', orderData.orderId);
+        if (typeof window !== 'undefined') {
+  localStorage.setItem('airavat_pending_order_id', orderData.orderId);
+  localStorage.setItem('airavat_pending_service_id', String(selectedServicePreview?.id || ''));
+}
       }
 
       const verifyOrderOnServer = async (orderId: string) => {
@@ -4214,6 +4253,8 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
                               setReceiptData({ requestId: reqId, txnId: rzpPaymentId, date: now, amount: activeTotalFee, serviceName: activeSrv.name });
                               localStorage.removeItem('airavat_paid_id');
                               localStorage.removeItem('airavat_paid_order');
+                              localStorage.removeItem('airavat_pending_order_id');
+                              localStorage.removeItem('airavat_pending_service_id');
                               setPaymentState('SUCCESS');
                               setRzpStatus('PENDING');
                               setRzpOrderId('');
