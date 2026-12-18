@@ -26,7 +26,18 @@ export async function POST(req: Request) {
 
     const order = await razorpay.orders.create(options);
 
-    return NextResponse.json(order, { status: 200 });
+    return NextResponse.json(
+      {
+        success: true,
+        id: order.id,
+        orderId: order.id,
+        order_id: order.id,
+        amount: order.amount,
+        currency: order.currency,
+        order,
+      },
+      { status: 200 }
+    );
   } catch (error) {
     console.error('Razorpay Order Error:', error);
     return NextResponse.json(
