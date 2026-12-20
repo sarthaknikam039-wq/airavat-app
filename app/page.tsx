@@ -1245,6 +1245,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
   const [previewingVaultDoc, setPreviewingVaultDoc] = useState<any | null>(null);
 
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
@@ -4406,7 +4407,66 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
           )}
         </div>
       )}
+{/* Logout Confirmation Popup Modal (MR / HI / EN) */}
+      {showLogoutConfirm && (
+        <div
+          onClick={() => setShowLogoutConfirm(false)}
+          className="fixed inset-0 z-[220] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-slate-900 border border-rose-500/40 rounded-3xl max-w-sm w-full p-6 text-center shadow-[0_0_35px_rgba(244,63,94,0.25)] space-y-4"
+          >
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-2xl">
+              🚪
+            </div>
 
+            <div className="space-y-1.5">
+              <h3 className="text-base font-black text-white">
+                {language === 'en'
+                  ? 'Confirm Logout?'
+                  : language === 'hi'
+                  ? 'क्या आप लॉगआउट करना चाहते हैं?'
+                  : 'तुम्ही लॉग आउट करू इच्छिता का?'}
+              </h3>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                {language === 'en'
+                  ? 'Are you sure you want to logout from your AIRAVAT SEVA account?'
+                  : language === 'hi'
+                  ? 'क्या आप वाकई अपने AIRAVAT SEVA अकाउंट से लॉगआउट करना चाहते हैं?'
+                  : 'तुम्हाला नक्की तुमच्या AIRAVAT SEVA अकाउंटमधून लॉग आउट करायचे आहे का?'}
+              </p>
+            </div>
+
+            <div className="flex gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowLogoutConfirm(false)}
+                className="flex-1 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-xl transition-all cursor-pointer"
+              >
+                {language === 'en' ? 'Cancel' : language === 'hi' ? 'रद्द करें' : 'रद्द करा'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowLogoutConfirm(false);
+                  setIsLoggingOut(true);
+                  sessionStorage.clear();
+                  localStorage.removeItem('airavat_session_unlocked');
+                  localStorage.removeItem('airavat_user_token');
+                  localStorage.removeItem('airavat_user_email');
+                  setTimeout(() => {
+                    window.location.reload();
+                  }, 1200);
+                }}
+                className="flex-1 py-2.5 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold rounded-xl shadow-lg shadow-rose-600/25 transition-all cursor-pointer"
+              >
+                {language === 'en' ? 'Yes, Logout' : language === 'hi' ? 'हाँ, लॉगआउट' : 'हो, लॉग आउट'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {/* AIRAVAT Logout Animation Screen */}
       {isLoggingOut && (
         <div className="fixed inset-0 z-[100] bg-slate-950/95 backdrop-blur-md flex flex-col items-center justify-center transition-all duration-500">
@@ -4666,16 +4726,7 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
             <div className="pt-4 border-t border-slate-800/80">
               <button
                 type="button"
-                onClick={() => {
-                  setIsLoggingOut(true);
-                  sessionStorage.clear();
-                  localStorage.removeItem('airavat_session_unlocked');
-                  localStorage.removeItem('airavat_user_token');
-                  localStorage.removeItem('airavat_user_email');
-                  setTimeout(() => {
-                    window.location.reload();
-                  }, 1200);
-                }}
+                onClick={() => setShowLogoutConfirm(true)}
                 className="w-full flex items-center justify-center gap-2.5 px-4 py-3 rounded-2xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-sm font-bold transition-all cursor-pointer shadow-sm"
               >
                 <span>🚪</span>
