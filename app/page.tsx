@@ -3163,7 +3163,7 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
       
       {isProfileModalOpen && (
         <div
-          onClick={() => setIsProfileModalOpen(false)}
+          onClick={() => { setIsProfileModalOpen(false); setIsMenuOpen(true); }}
           className="fixed inset-0 z-[9999] bg-black/85 backdrop-blur-md flex items-center justify-center p-3 touch-none"
         >
           <div
@@ -3184,10 +3184,10 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
               </div>
               <button
                 type="button"
-                onClick={() => setIsProfileModalOpen(false)}
-                className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center text-xs font-bold cursor-pointer"
+                onClick={() => { setIsProfileModalOpen(false); setIsMenuOpen(true); }}
+                className="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-1.5 rounded-xl transition font-semibold cursor-pointer"
               >
-                ✕
+                {lang === 'mr' ? '← मागे' : lang === 'hi' ? '← वापस' : '← Back'}
               </button>
             </div>
 
@@ -4689,7 +4689,7 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
       {/* Settings Modal */}
       {isSettingsOpen && (
         <div
-          onClick={() => setIsSettingsOpen(false)}
+          onClick={() => { setIsSettingsOpen(false); setIsMenuOpen(true); }}
           className="fixed inset-0 z-[130] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in"
         >
           <div
@@ -4703,10 +4703,10 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
               </h3>
               <button
                 type="button"
-                onClick={() => setIsSettingsOpen(false)}
-                className="w-7 h-7 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center text-xs font-bold cursor-pointer"
+                onClick={() => { setIsSettingsOpen(false); setIsMenuOpen(true); }}
+                className="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-1.5 rounded-xl transition font-semibold cursor-pointer"
               >
-                ✕
+                {language === 'mr' ? '← मागे' : language === 'hi' ? '← वापस' : '← Back'}
               </button>
             </div>
 
@@ -4775,10 +4775,10 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
 
             <button
               type="button"
-              onClick={() => setIsSettingsOpen(false)}
+              onClick={() => { setIsSettingsOpen(false); setIsMenuOpen(true); }}
               className="w-full py-2.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold rounded-xl transition-all cursor-pointer"
             >
-              {language === 'en' ? 'Apply & Close' : language === 'hi' ? 'लागू करें व बंद करें' : 'लागू करा व बंद करा'}
+              {language === 'en' ? '← Save & Back' : language === 'hi' ? '← सेव करें व वापस जाएं' : '← सेव्ह करा व मागे जा'}
             </button>
           </div>
         </div>
@@ -4828,7 +4828,7 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
       {/* Admin Help / Live Chat Modal */}
         {isAdminHelpOpen && (
           <div 
-            onClick={() => setIsAdminHelpOpen(false)}
+            onClick={() => { setIsAdminHelpOpen(false); setIsMenuOpen(true); }}
             className="fixed inset-0 z-[130] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
           >
             <div 
@@ -4846,10 +4846,10 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
                 </div>
                 <button
                   type="button"
-                  onClick={() => setIsAdminHelpOpen(false)}
-                  className="w-7 h-7 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center text-xs transition-colors"
+                  onClick={() => { setIsAdminHelpOpen(false); setIsMenuOpen(true); }}
+                  className="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-1.5 rounded-xl transition font-semibold cursor-pointer"
                 >
-                  ✕
+                  {(language || lang) === 'mr' ? '← मागे' : (language || lang) === 'hi' ? '← वापस' : '← Back'}
                 </button>
               </div>
 
@@ -4928,7 +4928,7 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
 {/* Live Form Updates Modal (Data directly loads from lib/liveUpdatesData.ts) */}
       {isLiveUpdatesOpen && (
         <div
-          onClick={() => setIsLiveUpdatesOpen(false)}
+          onClick={() => { setIsLiveUpdatesOpen(false); setIsMenuOpen(true); }}
           className="fixed inset-0 z-[135] bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 animate-fade-in"
         >
           <div
@@ -4966,10 +4966,10 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
               </div>
               <button
                 type="button"
-                onClick={() => setIsLiveUpdatesOpen(false)}
-                className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center text-xs font-bold cursor-pointer shrink-0"
+                onClick={() => { setIsLiveUpdatesOpen(false); setIsMenuOpen(true); }}
+                className="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-1.5 rounded-xl transition font-semibold cursor-pointer shrink-0"
               >
-                ✕
+                {language === 'mr' ? '← मागे' : language === 'hi' ? '← वापस' : '← Back'}
               </button>
             </div>
 
@@ -5031,10 +5031,10 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
             <div className="pt-4 border-t border-slate-800 mt-4 shrink-0">
               <button
                 type="button"
-                onClick={() => setIsLiveUpdatesOpen(false)}
+                onClick={() => { setIsLiveUpdatesOpen(false); setIsMenuOpen(true); }}
                 className="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-xl transition-all cursor-pointer"
               >
-                {language === 'en' ? 'Close Updates' : language === 'hi' ? 'बंद करें' : 'बंद करा'}
+                {language === 'en' ? '← Back' : language === 'hi' ? '← वापस' : '← मागे'}
               </button>
             </div>
           </div>
@@ -5043,7 +5043,7 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
       {/* General Common Instructions Modal */}
       {isGeneralRulesOpen && (
         <div
-          onClick={() => setIsGeneralRulesOpen(false)}
+          onClick={() => { setIsGeneralRulesOpen(false); setIsMenuOpen(true); }}
           className="fixed inset-0 z-[130] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in"
         >
           <div
@@ -5063,10 +5063,10 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
               </h3>
               <button
                 type="button"
-                onClick={() => setIsGeneralRulesOpen(false)}
-                className="w-7 h-7 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center text-xs font-bold cursor-pointer"
+                onClick={() => { setIsGeneralRulesOpen(false); setIsMenuOpen(true); }}
+                className="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-1.5 rounded-xl transition font-semibold cursor-pointer shrink-0"
               >
-                ✕
+                {language === 'mr' ? '← मागे' : language === 'hi' ? '← वापस' : '← Back'}
               </button>
             </div>
 
@@ -5123,10 +5123,10 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
             <div className="pt-4 border-t border-slate-800 mt-4 shrink-0">
               <button
                 type="button"
-                onClick={() => setIsGeneralRulesOpen(false)}
+                onClick={() => { setIsGeneralRulesOpen(false); setIsMenuOpen(true); }}
                 className="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-xl transition-all cursor-pointer"
               >
-                {language === 'en' ? 'Understood & Close' : language === 'hi' ? 'समझ गया, बंद करें' : 'समजले, बंद करा'}
+                {language === 'en' ? '← Back' : language === 'hi' ? '← वापस' : '← मागे'}
               </button>
             </div>
           </div>
