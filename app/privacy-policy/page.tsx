@@ -1,20 +1,47 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import Link from 'next/link';
 
 export default function PrivacyPolicyPage() {
+  useEffect(() => {
+    const savedTheme = (localStorage.getItem('airavat_theme') || 'default') as
+      | 'default'
+      | 'black'
+      | 'white';
+    const validTheme =
+      savedTheme === 'black' || savedTheme === 'white' ? savedTheme : 'default';
+    document.documentElement.setAttribute('data-theme', validTheme);
+    document.documentElement.style.colorScheme =
+      validTheme === 'white' ? 'light' : 'dark';
+    const color =
+      validTheme === 'white'
+        ? '#f4f6f9'
+        : validTheme === 'black'
+        ? '#000000'
+        : '#020617';
+    let meta = document.querySelector(
+      'meta[name="theme-color"]'
+    ) as HTMLMetaElement | null;
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.name = 'theme-color';
+      document.head.appendChild(meta);
+    }
+    meta.content = color;
+  }, []);
+
   return (
-    <div className="min-h-screen bg-[#020617] text-slate-200 py-10 px-4">
+    <div className="fixed inset-0 overflow-y-auto bg-[#020617] text-slate-200 py-8 px-4 pb-20">
       <div className="max-w-3xl mx-auto bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-800 pb-4">
           <div>
             <h1 className="text-xl sm:text-2xl font-black text-white">Privacy Policy — AIRAVAT SEVA</h1>
             <p className="text-xs text-slate-400 mt-1">Last Updated: December 2026</p>
           </div>
           <Link
             href="/"
-            className="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-cyan-400 text-xs font-bold rounded-xl"
+            className="shrink-0 px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-cyan-400 text-xs font-bold rounded-xl"
           >
             ← Back to App
           </Link>
