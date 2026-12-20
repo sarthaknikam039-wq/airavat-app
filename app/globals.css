@@ -205,3 +205,22 @@ html[data-theme="white"] nav.fixed.bottom-0 button {
 html[data-theme="white"] nav.fixed.bottom-0 button.text-cyan-400 {
   color: #0284c7 !important;
 }
+/* Fix: Vault Header patti (bg-slate-900/95) in Black & White Theme */
+html[data-theme="black"] .bg-slate-900\/95,
+html[data-theme="black"] header {
+  background-color: #000000 !important;
+  border-color: #262626 !important;
+}
+
+html[data-theme="white"] .bg-slate-900\/95,
+html[data-theme="white"] header {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+}
+
+/* Fix: AIRAVAT SEVA gradient text readable in White Theme */
+html[data-theme="white"] header .bg-gradient-to-r.from-white {
+  background-image: none !important;
+  -webkit-text-fill-color: #0f172a !important;
+  color: #0f172a !important;
+}
