@@ -1235,7 +1235,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isChangePassOpen, setIsChangePassOpen] = useState(false);
-  const [dashboardTheme, setDashboardTheme] = useState<'default' | 'cyan' | 'emerald' | 'purple' | 'slate'>('default');
+  const [dashboardTheme, setDashboardTheme] = useState<'default' | 'black' | 'white'>('default');
 
   const [newPassInput, setNewPassInput] = useState('');
   const [confirmPassInput, setConfirmPassInput] = useState('');
@@ -1303,13 +1303,16 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
   const setLanguage = setLang;
 
   useEffect(() => {
-    const savedTheme = localStorage.getItem('airavat_theme') as any;
-    if (savedTheme) setDashboardTheme(savedTheme);
+    const savedTheme = (localStorage.getItem('airavat_theme') || 'default') as 'default' | 'black' | 'white';
+    const validTheme = savedTheme === 'black' || savedTheme === 'white' ? savedTheme : 'default';
+    setDashboardTheme(validTheme);
+    document.documentElement.setAttribute('data-theme', validTheme);
   }, []);
 
-  const changeTheme = (thm: 'default' | 'cyan' | 'emerald' | 'purple' | 'slate') => {
+  const changeTheme = (thm: 'default' | 'black' | 'white') => {
     setDashboardTheme(thm);
     localStorage.setItem('airavat_theme', thm);
+    document.documentElement.setAttribute('data-theme', thm);
   };
 
   const handleUpdatePassword = () => {
@@ -4490,6 +4493,8 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
                   localStorage.removeItem('airavat_session_unlocked');
                   localStorage.removeItem('airavat_user_token');
                   localStorage.removeItem('airavat_user_email');
+                  localStorage.removeItem('airavat_theme');
+document.documentElement.setAttribute('data-theme', 'default');
                   setTimeout(() => {
                     window.location.reload();
                   }, 1200);
@@ -4802,11 +4807,9 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
               </label>
               <div className="grid grid-cols-2 gap-2.5">
                 {[
-                  { key: 'default', label: language === 'en' ? 'Original (Default)' : language === 'hi' ? 'मूल रंग (डिफ़ॉल्ट)' : 'मूळ चालू रंग (Default)', bg: 'border-cyan-400 text-cyan-300' },
-                  { key: 'cyan', label: 'Ocean Cyan', bg: 'border-cyan-500 text-cyan-400' },
-                  { key: 'emerald', label: 'Cyber Emerald', bg: 'border-emerald-500 text-emerald-400' },
-                  { key: 'purple', label: 'Royal Purple', bg: 'border-purple-500 text-purple-400' },
-                  { key: 'slate', label: 'Dark Slate', bg: 'border-slate-500 text-slate-300' }
+                  { key: 'default', label: language === 'en' ? 'Original Blue' : language === 'hi' ? 'ओरिजिनल ब्लू' : 'ओरिजिनल निळा', bg: 'border-cyan-400 text-cyan-300' },
+                  { key: 'black', label: language === 'en' ? 'Pure Black' : language === 'hi' ? 'ब्लैक थीम' : 'काळा (Black)', bg: 'border-slate-400 text-white' },
+                  { key: 'white', label: language === 'en' ? 'Pure White' : language === 'hi' ? 'वाइट थीम' : 'पांढरा (White)', bg: 'border-sky-500 text-sky-400' }
                 ].map((th) => (
                   <button
                     key={th.key}

@@ -18,3 +18,110 @@ body {
   overflow-x: hidden;
   overscroll-behavior: none;
 }
+/* ================= AIRAVAT GLOBAL THEMES ================= */
+
+/* 1. Pure Black Theme (AMOLED Dark) */
+html[data-theme="black"] body,
+html[data-theme="black"] .bg-slate-950,
+html[data-theme="black"] .bg-slate-950\/95,
+html[data-theme="black"] .bg-slate-950\/70,
+html[data-theme="black"] .bg-slate-950\/60,
+html[data-theme="black"] .bg-\[\#020617\] {
+  background-color: #000000 !important;
+}
+
+html[data-theme="black"] .bg-slate-900,
+html[data-theme="black"] .bg-slate-900\/90,
+html[data-theme="black"] .bg-slate-900\/80,
+html[data-theme="black"] .bg-slate-900\/60,
+html[data-theme="black"] .from-slate-900\/90 {
+  background-color: #0e0e0e !important;
+  background-image: none !important;
+}
+
+html[data-theme="black"] .border-slate-800,
+html[data-theme="black"] .border-slate-800\/80,
+html[data-theme="black"] .border-slate-800\/90,
+html[data-theme="black"] .border-slate-700 {
+  border-color: #262626 !important;
+}
+
+/* 2. Pure White Theme (Clean Light Mode) */
+html[data-theme="white"] body,
+html[data-theme="white"] .bg-slate-950,
+html[data-theme="white"] .bg-slate-950\/95,
+html[data-theme="white"] .bg-slate-950\/70,
+html[data-theme="white"] .bg-slate-950\/60,
+html[data-theme="white"] .bg-\[\#020617\] {
+  background-color: #f4f6f9 !important;
+  color: #0f172a !important;
+}
+
+html[data-theme="white"] .bg-slate-900,
+html[data-theme="white"] .bg-slate-900\/90,
+html[data-theme="white"] .bg-slate-900\/80,
+html[data-theme="white"] .bg-slate-900\/60,
+html[data-theme="white"] .bg-slate-900\/50,
+html[data-theme="white"] .from-slate-900\/90 {
+  background-color: #ffffff !important;
+  background-image: none !important;
+  color: #0f172a !important;
+}
+
+html[data-theme="white"] .bg-slate-800,
+html[data-theme="white"] .bg-slate-800\/80,
+html[data-theme="white"] .bg-slate-800\/70 {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+html[data-theme="white"] .border-slate-800,
+html[data-theme="white"] .border-slate-800\/80,
+html[data-theme="white"] .border-slate-800\/90,
+html[data-theme="white"] .border-slate-700 {
+  border-color: #cbd5e1 !important;
+}
+
+/* Text readability in White Theme */
+html[data-theme="white"] .text-white,
+html[data-theme="white"] .text-slate-100,
+html[data-theme="white"] .text-slate-200 {
+  color: #0f172a !important;
+}
+
+html[data-theme="white"] .text-slate-300,
+html[data-theme="white"] .text-slate-400 {
+  color: #475569 !important;
+}
+
+html[data-theme="white"] .text-slate-500 {
+  color: #64748b !important;
+}
+
+/* Keep solid colored buttons text white */
+html[data-theme="white"] .bg-cyan-600,
+html[data-theme="white"] .bg-emerald-600,
+html[data-theme="white"] .bg-rose-600,
+html[data-theme="white"] .from-cyan-600,
+html[data-theme="white"] .bg-gradient-to-r.from-cyan-500 {
+  color: #ffffff !important;
+}
+
+/* Hamburger menu lines visible in White Theme */
+html[data-theme="white"] .bg-slate-300 {
+  background-color: #0f172a !important;
+}
+
+/* Input placeholders in White Theme */
+html[data-theme="white"] input,
+html[data-theme="white"] select,
+html[data-theme="white"] textarea {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+html[data-theme="white"] input::placeholder,
+html[data-theme="white"] textarea::placeholder {
+  color: #94a3b8 !important;
+}
