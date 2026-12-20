@@ -2099,7 +2099,8 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
     }
   }, [sessionUser?.email]);
 
-  useEffect(() => {
+ 
+     useEffect(() => {
     if (!sessionUser?.email) return;
     loadOrders();
 
@@ -2397,8 +2398,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
           >
             Install App
           </button>
-        </div>
-      )}
+        </div>  )}
 
       {/* Direct Auto Install Popup Modal */}
       {showAutoPopup && (
@@ -2943,10 +2943,10 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 
                         <div className="flex items-center justify-between gap-2 bg-slate-950/70 border border-slate-800/80 rounded-xl px-3.5 py-2.5">
                           <span className="text-slate-400 font-medium shrink-0">
-                            {lang === 'en' ? 'Payment Ref / UTR' : lang === 'hi' ? 'पेमेंट आईडी' : 'पेमेंट संदर्भ / UTR'}
+                            {lang === 'en' ? 'Payment Status' : lang === 'hi' ? 'भुगतान स्थिति' : 'पेमेंट स्थिती'}
                           </span>
-                          <span className="text-slate-200 font-mono text-[11px] text-right truncate max-w-[160px]">
-                            {utrNo}
+                          <span className="text-emerald-400 font-bold text-right">
+                            {utrNo && utrNo !== '—' ? '✓ Payment Successful' : 'Pending'}
                           </span>
                         </div>
 
@@ -2973,7 +2973,10 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                   orders.map((ord: any) => {
                     const displayCode = ord.req_code || ord.requestCode || ord.id;
 
-                    let currentStatus = ord.status || 'Submitted';
+                    let currentStatus = ord.status || 'Pending';
+if (currentStatus === 'Payment Successful' || currentStatus === 'Submitted') {
+  currentStatus = 'Pending';
+}
                     if (typeof window !== 'undefined') {
                       try {
                         const adminList = JSON.parse(localStorage.getItem('AIRAVAT_ALL_APPLICATIONS') || '[]');
@@ -4224,7 +4227,14 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
 
                               const newApp = {
                                 id: reqId,
-                                applicantName: custName || 'Applicant',
+                               applicantName:
+  custName?.trim() ||
+  (typeof window !== 'undefined'
+    ? localStorage.getItem(`airavat_fullName_${sessionUser?.email || localStorage.getItem('airavat_user_email') || ''}`)
+    : '') ||
+  customUserName ||
+  sessionUser?.email?.split('@')[0] ||
+  'Citizen',
                                 mobile: custMobile || 'उपलब्ध नाही',
                                 serviceName: activeSrv.name,
                                 gender: selectedGender || 'Male',
@@ -4235,11 +4245,11 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
                                 utr: rzpPaymentId,
                                 razorpayOrderId: rzpOrderId,
                                 razorpayPaymentId: rzpPaymentId,
-                                paymentStatus: 'Payment Successful',
+                                paymentstatus: 'Pending',
                                 paymentProof: '',
                                 docs: (Array.isArray(selectedDocs) && selectedDocs.length > 0) ? selectedDocs : (attachedFilesList || []),
                                 additionalDocs: attachedFilesList || [],
-                                status: 'Payment Successful',
+                                status: 'Pending',
                                 createdAt: now
                               };
 
@@ -4278,7 +4288,7 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
                                   fee: activeTotalFee || 50,
                                   utr: rzpPaymentId,
                                   utr_number: rzpPaymentId,
-                                  status: 'Payment Successful',
+                                  status: 'Pending',
                                   progress_percent: 25,
                                   admin_notes: 'Automatic Razorpay payment verified & pending admin review',
                                   notes: (finalApp as any)?.notes || '',
