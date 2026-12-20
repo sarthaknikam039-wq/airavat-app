@@ -175,3 +175,33 @@ html[data-theme="white"] body,
 html[data-theme="white"] nav.fixed.bottom-0 {
   background-color: #f4f6f9 !important;
 }
+/* Tell browser/Android to match system bars with selected theme */
+html[data-theme="white"] {
+  color-scheme: light !important;
+  background-color: #ffffff !important;
+}
+
+html[data-theme="black"] {
+  color-scheme: dark !important;
+  background-color: #000000 !important;
+}
+
+html[data-theme="default"] {
+  color-scheme: dark !important;
+  background-color: #020617 !important;
+}
+
+/* YouTube-style clean pure white bottom nav */
+html[data-theme="white"] nav.fixed.bottom-0 {
+  background-color: #ffffff !important;
+  border-top: 1px solid #e2e8f0 !important;
+  box-shadow: none !important;
+}
+
+/* Active & inactive icons crisp like YouTube */
+html[data-theme="white"] nav.fixed.bottom-0 button {
+  color: #0f172a !important;
+}
+html[data-theme="white"] nav.fixed.bottom-0 button.text-cyan-400 {
+  color: #0284c7 !important;
+}

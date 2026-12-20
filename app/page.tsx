@@ -1311,6 +1311,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
       document.head.appendChild(meta);
     }
     meta.content = color;
+    document.documentElement.style.colorScheme = thm === 'white' ? 'light' : 'dark';
   };
 
   useEffect(() => {
