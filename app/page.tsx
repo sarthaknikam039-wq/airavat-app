@@ -1249,6 +1249,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
   const [passMessage, setPassMessage] = useState('');
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [myAppSearch, setMyAppSearch] = useState('');
   const [previewingVaultDoc, setPreviewingVaultDoc] = useState<any | null>(null);
 
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -2529,7 +2530,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                     <button
                       type="button"
                       disabled={authLoading}
-                      onClick={(e) => { e.preventDefault(); handleSendMessage(); }}
+                      onClick={(e) => { e.preventDefault(); handleSendOtp(e as any); }}
                       className="text-cyan-400 hover:text-cyan-300 font-bold underline cursor-pointer"
                     >
                       🔄 {t[lang].resendOtp}
@@ -2610,6 +2611,13 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                 </span>
               </button>
             </div>
+            <input
+  type="text"
+  value={myAppSearch}
+  onChange={(e) => setMyAppSearch(e.target.value)}
+  placeholder="Search Request ID (e.g. ARV-2026-601193) or Form name..."
+  className="mb-3 w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-xs text-white placeholder:text-slate-400 outline-none focus:border-cyan-500"
+/>
 
             {(activeTab === 'home' || activeTab === 'services') && (
               <>
@@ -2880,6 +2888,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                         onClick={() => downloadHtmlReceipt(selectedOrder)}
                         className="mt-4 w-full py-2.5 px-4 bg-gradient-to-r from-cyan-600 to-sky-600 hover:from-cyan-500 hover:to-sky-500 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-lg shadow-cyan-900/30 transition-all cursor-pointer border border-cyan-400/20 active:scale-[0.98]"
                       >
+                        
                         <span>
                           📄 {lang === 'en'
                             ? 'Download Official Receipt'
@@ -2988,7 +2997,15 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                 {orders.length === 0 ? (
                   <div className="col-span-full py-16 text-center text-slate-400 text-xs">{t[lang].noOrders}</div>
                 ) : (
-                  orders.map((ord: any) => {
+                  orders
+  .filter((item: any) => {
+    const q = myAppSearch.trim().toLowerCase();
+    if (!q) return true;
+    const reqId = String(item?.req_code ?? item?.requestCode ?? item?.id ?? '').toLowerCase();
+    const formName = String(item?.service_name ?? item?.serviceName ?? '').toLowerCase();
+    return reqId.includes(q) || formName.includes(q);
+  })
+  .map((ord: any) => {
                     const displayCode = ord.req_code || ord.requestCode || ord.id;
 
                     let currentStatus = ord.status || 'Pending';
