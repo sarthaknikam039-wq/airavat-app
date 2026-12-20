@@ -89,10 +89,38 @@ export default function DocumentVaultPage() {
   const [isLangReady, setIsLangReady] = useState(false);
 
   useEffect(() => {
+    const applyVaultTheme = () => {
+      const savedTheme = (localStorage.getItem("airavat_theme") || "default") as
+        | "default"
+        | "black"
+        | "white";
+      const validTheme =
+        savedTheme === "black" || savedTheme === "white" ? savedTheme : "default";
+      document.documentElement.setAttribute("data-theme", validTheme);
+      document.documentElement.style.colorScheme =
+        validTheme === "white" ? "light" : "dark";
+      const color =
+        validTheme === "white"
+          ? "#f4f6f9"
+          : validTheme === "black"
+          ? "#000000"
+          : "#020617";
+      let meta = document.querySelector(
+        'meta[name="theme-color"]'
+      ) as HTMLMetaElement | null;
+      if (!meta) {
+        meta = document.createElement("meta");
+        meta.name = "theme-color";
+        document.head.appendChild(meta);
+      }
+      meta.content = color;
+    };
+
     const active = (localStorage.getItem("airavat_lang") || "en") as "mr" | "hi" | "en";
     if (active === "mr" || active === "hi" || active === "en") {
       setLang(active);
     }
+    applyVaultTheme();
     setIsLangReady(true);
 
     const handleStorage = () => {
@@ -100,6 +128,7 @@ export default function DocumentVaultPage() {
       if (updated === "mr" || updated === "hi" || updated === "en") {
         setLang(updated);
       }
+      applyVaultTheme();
     };
     window.addEventListener("storage", handleStorage);
     return () => window.removeEventListener("storage", handleStorage);
