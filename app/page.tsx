@@ -3828,7 +3828,17 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
                   <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
                     <button
                       type="button"
-                      onClick={() => setSelectedServicePreview(null)}
+                      onClick={() => {
+                        const msg =
+                          (language || lang) === 'en'
+                            ? 'Are you sure you want to cancel this application?'
+                            : (language || lang) === 'hi'
+                            ? 'क्या आप वाकई इस आवेदन को रद्द करना चाहते हैं?'
+                            : 'तुम्हाला नक्की हा अर्ज रद्द करायचा आहे का?';
+                        if (window.confirm(msg)) {
+                          setSelectedServicePreview(null);
+                        }
+                      }}
                       className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl cursor-pointer"
                     >
                       {language === 'en' ? 'Cancel' : language === 'hi' ? 'रद्द करें' : 'रद्द करा'}
