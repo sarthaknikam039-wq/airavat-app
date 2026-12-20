@@ -125,3 +125,20 @@ html[data-theme="white"] input::placeholder,
 html[data-theme="white"] textarea::placeholder {
   color: #94a3b8 !important;
 }
+/* Fix: Photo & Sign, Marksheet, ID Proof chips (Dark pill + White text) */
+html[data-theme="white"] .bg-slate-950\/80 {
+  background-color: #1e293b !important;
+  border-color: #1e293b !important;
+  color: #ffffff !important;
+}
+
+/* Fix: Apply Online Now button (Solid dark navy + White text) */
+html[data-theme="white"] .bg-slate-800.group-hover\:bg-cyan-600 {
+  background-color: #1e293b !important;
+  color: #ffffff !important;
+}
+
+html[data-theme="white"] .bg-slate-800.group-hover\:bg-cyan-600:hover {
+  background-color: #0f172a !important;
+  color: #ffffff !important;
+}
