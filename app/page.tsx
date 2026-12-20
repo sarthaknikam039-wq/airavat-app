@@ -1723,27 +1723,32 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 }
       }
 
-      const verifyOrderOnServer = async (orderId: string) => {
-        try {
-          const res = await fetch('/api/razorpay/check-order', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ orderId }),
-          });
-          const data = await res.json();
-          if (data.paid) {
-            setRzpOrderId(data.orderId);
-            setRzpPaymentId(data.paymentId);
-            setUtrNumber(data.paymentId);
-            setRzpStatus('PAID');
-            if (typeof window !== 'undefined') {
-              localStorage.setItem('airavat_paid_id', data.paymentId);
-              localStorage.setItem('airavat_paid_order', data.orderId);
-              localStorage.removeItem('airavat_pending_order_id');
+      const verifyOrderOnServer = async (orderId: string, maxRetries = 4) => {
+        for (let attempt = 0; attempt < maxRetries; attempt++) {
+          try {
+            const res = await fetch('/api/razorpay/check-order', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ orderId }),
+            });
+            const data = await res.json();
+            if (data.paid) {
+              setRzpOrderId(data.orderId);
+              setRzpPaymentId(data.paymentId);
+              setUtrNumber(data.paymentId);
+              setRzpStatus('PAID');
+              if (typeof window !== 'undefined') {
+                localStorage.setItem('airavat_paid_id', data.paymentId);
+                localStorage.setItem('airavat_paid_order', data.orderId);
+                localStorage.removeItem('airavat_pending_order_id');
+              }
+              return true;
             }
-            return true;
+          } catch (e) {}
+          if (attempt < maxRetries - 1) {
+            await new Promise((r) => setTimeout(r, 2000));
           }
-        } catch (e) {}
+        }
         return false;
       };
 
@@ -1755,36 +1760,15 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
         description: activeSrv?.name || 'Digital Citizen Service',
         order_id: orderData.orderId,
         handler: async function (response: any) {
-          const verifyRes = await fetch('/api/razorpay/verify', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              razorpay_order_id: response.razorpay_order_id,
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature,
-            }),
-          });
-          const verifyData = await verifyRes.json();
-
-          if (verifyData.verified) {
-            setRzpOrderId(verifyData.orderId);
-            setRzpPaymentId(verifyData.paymentId);
-            setUtrNumber(verifyData.paymentId);
-            setRzpStatus('PAID');
-            if (typeof window !== 'undefined') {
-              localStorage.setItem('airavat_paid_order', verifyData.orderId);
-              localStorage.setItem('airavat_paid_id', verifyData.paymentId);
-              localStorage.removeItem('airavat_pending_order_id');
-            }
-          } else {
-            const paid = await verifyOrderOnServer(orderData.orderId);
-            if (!paid) setRzpStatus('FAILED');
+          const paid = await verifyOrderOnServer(response.razorpay_order_id || orderData.orderId, 4);
+          if (!paid) {
+            setRzpStatus('FAILED');
           }
           setIsRzpPaying(false);
         },
         modal: {
           ondismiss: async function () {
-            const paid = await verifyOrderOnServer(orderData.orderId);
+            const paid = await verifyOrderOnServer(orderData.orderId, 2);
             if (!paid) setRzpStatus('PENDING');
             setIsRzpPaying(false);
           },
@@ -1795,7 +1779,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 
       const rzp = new (window as any).Razorpay(options);
       rzp.on('payment.failed', async () => {
-        const paid = await verifyOrderOnServer(orderData.orderId);
+        const paid = await verifyOrderOnServer(orderData.orderId, 3);
         if (!paid) setRzpStatus('FAILED');
         setIsRzpPaying(false);
       });
