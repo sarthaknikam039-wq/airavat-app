@@ -481,7 +481,7 @@ export default function AiravatLoginPage() {
       </div>
 
       <div className="text-center mb-6">
-        <h1 className="text-3xl font-black text-white tracking-widest">AIRAVAT</h1>
+       <h1 className="text-3xl font-black text-white tracking-widest">AIRAVAT SEVA</h1>
         <p className="text-xs text-slate-400 mt-1">{t.subTitle}</p>
       </div>
 
@@ -543,7 +543,13 @@ export default function AiravatLoginPage() {
                     }
                   }}
                   className={`py-3 rounded-2xl text-base font-bold transition-all cursor-pointer ${
-                    k === '' ? 'bg-transparent border-0 cursor-default' : k === '⌫' ? 'bg-slate-800 hover:bg-slate-700 text-rose-400 border border-slate-700' : 'bg-slate-800/90 hover:bg-slate-750 text-white border border-slate-700'
+                    k === ''
+                      ? 'bg-transparent border-0 cursor-default'
+                      : k === '⌫'
+                      ? 'bg-slate-800 hover:bg-slate-700 text-rose-400 border border-slate-700'
+                      : k === '✓'
+                      ? 'bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700'
+                      : 'bg-slate-800 hover:bg-slate-700 text-white border border-slate-700'
                   }`}
                 >
                   {k}
