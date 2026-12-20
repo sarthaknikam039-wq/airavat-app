@@ -2875,68 +2875,93 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                   </div>
                 </div>
 
-                {/* Live Chat */}
-                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col h-[450px] shadow-xl">
-                  <div className="pb-3 border-b border-slate-800 flex justify-between items-center text-xs">
-                    <h3 className="font-bold text-white flex items-center gap-1.5">
-                      <span>💬</span> {t[lang].chatTitle}
-                    </h3>
-                    <span className="text-[10px] text-emerald-400 font-bold">● Live</span>
-                  </div>
+                {/* Application Details & Real Submission Date/Time */}
+                {(() => {
+                  const rawDate = selectedOrder.created_at || selectedOrder.createdAt;
+                  const formattedDateTime = rawDate
+                    ? new Date(rawDate).toLocaleString('en-IN', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        hour12: true,
+                      })
+                    : '—';
 
-                  <div className="flex-1 overflow-y-auto py-2.5 space-y-2 text-xs pr-1">
-                    {messages.length === 0 ? (
-                      <div className="flex flex-col items-center justify-center py-12 px-4 text-center space-y-3">
-                        <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-xl shadow-[0_0_15px_rgba(6,182,212,0.15)]">
-                          ⏳
-                        </div>
-                        <span className="px-3 py-1 rounded-full text-[11px] font-mono font-bold bg-cyan-950/80 border border-cyan-700/60 text-cyan-300 tracking-wider uppercase">
-                          Feature Coming Soon
-                        </span>
-                        <p className="text-[11px] text-slate-400 max-w-[220px] leading-relaxed">
-                          {lang === 'en'
-                            ? 'Direct live support chat will be enabled in the upcoming update.'
-                            : lang === 'hi'
-                            ? 'सीधा लाइव चैट सपोर्ट आगामी अपडेट में चालू किया जाएगा।'
-                            : 'थेट लाइव्ह चॅट सपोर्ट पुढील नवीन अपडेटमध्ये सुरू केला जाईल.'}
-                        </p>
-                      </div>
-                    ) : (
-                      messages.map((m, i) => (
-                        <div
-                          key={m.id || i}
-                          className={`p-2 rounded-xl max-w-[85%] ${
-                            m.sender_type === 'customer'
-                              ? 'ml-auto bg-cyan-700 text-white'
-                              : 'bg-slate-800 text-slate-200 border border-slate-700'
-                          }`}
-                        >
-                          <span className="block text-[9px] font-bold opacity-75 mb-0.5">
-                            {m.sender_type === 'customer' ? 'You' : 'Sarthak Boss'}
+                  const reqId = selectedOrder.req_code || selectedOrder.requestCode || selectedOrder.id || '—';
+                  const appName = selectedOrder.applicant_name || selectedOrder.applicantName || customUserName || 'Citizen';
+                  const srvName = selectedOrder.service_name || selectedOrder.serviceName || 'Service Form';
+                  const payStatus = selectedOrder.status || selectedOrder.paymentStatus || 'Submitted';
+                  const utrNo = selectedOrder.utr || selectedOrder.utr_number || selectedOrder.razorpayPaymentId || '—';
+
+                  return (
+                    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between shadow-xl space-y-4">
+                      <div className="pb-3 border-b border-slate-800 flex justify-between items-center">
+                        <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                          <span>📋</span>
+                          <span>
+                            {lang === 'en'
+                              ? 'Application Details'
+                              : lang === 'hi'
+                              ? 'आवेदन विवरण'
+                              : 'अर्जाचा तपशील'}
                           </span>
-                          <p>{m.message}</p>
-                        </div>
-                      ))
-                    )}
-                  </div>
+                        </h3>
+                        <span className="text-[10px] font-mono text-cyan-400 bg-cyan-500/10 border border-cyan-500/30 px-2.5 py-0.5 rounded-full font-bold">
+                          #{String(reqId).replace(/^#/, '')}
+                        </span>
+                      </div>
 
-                  <div className="pt-2 border-t border-slate-800 flex gap-2">
-                    <input
-                      type="text"
-                      value={chatMsg}
-                      onChange={(e) => setChatMsg(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && handleSendChat()}
-                      placeholder={t[lang].chatPlaceholder}
-                      className="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white outline-none focus:border-cyan-500"
-                    />
-                    <button
-                      onClick={handleSendChat}
-                      className="px-3.5 py-1.5 bg-cyan-600 hover:bg-cyan-500 rounded-xl text-xs font-bold cursor-pointer"
-                    >
-                      {t[lang].send}
-                    </button>
-                  </div>
-                </div>
+                      <div className="space-y-2.5 text-xs">
+                        <div className="flex items-center justify-between gap-2 bg-slate-950/70 border border-slate-800/80 rounded-xl px-3.5 py-2.5">
+                          <span className="text-slate-400 font-medium shrink-0">
+                            {lang === 'en' ? 'Submitted On' : lang === 'hi' ? 'आवेदन समय' : 'अर्जाची तारीख व वेळ'}
+                          </span>
+                          <span className="text-emerald-400 font-mono font-bold text-right">
+                            {formattedDateTime}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 bg-slate-950/70 border border-slate-800/80 rounded-xl px-3.5 py-2.5">
+                          <span className="text-slate-400 font-medium shrink-0">
+                            {lang === 'en' ? 'Applicant Name' : lang === 'hi' ? 'आवेदक का नाम' : 'अर्जदाराचे नाव'}
+                          </span>
+                          <span className="text-white font-semibold text-right truncate max-w-[160px]">
+                            {appName}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 bg-slate-950/70 border border-slate-800/80 rounded-xl px-3.5 py-2.5">
+                          <span className="text-slate-400 font-medium shrink-0">
+                            {lang === 'en' ? 'Service' : lang === 'hi' ? 'सेवा' : 'सेवा'}
+                          </span>
+                          <span className="text-cyan-300 font-semibold text-right truncate max-w-[160px]">
+                            {srvName}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 bg-slate-950/70 border border-slate-800/80 rounded-xl px-3.5 py-2.5">
+                          <span className="text-slate-400 font-medium shrink-0">
+                            {lang === 'en' ? 'Payment Ref / UTR' : lang === 'hi' ? 'पेमेंट आईडी' : 'पेमेंट संदर्भ / UTR'}
+                          </span>
+                          <span className="text-slate-200 font-mono text-[11px] text-right truncate max-w-[160px]">
+                            {utrNo}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 bg-slate-950/70 border border-slate-800/80 rounded-xl px-3.5 py-2.5">
+                          <span className="text-slate-400 font-medium shrink-0">
+                            {lang === 'en' ? 'Current Status' : lang === 'hi' ? 'वर्तमान स्थिति' : 'सध्याची स्थिती'}
+                          </span>
+                          <span className="text-amber-300 font-bold text-right">
+                            {payStatus}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             )}
 
