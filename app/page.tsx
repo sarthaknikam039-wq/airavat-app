@@ -1322,6 +1322,16 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
   }, []);
 
   const changeTheme = (thm: 'default' | 'black' | 'white') => {
+    if (thm === dashboardTheme) return;
+    const msg =
+      (language || lang) === 'en'
+        ? `Confirm changing theme to "${thm === 'default' ? 'Original Blue' : thm === 'black' ? 'Pure Black' : 'Pure White'}"?`
+        : (language || lang) === 'hi'
+        ? `क्या आप थीम को "${thm === 'default' ? 'ओरिजिनल ब्लू' : thm === 'black' ? 'ब्लैक' : 'वाइट'}" में बदलना चाहते हैं?`
+        : `तुम्हाला थीमचा रंग "${thm === 'default' ? 'ओरिजिनल निळा' : thm === 'black' ? 'काळा (Black)' : 'पांढरा (White)'}" करायचा आहे का?`;
+
+    if (!window.confirm(msg)) return;
+
     setDashboardTheme(thm);
     localStorage.setItem('airavat_theme', thm);
     document.documentElement.setAttribute('data-theme', thm);
@@ -3889,7 +3899,13 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
                       type="button"
                       onClick={() => {
                         if (!custName.trim() || custMobile.trim().length < 10) {
-                          return alert('कृपया पूर्ण नाव आणि 10-अंकी मोबाईल नंबर टाका!');
+                          return alert(
+                            (language || lang) === 'en'
+                              ? 'Please enter your full name and a valid 10-digit mobile number!'
+                              : (language || lang) === 'hi'
+                              ? 'कृपया पूरा नाम और 10 अंकों का मोबाइल नंबर दर्ज करें!'
+                              : 'कृपया पूर्ण नाव आणि 10-अंकी मोबाईल नंबर टाका!'
+                          );
                         }
                         setFormStep(3);
                       }}
