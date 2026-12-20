@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 export default function PrivacyPolicyPage() {
   const router = useRouter();
+  const [isThemeReady, setIsThemeReady] = useState(false);
 
   useEffect(() => {
     const savedTheme = (localStorage.getItem('airavat_theme') || 'default') as
@@ -32,7 +33,12 @@ export default function PrivacyPolicyPage() {
       document.head.appendChild(meta);
     }
     meta.content = color;
+    setIsThemeReady(true);
   }, []);
+
+  if (!isThemeReady) {
+    return null;
+  }
 
   return (
     <div className="fixed inset-0 overflow-y-auto bg-[#020617] text-slate-200 py-8 px-4 pb-20">
@@ -44,7 +50,12 @@ export default function PrivacyPolicyPage() {
           </div>
           <button
             type="button"
-            onClick={() => router.back()}
+            onClick={() => {
+              if (typeof window !== 'undefined') {
+                sessionStorage.setItem('airavat_reopen_settings', 'true');
+              }
+              router.push('/');
+            }}
             className="shrink-0 px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-cyan-400 text-xs font-bold rounded-xl cursor-pointer"
           >
             ← Back

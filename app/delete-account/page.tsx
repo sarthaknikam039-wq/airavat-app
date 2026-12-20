@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
+
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -18,8 +19,9 @@ export default function DeleteAccountPage() {
   const [reason, setReason] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [isReady, setIsReady] = useState(false);
 
-  // डैशबोर्ड की चुनी हुई भाषा ऑटोमैटिक सेट करें
+  // Theme aani language flicker shivay load kara
   useEffect(() => {
     const savedTheme = (localStorage.getItem('airavat_theme') || 'default') as
       | 'default'
@@ -57,7 +59,13 @@ export default function DeleteAccountPage() {
     if (savedLang === 'en' || savedLang === 'hi' || savedLang === 'mr') {
       setLang(savedLang);
     }
+
+    setIsReady(true);
   }, []);
+
+  if (!isReady) {
+    return null;
+  }
 
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -183,7 +191,12 @@ export default function DeleteAccountPage() {
         <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-800">
           <button
             type="button"
-            onClick={() => router.back()}
+            onClick={() => {
+              if (typeof window !== 'undefined') {
+                sessionStorage.setItem('airavat_reopen_settings', 'true');
+              }
+              router.push('/');
+            }}
             className="text-xs text-cyan-400 hover:underline font-semibold cursor-pointer"
           >
             {lang === 'mr' ? '← मागे' : lang === 'hi' ? '← वापस' : '← Back'}
