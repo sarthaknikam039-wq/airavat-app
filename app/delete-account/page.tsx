@@ -1,14 +1,15 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
-
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 );
 
 export default function DeleteAccountPage() {
+  const router = useRouter();
   const [lang, setLang] = useState<'mr' | 'hi' | 'en'>('mr');
   const [step, setStep] = useState<'email' | 'verify' | 'done'>('email');
   const [email, setEmail] = useState('');
@@ -20,6 +21,31 @@ export default function DeleteAccountPage() {
 
   // डैशबोर्ड की चुनी हुई भाषा ऑटोमैटिक सेट करें
   useEffect(() => {
+    const savedTheme = (localStorage.getItem('airavat_theme') || 'default') as
+      | 'default'
+      | 'black'
+      | 'white';
+    const validTheme =
+      savedTheme === 'black' || savedTheme === 'white' ? savedTheme : 'default';
+    document.documentElement.setAttribute('data-theme', validTheme);
+    document.documentElement.style.colorScheme =
+      validTheme === 'white' ? 'light' : 'dark';
+    const color =
+      validTheme === 'white'
+        ? '#f4f6f9'
+        : validTheme === 'black'
+        ? '#000000'
+        : '#020617';
+    let meta = document.querySelector(
+      'meta[name="theme-color"]'
+    ) as HTMLMetaElement | null;
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.name = 'theme-color';
+      document.head.appendChild(meta);
+    }
+    meta.content = color;
+
     const params = new URLSearchParams(window.location.search);
     const urlLang = params.get('lang');
     const savedLang =
@@ -155,9 +181,13 @@ export default function DeleteAccountPage() {
     <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-4">
       <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl">
         <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-800">
-          <a href="/" className="text-xs text-cyan-400 hover:underline font-semibold">
-            {lang === 'mr' ? '← ॲपवर परत जा' : lang === 'hi' ? '← ऐप पर वापस जाएं' : '← Back to App'}
-          </a>
+          <button
+            type="button"
+            onClick={() => router.back()}
+            className="text-xs text-cyan-400 hover:underline font-semibold cursor-pointer"
+          >
+            {lang === 'mr' ? '← मागे' : lang === 'hi' ? '← वापस' : '← Back'}
+          </button>
           <span className="text-[11px] font-mono text-slate-400">AIRAVAT SEVA</span>
         </div>
 
