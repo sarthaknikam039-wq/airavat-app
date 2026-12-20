@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { AVAILABLE_DOCS, AIRAVAT_STUDENT_SERVICES, AIRAVAT_CITIZEN_SERVICES, AIRAVAT_ALL_20_SERVICES } from './servicesdata';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
-
+import { LIVE_FORM_UPDATES } from '@/lib/liveUpdatesData';
 
 const SUPABASE_URL = "https://rczigueskhwrysjuhjsl.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJjemlndWVza2h3cnlzanVoanNsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUyNTY1NjksImV4cCI6MjExMDgzMjU2OX0.InH1gXQuuq3mlPS7QQ-2I_2vPKKAMs_wnvjFSggx9nk";
@@ -1231,6 +1231,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
     }
   }, []);
   const [isGeneralRulesOpen, setIsGeneralRulesOpen] = useState(false);
+  const [isLiveUpdatesOpen, setIsLiveUpdatesOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isChangePassOpen, setIsChangePassOpen] = useState(false);
@@ -4641,6 +4642,24 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
                   <span className="text-lg group-hover:scale-110 transition-transform">📜</span>
                   <span>{language === 'en' ? 'General Instructions' : language === 'hi' ? 'सामान्य निर्देश' : 'सर्वसामान्य महत्त्वाच्या सूचना'}</span>
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMenuOpen(false);
+                    setIsLiveUpdatesOpen(true);
+                  }}
+                  className="w-full flex items-center justify-between px-4 py-3 rounded-2xl bg-gradient-to-r from-cyan-950/70 to-slate-900/80 hover:from-cyan-900/60 hover:to-slate-800/90 border border-cyan-500/40 hover:border-cyan-400 text-cyan-300 text-sm font-bold transition-all group cursor-pointer text-left shadow-[0_0_15px_rgba(6,182,212,0.12)]"
+                >
+                  <span className="flex items-center gap-3.5">
+                    <span className="text-lg group-hover:scale-110 transition-transform">📢</span>
+                    <span>{language === 'en' ? 'Live Form Updates' : language === 'hi' ? 'लाइव फॉर्म अपडेट्स' : 'लाईव्ह फॉर्म अपडेट्स'}</span>
+                  </span>
+                  <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-[9px] font-mono text-emerald-400 uppercase tracking-wider">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                    LIVE
+                  </span>
+                </button>
               </nav>
             </div>
 
@@ -4906,7 +4925,121 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
             </div>
           </div>
         )}
+{/* Live Form Updates Modal (Data directly loads from lib/liveUpdatesData.ts) */}
+      {isLiveUpdatesOpen && (
+        <div
+          onClick={() => setIsLiveUpdatesOpen(false)}
+          className="fixed inset-0 z-[135] bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 animate-fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-slate-900 border border-cyan-500/40 rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-[0_0_50px_rgba(6,182,212,0.2)] relative max-h-[88vh] flex flex-col"
+          >
+            {/* Special Glow Header */}
+            <div className="flex justify-between items-start pb-4 border-b border-slate-800 mb-4 shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-2xl bg-cyan-500/15 border border-cyan-500/40 flex items-center justify-center text-2xl shadow-inner shrink-0">
+                  📢
+                </div>
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-base sm:text-lg font-black text-white tracking-wide">
+                      {language === 'en'
+                        ? 'AIRAVAT – Live Form Updates'
+                        : language === 'hi'
+                        ? 'AIRAVAT – लाइव फॉर्म अपडेट्स'
+                        : 'AIRAVAT – लाईव्ह फॉर्म अपडेट्स'}
+                    </h3>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-[10px] font-mono font-bold text-emerald-400">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                      {language === 'en' ? 'LIVE' : language === 'hi' ? 'लाइव' : 'लाईव्ह'}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    {language === 'en'
+                      ? 'Latest government exams, scholarships & active application notices'
+                      : language === 'hi'
+                      ? 'नवीनतम सरकारी परीक्षा, छात्रवृत्ति एवं सक्रिय आवेदन सूचनाएं'
+                      : 'सध्या सुरू असलेले सरकारी फॉर्म, शिष्यवृत्ती व महत्त्वाच्या सूचना'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsLiveUpdatesOpen(false)}
+                className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center text-xs font-bold cursor-pointer shrink-0"
+              >
+                ✕
+              </button>
+            </div>
 
+            {/* Scrollable Update Cards */}
+            <div className="overflow-y-auto space-y-3 pr-1 flex-1">
+              {LIVE_FORM_UPDATES.map((item) => {
+                const badgeClass =
+                  item.badgeColor === 'emerald'
+                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
+                    : item.badgeColor === 'amber'
+                    ? 'bg-amber-500/15 text-amber-300 border-amber-500/40'
+                    : item.badgeColor === 'rose'
+                    ? 'bg-rose-500/15 text-rose-300 border-rose-500/40'
+                    : 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40';
+
+                return (
+                  <div
+                    key={item.id}
+                    className="p-4 rounded-2xl bg-gradient-to-br from-slate-950/90 to-slate-900/90 border border-slate-800 hover:border-cyan-500/40 transition-all space-y-2 shadow-md"
+                  >
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border font-mono ${badgeClass}`}>
+                        {item.badge[language] || item.badge.en}
+                      </span>
+                      <span className="text-[10px] font-mono text-slate-400 bg-slate-900 px-2.5 py-0.5 rounded-lg border border-slate-800">
+                        {item.category}
+                      </span>
+                    </div>
+
+                    <h4 className="text-sm sm:text-base font-bold text-white leading-snug">
+                      {item.title[language] || item.title.en}
+                    </h4>
+
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      {item.desc[language] || item.desc.en}
+                    </p>
+
+                    <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between gap-2 flex-wrap">
+                      <span className="text-[11px] font-semibold text-amber-300">
+                        ⏳ {item.lastDate[language] || item.lastDate.en}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsLiveUpdatesOpen(false);
+                          setActiveTab('services');
+                        }}
+                        className="px-3.5 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500 text-cyan-300 hover:text-slate-950 border border-cyan-500/40 text-xs font-bold transition-all cursor-pointer"
+                      >
+                        {language === 'en' ? 'Apply Now →' : language === 'hi' ? 'आवेदन करें →' : 'अर्ज करा →'}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Footer Close Button */}
+            <div className="pt-4 border-t border-slate-800 mt-4 shrink-0">
+              <button
+                type="button"
+                onClick={() => setIsLiveUpdatesOpen(false)}
+                className="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-xl transition-all cursor-pointer"
+              >
+                {language === 'en' ? 'Close Updates' : language === 'hi' ? 'बंद करें' : 'बंद करा'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {/* General Common Instructions Modal */}
       {isGeneralRulesOpen && (
         <div
