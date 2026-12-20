@@ -57,6 +57,7 @@ export default function AiravatLoginPage() {
   }, []);
 
   const [showWelcomeAnim, setShowWelcomeAnim] = useState(false);
+  const [showSwitchConfirm, setShowSwitchConfirm] = useState(false);
   const redirectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const router = useRouter();
 
@@ -560,7 +561,7 @@ export default function AiravatLoginPage() {
               </button>
               <button
                 type="button"
-                onClick={handleLogout}
+                onClick={() => setShowSwitchConfirm(true)}
                 className="text-slate-400 hover:text-white cursor-pointer"
               >
                 {t.switchAcc}
@@ -830,8 +831,65 @@ export default function AiravatLoginPage() {
         )}
 
       </div>
+      {/* Animated Switch Account Confirmation Popup */}
+      {showSwitchConfirm && (
+        <div
+          onClick={() => setShowSwitchConfirm(false)}
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-xs bg-slate-900 border border-slate-700 rounded-3xl p-6 shadow-2xl text-center space-y-4 transform transition-all duration-300 scale-100"
+          >
+            <div className="w-12 h-12 mx-auto rounded-2xl bg-cyan-500/15 border border-cyan-500/40 flex items-center justify-center text-2xl">
+              🔄
+            </div>
 
-      {/* Welcome to AIRAVAT Screen UI */}
+            <div className="space-y-1.5">
+              <h3 className="text-base font-black text-white">
+                {lang === 'mr'
+                  ? 'खाते बदलायचे आहे का?'
+                  : lang === 'hi'
+                  ? 'क्या आप खाता बदलना चाहते हैं?'
+                  : 'Switch Account?'}
+              </h3>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                {lang === 'mr'
+                  ? 'तुम्ही सध्याचे खाते सोडून दुसऱ्या खात्यात लॉगिन करू इच्छिता का?'
+                  : lang === 'hi'
+                  ? 'क्या आप वाकई वर्तमान खाते से बाहर निकलकर दूसरा खाता चुनना चाहते हैं?'
+                  : 'Are you sure you want to log out and switch to another account?'}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowSwitchConfirm(false)}
+                className="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer transition-all"
+              >
+                {lang === 'mr' ? 'रद्द करा' : lang === 'hi' ? 'रद्द करें' : 'Cancel'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowSwitchConfirm(false);
+                  handleLogout();
+                }}
+                className="flex-1 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-black cursor-pointer shadow-lg shadow-cyan-500/20 transition-all"
+              >
+                {lang === 'mr'
+                  ? 'हो, बदला'
+                  : lang === 'hi'
+                  ? 'हाँ, बदलें'
+                  : 'Yes, Switch'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Welcome to AIRAVAT SEVA Screen UI */}
       {showWelcomeAnim && (
         <div className="fixed inset-0 z-50 bg-slate-950 flex flex-col items-center justify-center transition-all duration-700">
           <div className="w-16 h-16 rounded-2xl bg-cyan-500/20 border border-cyan-400 flex items-center justify-center text-3xl mb-4 shadow-[0_0_30px_rgba(6,182,212,0.5)]">
