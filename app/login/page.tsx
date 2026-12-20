@@ -15,20 +15,37 @@ type ScreenView =
   | 'ENTER_OLD_PIN';   // Re-enter old PIN after OTP on fresh device
 
 export default function AiravatLoginPage() {
-  /* airavat_logged_out_check */
-  useEffect(() => {
-    const user = localStorage.getItem('airavat_user_email');
-    const isLogout = sessionStorage.getItem('airavat_logged_out');
-    if (isLogout === 'true' || !user) {
-      sessionStorage.removeItem('airavat_logged_out');
-      setScreen('INITIAL_CHOICE');
-    } else {
-      setScreen('QUICK_PIN');
-    }
-  }, []);
+  /* airavat_theme_and_session_sync */
+  const [isThemeReady, setIsThemeReady] = useState(false);
 
-  // अचूक स्क्रीन तपासणी (ब्लिंक थांबवणे)
   useEffect(() => {
+    const savedTheme = (localStorage.getItem('airavat_theme') || 'default') as
+      | 'default'
+      | 'black'
+      | 'white';
+    const validTheme =
+      savedTheme === 'black' || savedTheme === 'white' ? savedTheme : 'default';
+    document.documentElement.setAttribute('data-theme', validTheme);
+    document.documentElement.style.colorScheme =
+      validTheme === 'white' ? 'light' : 'dark';
+    const color =
+      validTheme === 'white'
+        ? '#f4f6f9'
+        : validTheme === 'black'
+        ? '#000000'
+        : '#020617';
+    document.documentElement.style.backgroundColor = color;
+    let meta = document.querySelector(
+      'meta[name="theme-color"]'
+    ) as HTMLMetaElement | null;
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.name = 'theme-color';
+      document.head.appendChild(meta);
+    }
+    meta.content = color;
+    setIsThemeReady(true);
+
     const user = localStorage.getItem('airavat_user_email');
     const isLogout = sessionStorage.getItem('airavat_logged_out');
     if (isLogout === 'true' || !user) {
@@ -420,7 +437,7 @@ export default function AiravatLoginPage() {
     setScreen('INITIAL_CHOICE');
   };
 
-  if (screen === null) return null;
+  if (screen === null || !isThemeReady) return null;
 
   return (
     <div className="min-h-screen bg-slate-950 flex flex-col justify-center items-center p-4 selection:bg-cyan-500 selection:text-black font-sans">
