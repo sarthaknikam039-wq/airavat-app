@@ -3667,8 +3667,8 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
           </div>
       )}
         {selectedServicePreview && (
-          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-            <div className="bg-slate-900 border border-slate-700 w-full max-w-lg rounded-2xl p-6 space-y-4 text-white my-auto">
+          <div className="fixed inset-0 z-[140] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 pb-24 sm:p-5">
+            <div className="bg-slate-900 border border-slate-700 w-full max-w-lg max-h-[82vh] overflow-y-auto rounded-2xl p-5 space-y-4 text-white shadow-2xl">
               <div className="flex justify-between items-center border-b border-slate-800 pb-2">
                 <h3 className="font-bold text-base text-cyan-400">{activeSrv.name}</h3>
                 <button
