@@ -1302,17 +1302,30 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
   };
   const setLanguage = setLang;
 
+  const updateStatusBarColor = (thm: 'default' | 'black' | 'white') => {
+    const color = thm === 'white' ? '#f4f6f9' : thm === 'black' ? '#000000' : '#020617';
+    let meta = document.querySelector('meta[name="theme-color"]') as HTMLMetaElement | null;
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.name = 'theme-color';
+      document.head.appendChild(meta);
+    }
+    meta.content = color;
+  };
+
   useEffect(() => {
     const savedTheme = (localStorage.getItem('airavat_theme') || 'default') as 'default' | 'black' | 'white';
     const validTheme = savedTheme === 'black' || savedTheme === 'white' ? savedTheme : 'default';
     setDashboardTheme(validTheme);
     document.documentElement.setAttribute('data-theme', validTheme);
+    updateStatusBarColor(validTheme);
   }, []);
 
   const changeTheme = (thm: 'default' | 'black' | 'white') => {
     setDashboardTheme(thm);
     localStorage.setItem('airavat_theme', thm);
     document.documentElement.setAttribute('data-theme', thm);
+    updateStatusBarColor(thm);
   };
 
   const handleUpdatePassword = () => {
@@ -4495,6 +4508,7 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
                   localStorage.removeItem('airavat_user_email');
                   localStorage.removeItem('airavat_theme');
 document.documentElement.setAttribute('data-theme', 'default');
+updateStatusBarColor('default');
                   setTimeout(() => {
                     window.location.reload();
                   }, 1200);
