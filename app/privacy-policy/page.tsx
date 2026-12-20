@@ -2,8 +2,11 @@
 
 import React, { useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 export default function PrivacyPolicyPage() {
+  const router = useRouter();
+
   useEffect(() => {
     const savedTheme = (localStorage.getItem('airavat_theme') || 'default') as
       | 'default'
@@ -39,12 +42,13 @@ export default function PrivacyPolicyPage() {
             <h1 className="text-xl sm:text-2xl font-black text-white">Privacy Policy — AIRAVAT SEVA</h1>
             <p className="text-xs text-slate-400 mt-1">Last Updated: December 2026</p>
           </div>
-          <Link
-            href="/"
-            className="shrink-0 px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-cyan-400 text-xs font-bold rounded-xl"
+          <button
+            type="button"
+            onClick={() => router.back()}
+            className="shrink-0 px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-cyan-400 text-xs font-bold rounded-xl cursor-pointer"
           >
-            ← Back to App
-          </Link>
+            ← Back
+          </button>
         </div>
 
         <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 leading-relaxed">

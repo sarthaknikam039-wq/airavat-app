@@ -224,3 +224,11 @@ html[data-theme="white"] header .bg-gradient-to-r.from-white {
   -webkit-text-fill-color: #0f172a !important;
   color: #0f172a !important;
 }
+/* Fix: Amber Disclaimer text readable in White Theme */
+html[data-theme="white"] .text-amber-200 {
+  color: #78350f !important;
+}
+html[data-theme="white"] .bg-amber-500\/10 {
+  background-color: #fef3c7 !important;
+  border-color: #f59e0b !important;
+}
