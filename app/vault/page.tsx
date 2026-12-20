@@ -411,6 +411,15 @@ const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
   };
 
   const handleDelete = (id: string) => {
+    const confirmMsg =
+      lang === "en"
+        ? "Are you sure you want to permanently delete this document from your Vault?"
+        : lang === "hi"
+        ? "क्या आप वाकई इस दस्तावेज़ को अपने वॉल्ट से हमेशा के लिए हटाना चाहते हैं?"
+        : "तुम्हाला हे कागदपत्र व्हॉल्टमधून कायमचे डिलीट करायचे आहे का?";
+
+    if (!window.confirm(confirmMsg)) return;
+
     const updated = documents.filter((doc) => doc.id !== id);
     setDocuments(updated);
     try {
