@@ -1224,6 +1224,12 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
   const [selectedCategoryKey, setSelectedCategoryKey] = useState<string>('open');
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  useEffect(() => {
+    if (typeof window !== 'undefined' && sessionStorage.getItem('airavat_reopen_menu') === 'true') {
+      sessionStorage.removeItem('airavat_reopen_menu');
+      setIsMenuOpen(true);
+    }
+  }, []);
   const [isGeneralRulesOpen, setIsGeneralRulesOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -1798,7 +1804,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
       tabServices: "+ \u0928\u0935\u0940\u0928 \u0905\u0930\u094D\u091C \u092D\u0930\u093E",
       tabTrack: "\u0925\u0947\u091F \u0905\u0930\u094D\u091C \u092A\u094D\u0930\u0917\u0924\u0940",
       tabOrders: "\u092E\u093E\u091D\u0947 \u0905\u0930\u094D\u091C",
-      directApply: "थेट अर्ज करा",
+     directApply: "थेट अर्ज करा",
       confirmApply: "अर्ज निश्चित करा (Confirm Apply)",
       applying: "नोंदणी सुरू...",
       liveProgress: "फॉर्म किती पूर्ण झाला:",
@@ -2122,7 +2128,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 
     async function loadChat() {
       const { data } = await supabase
-        .from('support_messages')
+        .from('support_messages') 
         .select('*')
         .eq('request_id', reqId)
         .order('created_at', { ascending: true });

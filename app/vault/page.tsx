@@ -85,22 +85,18 @@ interface VaultDoc {
 
 export default function DocumentVaultPage() {
   /* airavat_lang_sync_state */
-  const [lang, setLang] = useState<"mr" | "hi" | "en">(() => {
-    if (typeof window !== "undefined") {
-      const saved = localStorage.getItem("airavat_lang");
-      if (saved === "mr" || saved === "hi" || saved === "en") {
-        return saved;
-      }
-    }
-    return "mr";
-  });
+  const [lang, setLang] = useState<"mr" | "hi" | "en">("en");
+  const [isLangReady, setIsLangReady] = useState(false);
+
   useEffect(() => {
-    const active = (localStorage.getItem("airavat_lang") || "mr") as "mr" | "hi" | "en";
+    const active = (localStorage.getItem("airavat_lang") || "en") as "mr" | "hi" | "en";
     if (active === "mr" || active === "hi" || active === "en") {
       setLang(active);
     }
+    setIsLangReady(true);
+
     const handleStorage = () => {
-      const updated = (localStorage.getItem("airavat_lang") || "mr") as "mr" | "hi" | "en";
+      const updated = (localStorage.getItem("airavat_lang") || "en") as "mr" | "hi" | "en";
       if (updated === "mr" || updated === "hi" || updated === "en") {
         setLang(updated);
       }
@@ -166,7 +162,7 @@ export default function DocumentVaultPage() {
       viewBtn: "👁️ फोटो पाहा",
       verifiedBadge: "✓ व्हेरिफाय झाले",
       deleteBtn: "हटवा",
-      backBtn: "← मुख्य डॅशबोर्डवर जा",
+      backBtn: "← मागे",
       previewTitle: "डॉक्युमेंट प्रिव्ह्यू",
       downloadBtn: "फाईल डाउनलोड करा",
       closeBtn: "बंद करा",
@@ -185,7 +181,7 @@ export default function DocumentVaultPage() {
       viewBtn: "👁️ फ़ोटो देखें",
       verifiedBadge: "✓ सत्यापित",
       deleteBtn: "हटाएं",
-      backBtn: "← मुख्य डैशबोर्ड पर जाएं",
+      backBtn: "← वापस",
       previewTitle: "दस्तावेज़ पूर्वावलोकन",
       downloadBtn: "फ़ाइल डाउनलोड करें",
       closeBtn: "बंद करें",
@@ -204,7 +200,7 @@ export default function DocumentVaultPage() {
       viewBtn: "👁️ View Document",
       verifiedBadge: "✓ Verified",
       deleteBtn: "Delete",
-      backBtn: "← Back to Dashboard",
+      backBtn: "← Back",
       previewTitle: "Document Preview",
       downloadBtn: "Download File",
       closeBtn: "Close",
@@ -402,6 +398,10 @@ const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     }
   };
 
+  if (!isLangReady) {
+    return <div className="fixed inset-0 bg-slate-950" />;
+  }
+
  return (
     <div className="fixed inset-0 overflow-y-auto overflow-x-hidden bg-slate-950 text-white font-sans pb-24">
       <header className="sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-4 md:px-8 py-3.5 shadow-xl">
@@ -422,7 +422,13 @@ const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
 
           <div className="flex items-center">
             <button
-              onClick={() => router.push("/")}
+              type="button"
+              onClick={() => {
+                if (typeof window !== "undefined") {
+                  sessionStorage.setItem("airavat_reopen_menu", "true");
+                }
+                router.push("/");
+              }}
               className="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3.5 py-2 rounded-xl transition font-semibold cursor-pointer"
             >
               {ui.backBtn}
