@@ -5070,29 +5070,59 @@ updateStatusBarColor('default');
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-slate-900 border border-cyan-500/40 rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-[0_0_50px_rgba(6,182,212,0.2)] relative max-h-[88vh] flex flex-col"
+            className={`border rounded-3xl max-w-2xl w-full p-5 sm:p-6 relative max-h-[88vh] flex flex-col ${
+              dashboardTheme === 'white'
+                ? 'bg-white border-slate-200 shadow-2xl'
+                : dashboardTheme === 'black'
+                ? 'bg-black border-zinc-800 shadow-2xl'
+                : 'bg-slate-900 border-cyan-500/40 shadow-[0_0_50px_rgba(6,182,212,0.2)]'
+            }`}
           >
             {/* Special Glow Header */}
-            <div className="flex justify-between items-start pb-4 border-b border-slate-800 mb-4 shrink-0">
+            <div
+              className={`flex justify-between items-start pb-4 border-b mb-4 shrink-0 ${
+                dashboardTheme === 'white' ? 'border-slate-200' : 'border-slate-800'
+              }`}
+            >
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-2xl bg-cyan-500/15 border border-cyan-500/40 flex items-center justify-center text-2xl shadow-inner shrink-0">
+                <div
+                  className={`w-11 h-11 rounded-2xl border flex items-center justify-center text-2xl shadow-inner shrink-0 ${
+                    dashboardTheme === 'white'
+                      ? 'bg-sky-50 border-sky-200'
+                      : 'bg-cyan-500/15 border-cyan-500/40'
+                  }`}
+                >
                   📢
                 </div>
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="text-base sm:text-lg font-black text-white tracking-wide">
+                    <h3
+                      className={`text-base sm:text-lg font-black tracking-wide ${
+                        dashboardTheme === 'white' ? 'text-slate-900' : 'text-white'
+                      }`}
+                    >
                       {language === 'en'
-                        ? 'AIRAVAT – Live Form Updates'
+                        ? 'AIRAVAT SEVA – Live Form Updates'
                         : language === 'hi'
-                        ? 'AIRAVAT – लाइव फॉर्म अपडेट्स'
-                        : 'AIRAVAT – लाईव्ह फॉर्म अपडेट्स'}
+                        ? 'AIRAVAT SEVA – लाइव फॉर्म अपडेट्स'
+                        : 'AIRAVAT SEVA – लाईव्ह फॉर्म अपडेट्स'}
                     </h3>
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-[10px] font-mono font-bold text-emerald-400">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-mono font-bold ${
+                        dashboardTheme === 'white'
+                          ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
+                          : 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400'
+                      }`}
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                       {language === 'en' ? 'LIVE' : language === 'hi' ? 'लाइव' : 'लाईव्ह'}
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
+                  <p
+                    className={`text-[11px] mt-0.5 ${
+                      dashboardTheme === 'white' ? 'text-slate-600' : 'text-slate-400'
+                    }`}
+                  >
                     {language === 'en'
                       ? 'Latest government exams, scholarships & active application notices'
                       : language === 'hi'
@@ -5104,7 +5134,11 @@ updateStatusBarColor('default');
               <button
                 type="button"
                 onClick={() => { setIsLiveUpdatesOpen(false); setIsMenuOpen(true); }}
-                className="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-1.5 rounded-xl transition font-semibold cursor-pointer shrink-0"
+                className={`text-xs border px-3 py-1.5 rounded-xl transition font-semibold cursor-pointer shrink-0 ${
+                  dashboardTheme === 'white'
+                    ? 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300'
+                    : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700'
+                }`}
               >
                 {language === 'mr' ? '← मागे' : language === 'hi' ? '← वापस' : '← Back'}
               </button>
@@ -5115,37 +5149,73 @@ updateStatusBarColor('default');
               {LIVE_FORM_UPDATES.map((item) => {
                 const badgeClass =
                   item.badgeColor === 'emerald'
-                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
+                    ? dashboardTheme === 'white'
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                      : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
                     : item.badgeColor === 'amber'
-                    ? 'bg-amber-500/15 text-amber-300 border-amber-500/40'
+                    ? dashboardTheme === 'white'
+                      ? 'bg-amber-50 text-amber-800 border-amber-300'
+                      : 'bg-amber-500/15 text-amber-300 border-amber-500/40'
                     : item.badgeColor === 'rose'
-                    ? 'bg-rose-500/15 text-rose-300 border-rose-500/40'
+                    ? dashboardTheme === 'white'
+                      ? 'bg-rose-50 text-rose-700 border-rose-300'
+                      : 'bg-rose-500/15 text-rose-300 border-rose-500/40'
+                    : dashboardTheme === 'white'
+                    ? 'bg-sky-50 text-sky-700 border-sky-300'
                     : 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40';
 
                 return (
                   <div
                     key={item.id}
-                    className="p-4 rounded-2xl bg-gradient-to-br from-slate-950/90 to-slate-900/90 border border-slate-800 hover:border-cyan-500/40 transition-all space-y-2 shadow-md"
+                    className={`p-4 rounded-2xl border transition-all space-y-2 shadow-sm ${
+                      dashboardTheme === 'white'
+                        ? 'bg-slate-50 border-slate-200 hover:border-sky-400'
+                        : dashboardTheme === 'black'
+                        ? 'bg-zinc-950 border-zinc-800 hover:border-zinc-600'
+                        : 'bg-slate-800 border-slate-700 hover:border-cyan-500/40'
+                    }`}
                   >
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border font-mono ${badgeClass}`}>
                         {item.badge[language] || item.badge.en}
                       </span>
-                      <span className="text-[10px] font-mono text-slate-400 bg-slate-900 px-2.5 py-0.5 rounded-lg border border-slate-800">
+                      <span
+                        className={`text-[10px] font-mono px-2.5 py-0.5 rounded-lg border ${
+                          dashboardTheme === 'white'
+                            ? 'text-slate-700 bg-white border-slate-300'
+                            : 'text-slate-400 bg-slate-900 border-slate-800'
+                        }`}
+                      >
                         {item.category}
                       </span>
                     </div>
 
-                    <h4 className="text-sm sm:text-base font-bold text-white leading-snug">
+                    <h4
+                      className={`text-sm sm:text-base font-bold leading-snug ${
+                        dashboardTheme === 'white' ? 'text-slate-900' : 'text-white'
+                      }`}
+                    >
                       {item.title[language] || item.title.en}
                     </h4>
 
-                    <p className="text-xs text-slate-300 leading-relaxed">
+                    <p
+                      className={`text-xs leading-relaxed ${
+                        dashboardTheme === 'white' ? 'text-slate-600' : 'text-slate-300'
+                      }`}
+                    >
                       {item.desc[language] || item.desc.en}
                     </p>
 
-                    <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between gap-2 flex-wrap">
-                      <span className="text-[11px] font-semibold text-amber-300">
+                    <div
+                      className={`pt-2 border-t flex items-center justify-between gap-2 flex-wrap ${
+                        dashboardTheme === 'white' ? 'border-slate-200' : 'border-slate-700/80'
+                      }`}
+                    >
+                      <span
+                        className={`text-[11px] font-semibold ${
+                          dashboardTheme === 'white' ? 'text-amber-700' : 'text-amber-300'
+                        }`}
+                      >
                         ⏳ {item.lastDate[language] || item.lastDate.en}
                       </span>
                       <button
@@ -5154,7 +5224,11 @@ updateStatusBarColor('default');
                           setIsLiveUpdatesOpen(false);
                           setActiveTab('services');
                         }}
-                        className="px-3.5 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500 text-cyan-300 hover:text-slate-950 border border-cyan-500/40 text-xs font-bold transition-all cursor-pointer"
+                        className={`px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                          dashboardTheme === 'white'
+                            ? 'bg-sky-600 hover:bg-sky-700 text-white border-sky-600'
+                            : 'bg-cyan-500/15 hover:bg-cyan-500 text-cyan-300 hover:text-slate-950 border-cyan-500/40'
+                        }`}
                       >
                         {language === 'en' ? 'Apply Now →' : language === 'hi' ? 'आवेदन करें →' : 'अर्ज करा →'}
                       </button>
@@ -5165,11 +5239,19 @@ updateStatusBarColor('default');
             </div>
 
             {/* Footer Close Button */}
-            <div className="pt-4 border-t border-slate-800 mt-4 shrink-0">
+            <div
+              className={`pt-4 border-t mt-4 shrink-0 ${
+                dashboardTheme === 'white' ? 'border-slate-200' : 'border-slate-800'
+              }`}
+            >
               <button
                 type="button"
                 onClick={() => { setIsLiveUpdatesOpen(false); setIsMenuOpen(true); }}
-                className="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-xl transition-all cursor-pointer"
+                className={`w-full py-2.5 text-xs font-bold rounded-xl transition-all cursor-pointer ${
+                  dashboardTheme === 'white'
+                    ? 'bg-slate-200 hover:bg-slate-300 text-slate-900'
+                    : 'bg-slate-800 hover:bg-slate-700 text-white'
+                }`}
               >
                 {language === 'en' ? '← Back' : language === 'hi' ? '← वापस' : '← मागे'}
               </button>
