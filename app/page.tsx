@@ -1224,16 +1224,23 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
   const [selectedCategoryKey, setSelectedCategoryKey] = useState<string>('open');
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  useEffect(() => {
-    if (typeof window !== 'undefined' && sessionStorage.getItem('airavat_reopen_menu') === 'true') {
-      sessionStorage.removeItem('airavat_reopen_menu');
-      setIsMenuOpen(true);
-    }
-  }, []);
   const [isGeneralRulesOpen, setIsGeneralRulesOpen] = useState(false);
   const [isLiveUpdatesOpen, setIsLiveUpdatesOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      if (sessionStorage.getItem('airavat_reopen_menu') === 'true') {
+        sessionStorage.removeItem('airavat_reopen_menu');
+        setIsMenuOpen(true);
+      }
+      if (sessionStorage.getItem('airavat_reopen_settings') === 'true') {
+        sessionStorage.removeItem('airavat_reopen_settings');
+        setIsSettingsOpen(true);
+      }
+    }
+  }, []);
   const [isChangePassOpen, setIsChangePassOpen] = useState(false);
   const [dashboardTheme, setDashboardTheme] = useState<'default' | 'black' | 'white'>('default');
 
