@@ -1575,10 +1575,11 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
   const [rzpOrderId, setRzpOrderId] = useState<string>('');
   const [rzpPaymentId, setRzpPaymentId] = useState<string>('');
   const [isRzpPaying, setIsRzpPaying] = useState<boolean>(false);
+  const [payAnim, setPayAnim] = useState<'NONE' | 'VERIFYING' | 'SUCCESS' | 'FAILED'>('NONE');
   const [isVerifyingRedirect, setIsVerifyingRedirect] = useState<boolean>(false);
 
   const isPaymentVerified = rzpStatus === 'PAID' && Boolean(rzpPaymentId);
-  // Page reload hone par pending/paid order server se check karke Step 4/4 wapas open karega
+  // Page reload hone par smooth full-screen payment animation (Verifying / Success / Failed)
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const savedPaidId = localStorage.getItem('airavat_paid_id');
@@ -1605,7 +1606,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
     }
 
     if (pendingOrderId) {
-      setIsVerifyingRedirect(true);
+      setPayAnim('VERIFYING');
       fetch('/api/razorpay/check-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1621,11 +1622,18 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
             localStorage.setItem('airavat_paid_id', data.paymentId);
             localStorage.setItem('airavat_paid_order', data.orderId);
             reopenFormStep4();
+            setPayAnim('SUCCESS');
+            setTimeout(() => setPayAnim('NONE'), 1800);
+          } else {
+            reopenFormStep4();
+            setPayAnim('FAILED');
+            setTimeout(() => setPayAnim('NONE'), 2200);
           }
         })
-        .catch(() => {})
-        .finally(() => {
-          setIsVerifyingRedirect(false);
+        .catch(() => {
+          reopenFormStep4();
+          setPayAnim('FAILED');
+          setTimeout(() => setPayAnim('NONE'), 2200);
         });
     }
   }, []);
@@ -4343,24 +4351,52 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
           </div>
         </div>
       )}
-      {/* Verifying Razorpay Payment Overlay */}
-      {isVerifyingRedirect && (
-        <div className="fixed inset-0 z-[200] bg-slate-950/95 backdrop-blur-md flex flex-col items-center justify-center p-4">
-          <div className="w-12 h-12 rounded-full border-4 border-cyan-500/30 border-t-cyan-400 animate-spin mb-4" />
-          <h2 className="text-lg font-bold text-white">
-            {(language || lang) === 'en'
-              ? 'Verifying Payment...'
-              : (language || lang) === 'hi'
-              ? 'पेमेंट की पुष्टि हो रही है...'
-              : 'पेमेंटची पडताळणी सुरू आहे...'}
-          </h2>
-          <p className="text-xs text-slate-400 mt-1">
-            {(language || lang) === 'en'
-              ? 'Please wait, do not close or refresh.'
-              : (language || lang) === 'hi'
-              ? 'कृपया प्रतीक्षा करें, पेज बंद न करें।'
-              : 'कृपया थांबा, पेज बंद करू नका.'}
-          </p>
+      {/* Full-Screen Payment Verification / Success / Failed Animation */}
+      {payAnim !== 'NONE' && (
+        <div className="fixed inset-0 z-[250] bg-slate-950 flex flex-col items-center justify-center p-6 text-center transition-all duration-300">
+          {payAnim === 'VERIFYING' && (
+            <>
+              <div className="w-16 h-16 rounded-full border-4 border-cyan-500/20 border-t-cyan-400 animate-spin mb-5" />
+              <h2 className="text-xl font-bold text-white tracking-wide">
+                {(language || lang) === 'en' ? 'Verifying Payment...' : (language || lang) === 'hi' ? 'पेमेंट की पुष्टि हो रही है...' : 'पेमेंटची पडताळणी सुरू आहे...'}
+              </h2>
+              <p className="text-xs text-slate-400 mt-2">
+                {(language || lang) === 'en' ? 'Please wait, do not close this screen.' : (language || lang) === 'hi' ? 'कृपया प्रतीक्षा करें, स्क्रीन बंद न करें।' : 'कृपया थांबा, स्क्रीन बंद करू नका.'}
+              </p>
+            </>
+          )}
+
+          {payAnim === 'SUCCESS' && (
+            <div className="flex flex-col items-center animate-bounce">
+              <div className="w-24 h-24 rounded-full bg-emerald-500/20 border-4 border-emerald-400 flex items-center justify-center shadow-2xl shadow-emerald-500/40 mb-5">
+                <svg className="w-12 h-12 text-emerald-400" fill="none" stroke="currentColor" strokeWidth="3.5" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+              <h2 className="text-2xl font-extrabold text-emerald-400">
+                {(language || lang) === 'en' ? 'Payment Successful!' : (language || lang) === 'hi' ? 'पेमेंट सफल हुआ!' : 'पेमेंट यशस्वी झाले!'}
+              </h2>
+              <p className="text-xs text-slate-300 mt-2">
+                {(language || lang) === 'en' ? 'Opening your application form...' : (language || lang) === 'hi' ? 'आपका आवेदन फॉर्म खुल रहा है...' : 'तुमचा अर्ज फॉर्म उघडत आहे...'}
+              </p>
+            </div>
+          )}
+
+          {payAnim === 'FAILED' && (
+            <div className="flex flex-col items-center animate-pulse">
+              <div className="w-24 h-24 rounded-full bg-rose-500/20 border-4 border-rose-500 flex items-center justify-center shadow-2xl shadow-rose-500/40 mb-5">
+                <svg className="w-12 h-12 text-rose-500" fill="none" stroke="currentColor" strokeWidth="3.5" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </div>
+              <h2 className="text-2xl font-extrabold text-rose-400">
+                {(language || lang) === 'en' ? 'Payment Failed' : (language || lang) === 'hi' ? 'पेमेंट विफल रहा' : 'पेमेंट अयशस्वी झाले'}
+              </h2>
+              <p className="text-xs text-slate-300 mt-2">
+                {(language || lang) === 'en' ? 'Please try again from the form.' : (language || lang) === 'hi' ? 'कृपया फॉर्म से दोबारा प्रयास करें।' : 'कृपया फॉर्ममधून पुन्हा प्रयत्न करा.'}
+              </p>
+            </div>
+          )}
         </div>
       )}
 
