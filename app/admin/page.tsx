@@ -349,8 +349,14 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
         if (found && (found.data_url || found.url)) dUrl = found.data_url || found.url;
       } catch (e) {}
     } else if (typeof docItem === 'object' && docItem !== null) {
-      dName = docItem.name || 'Document';
-      dUrl = docItem.url || docItem.data_url || '';
+      dName = docItem.name || docItem.fileName || docItem.label || 'Document';
+      dUrl =
+        docItem.url ||
+        docItem.data_url ||
+        docItem.secure_url ||
+        docItem.link ||
+        docItem.fileUrl ||
+        '';
     }
 
     setDocPreviewModal({ name: dName, url: dUrl });
@@ -1441,7 +1447,13 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
 
                 {/* Customer Uploaded Payment Receipt Screenshot */}
                 {(() => {
-                  const activeProof = String((selectedApp as any)?.paymentProof || (selectedApp as any)?.details?.paymentProof || '');
+                  const activeProof = String(
+  (selectedApp as any)?.paymentProof ||
+  (selectedApp as any)?.payment_proof ||
+  (selectedApp as any)?.details?.paymentProof ||
+  (selectedApp as any)?.details?.payment_proof ||
+  ''
+);
                   return (
                     <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl space-y-2.5 text-xs">
                       <div className="flex items-center justify-between">
