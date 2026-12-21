@@ -632,7 +632,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
   const chatEmailsList = Object.keys(chatAccounts);
   const activeChat = chatAccounts[activeChatEmail];
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
+    <div className="h-screen overflow-hidden bg-slate-950 text-slate-100 flex flex-col font-sans">
       <nav className="h-16 bg-slate-900 border-b border-slate-800 px-6 flex items-center justify-between sticky top-0 z-40">
         <div className="flex items-center gap-3">
           <div>
@@ -665,7 +665,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
         </div>
       </nav>
 
-      <div className="flex-1 flex max-w-7xl w-full mx-auto p-6 gap-6">
+      <div className="flex-1 flex min-h-0 max-w-7xl w-full mx-auto p-6 gap-6 overflow-hidden">
         <aside className="w-64 space-y-2 shrink-0">
           <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl mb-4">
             <span className="text-[11px] text-slate-400 font-mono uppercase block">Active Portal</span>
@@ -731,7 +731,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
           </button>
         </aside>
 
-        <main className="flex-1">
+        <main className="flex-1 min-h-0 overflow-y-auto pr-1">
           {activeTab === 'users' ? (
             <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
               {/* Header */}
@@ -770,7 +770,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
 
              {(() => {
                 // 1. Combine Logged-in Profiles + Chat Users + Applications
-                const usersMap: { [key: string]: { name: string; email: string; mobile: string; apps: any[] } } = {};
+                const usersMap: { [key: string]: { name: string; email: string; mobile: string; avatar_url?: string; apps: any[] } } = {};
 
                 // A. First add all logged-in users from profiles table
                 (dbProfiles || []).forEach((prof: any) => {
@@ -780,6 +780,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                       name: prof.full_name || prof.name || em.split('@')[0],
                       email: em,
                       mobile: prof.mobile || '-',
+                      avatar_url: prof.avatar_url || '',
                       apps: []
                     };
                   }
@@ -920,8 +921,12 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                           >
                             <div className="flex items-center justify-between">
                               <div className="flex items-center gap-2.5">
-                                <div className="w-10 h-10 rounded-xl bg-cyan-500/20 text-cyan-400 font-black flex items-center justify-center text-sm shadow-sm uppercase">
-                                  {usr.name.charAt(0)}
+                                <div className="w-10 h-10 rounded-xl bg-cyan-500/20 text-cyan-400 font-black flex items-center justify-center text-sm shadow-sm uppercase overflow-hidden border border-slate-800 shrink-0">
+                                  {usr.avatar_url ? (
+                                    <img src={usr.avatar_url} alt={usr.name} className="w-full h-full object-cover" />
+                                  ) : (
+                                    usr.name.charAt(0)
+                                  )}
                                 </div>
                                 <div>
                                   <span className="text-xs font-bold text-white block uppercase">{usr.name}</span>
@@ -1110,8 +1115,8 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
               
             </div>
           ) : (
-            <div className="bg-slate-900 border border-slate-800 rounded-3xl shadow-xl h-[620px] flex overflow-hidden">
-              <div className="w-72 bg-slate-950/80 border-r border-slate-800 flex flex-col shrink-0">
+            <div className="bg-slate-900 border border-slate-800 rounded-3xl shadow-xl h-[calc(100vh-140px)] min-h-[500px] flex overflow-hidden">
+              <div className="w-72 min-h-0 bg-slate-950/80 border-r border-slate-800 flex flex-col shrink-0">
                 <div className="p-3.5 border-b border-slate-800 bg-slate-900/70">
                   <span className="text-xs font-bold text-white flex items-center justify-between">
                     <span>Conversations</span>
@@ -1204,7 +1209,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                                   is_blocked: !isCurrentlyBlocked
                                 });
                               alert(isCurrentlyBlocked ? "युझर Unblock केला! ✓" : "युझर Block केला! 🚫");
-                            } catch(err) {
+                            } catch (err) {
                               console.error(err);
                             }
                           }}
@@ -1244,17 +1249,8 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                     </div>
 
                    {/* मेसेज लिस्ट: स्मार्ट ऑटो-स्क्रोल (वर स्क्रोल केल्यास स्क्रीन उडणार नाही) */}
-                    <div 
-                      ref={(el) => {
-                        if (el) {
-                          // युझर तळापासून १००px च्या कक्षेत असेल तरच खाली स्क्रोल करणे
-                          const isNearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 100;
-                          if (isNearBottom) {
-                            el.scrollTop = el.scrollHeight;
-                          }
-                        }
-                      }}
-                      className="flex-1 p-5 overflow-y-auto space-y-3.5 bg-slate-950/40 min-h-0"
+                    <div
+                      className="flex-1 p-5 overflow-y-auto space-y-3.5 bg-slate-950/40 min-h-0 overscroll-contain"
                     >
                       {(activeChat.messages || []).map(msg => {
                         const isAdmin = msg.sender === 'admin' || (msg as any).sender_role === 'admin';
@@ -1357,7 +1353,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg bg-slate-950 border-l border-slate-800 h-full p-6 overflow-y-auto space-y-5"
+            className="w-full max-w-lg bg-slate-950 border-l border-slate-800 h-full p-6 overflow-y-auto overscroll-contain min-h-0 space-y-5"
           >
             <div className="flex justify-between items-center pb-4 border-b border-slate-800">
               <div>
@@ -1453,15 +1449,15 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                               <span>Open Full Image</span>
                             </a>
                           </div>
-                          <div 
+                          <div
                             onClick={() => window.open(activeProof, '_blank')}
                             className="cursor-pointer border border-slate-800 hover:border-cyan-500/50 rounded-xl overflow-hidden bg-slate-950 flex items-center justify-center p-2 transition-all max-h-60"
                           >
                             <img
-                src="/airavat-brand-logo.png"
-                alt="AIRAVAT SEVA Logo"
-                className="w-10 h-10 rounded-xl object-contain border border-cyan-500/30 shadow-[0_0_12px_rgba(6,182,212,0.45)] shrink-0"
-              />
+                              src={activeProof}
+                              alt="Customer Payment Proof"
+                              className="max-h-56 w-auto object-contain rounded-lg"
+                            />
                           </div>
                         </div>
                       ) : (
@@ -1963,7 +1959,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                 </button>
               </div>
               {/* Scrollable Content: 1. Customer Applications -> 2. New 15-Point English Profile */}
-              <div className="flex-1 overflow-y-auto p-6 space-y-6 text-xs">
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-6 space-y-6 text-xs">
                 {/* 1. Applications List */}
                 <div className="space-y-3">
                   <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">

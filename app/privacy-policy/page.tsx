@@ -92,11 +92,21 @@ export default function PrivacyPolicyPage() {
           <p>
             You have full control over your data. You can permanently delete your profile and associated records anytime directly inside the app or via our{' '}
             <Link
-              href={`/delete-account?lang=${lang}`}
-              className="text-cyan-400 underline font-semibold"
-            >
-              {lang === 'mr' ? 'अकाउंट डिलीट पेज' : lang === 'hi' ? 'अकाउंट डिलीट पेज' : 'Account Deletion Page'}
-            </Link>
+  href={`/delete-account?lang=${lang}`}
+  onClick={() => {
+    try {
+      localStorage.setItem('airavat_lang', lang);
+      localStorage.setItem('language', lang);
+    } catch (e) {}
+  }}
+  className="text-cyan-400 underline font-semibold"
+>
+  {lang === 'mr'
+    ? 'अकाउंट डिलीट पेज'
+    : lang === 'hi'
+    ? 'अकाउंट डिलीट पेज'
+    : 'Account Deletion Page'}
+</Link>
           </p>
         </section>
 

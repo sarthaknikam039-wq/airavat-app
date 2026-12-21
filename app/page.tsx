@@ -2406,8 +2406,20 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
               className="w-8 h-8 rounded-lg object-contain border border-cyan-500/30 shrink-0"
             />
             <div>
-              <span className="text-xs font-bold text-white block">Airavat Seva App Install Kara</span>
-              <span className="text-[10px] text-cyan-300">Fast form filing aani direct receipt sathi</span>
+              <span className="text-xs font-bold text-white block">
+                {lang === 'en'
+                  ? 'Install Airavat Seva App'
+                  : lang === 'hi'
+                  ? 'Airavat Seva ऐप इंस्टॉल करें'
+                  : 'Airavat Seva ॲप इंस्टॉल करा'}
+              </span>
+              <span className="text-[10px] text-cyan-300">
+                {lang === 'en'
+                  ? 'Fast form filing & instant receipts'
+                  : lang === 'hi'
+                  ? 'तेज़ फॉर्म भरने और तुरंत रसीद के लिए'
+                  : 'जलद फॉर्म भरणे आणि थेट पावतीसाठी'}
+              </span>
             </div>
           </div>
           <button
@@ -2415,11 +2427,11 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
             onClick={handleInstallClick}
             className="px-3.5 py-1.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-black rounded-xl shadow-md transition-all cursor-pointer shrink-0"
           >
-            Install App
+            {lang === 'en' ? 'Install App' : lang === 'hi' ? 'इंस्टॉल करें' : 'इंस्टॉल करा'}
           </button>
-        </div>  )}
+        </div>
+      )}
 
-      {/* Direct Auto Install Popup Modal */}
       {showAutoPopup && (
         <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
           <div className="bg-slate-900 border border-cyan-500/50 rounded-3xl p-6 max-w-sm w-full text-center shadow-[0_0_40px_rgba(6,182,212,0.3)]">
@@ -2435,7 +2447,11 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
               AIRAVAT SEVA
             </h3>
             <p className="text-xs text-slate-300 mb-6 leading-relaxed">
-              Fast form apply aani direct receipt download sathi app phone madhye install kara.
+              {lang === 'en'
+                ? 'Install the app on your phone for faster applications and direct receipt downloads.'
+                : lang === 'hi'
+                ? 'तेज़ आवेदन और सीधे रसीद डाउनलोड के लिए ऐप फ़ोन में इंस्टॉल करें।'
+                : 'जलद अर्ज आणि थेट पावती डाउनलोडसाठी ॲप फोनमध्ये इंस्टॉल करा.'}
             </p>
 
             <div className="space-y-3">
@@ -2444,7 +2460,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                 onClick={handleDirectInstall}
                 className="w-full py-3.5 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-black rounded-xl text-sm shadow-lg shadow-cyan-500/30 cursor-pointer active:scale-95 transition-all"
               >
-                📲 Direct ॲप Install करा
+                {lang === 'en' ? '📲 Install App Directly' : lang === 'hi' ? '📲 सीधे ऐप इंस्टॉल करें' : '📲 थेट ॲप इंस्टॉल करा'}
               </button>
 
               <button
@@ -2452,7 +2468,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                 onClick={() => setShowAutoPopup(false)}
                 className="text-xs text-slate-500 hover:text-slate-300 underline block mx-auto cursor-pointer"
               >
-                Website varach chalu theva
+                {lang === 'en' ? 'Continue on website' : lang === 'hi' ? 'वेबसाइट पर जारी रखें' : 'वेबसाइटवरच सुरू ठेवा'}
               </button>
             </div>
           </div>
@@ -3130,10 +3146,11 @@ if (currentStatus === 'Payment Successful' || currentStatus === 'Submitted') {
                 const srvName = ord.serviceName || ord.service_name || 'Service Form';
                 const genderCat = `${ord.gender || 'Male'} (${ord.category || 'Open'})`;
                 const utrNo = ord.utr || ord.utr_number || ord.txnId || '-';
-                const totalPaid = Number(ord.total_fee ?? ord.totalFee ?? ord.amount ?? 0);
-const srvFee = Number(ord.service_fee ?? ord.serviceFee ?? ord.airavat_fee ?? 0);
-const rawGovtFee = Number(ord.govt_fee ?? ord.govtFee ?? 0);
-const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
+                const parseFee = (v: any) => Number(String(v ?? 0).replace(/[^0-9]/g, '')) || 0;
+                const totalPaid = parseFee(ord.total_fee ?? ord.totalFee ?? ord.amount ?? 0);
+                const srvFee = parseFee(ord.service_fee ?? ord.serviceFee ?? ord.airavat_fee ?? 0);
+                const rawGovtFee = parseFee(ord.govt_fee ?? ord.govtFee ?? 0);
+                const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
                 const subDate = ord.created_at
                   ? new Date(ord.created_at).toLocaleString('en-IN')
                   : ord.createdAt || new Date().toLocaleString('en-IN');
