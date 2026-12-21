@@ -625,10 +625,10 @@ export default function CustomerDashboard() {
 
   const [syncedStatus, setSyncedStatus] = useState<string>('Submitted');
   const [rejectReason, setRejectReason] = useState<string>('');
-  const [customUserName, setCustomUserName] = useState<string>('Sarthak Nikam');
+  const [customUserName, setCustomUserName] = useState<string>('Airavat Seva User');
   
   const [isEditingName, setIsEditingName] = useState<boolean>(false);
-  const [tempNameInput, setTempNameInput] = useState<string>('Sarthak Nikam');
+  const [tempNameInput, setTempNameInput] = useState<string>('Airavat Seva User');
 
   useEffect(() => {
     const loggedEmail = (localStorage.getItem('airavat_user_email') || '').trim().toLowerCase();
@@ -1356,7 +1356,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
       setPassMessage(language === 'en' ? 'Passwords do not match!' : language === 'hi' ? 'दोनों पासवर्ड मेल नहीं खाते!' : 'दोन्ही पासवर्ड जुळत नाहीत!');
       return;
     }
-    const usrEmail = localStorage.getItem('airavat_user_email') || 'sarthaknikam939@gmail.com';
+    const usrEmail = localStorage.getItem('airavat_user_email') || 'airavat.user@example.com';
     localStorage.setItem('airavat_pwd_' + usrEmail, newPassInput);
     setPassMessage(language === 'en' ? 'Password updated successfully! ✓' : language === 'hi' ? 'पासवर्ड सफलतापूर्वक बदल गया! ✓' : 'पासवर्ड यशस्वीरीत्या बदलला! ✓');
     setTimeout(() => {
@@ -4208,7 +4208,7 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
                           type="button"
                           onClick={() => downloadHtmlReceipt({
                             id: receiptData.requestId || 'AIR-2026-101',
-                            applicantName: custName || customUserName || 'Sarthak Nikam',
+                            applicantName: custName || customUserName || 'Airavat Seva User',
                             mobile: custMobile || '9876543210',
                             serviceName: receiptData.serviceName || selectedService?.title?.[language] || selectedService?.title?.mr || 'Service',
                             gender: selectedGender,
@@ -4788,7 +4788,7 @@ updateStatusBarColor('default');
                       </div>
                     )}
                     <p className="text-[10px] text-cyan-400 font-mono truncate max-w-[150px]">
-                      {localStorage.getItem('airavat_user_email') || 'sarthaknikam939@gmail.com'}
+                      {localStorage.getItem('airavat_user_email') || 'airavat.user@example.com'}
                     </p>
                   </div>
                 </div>
