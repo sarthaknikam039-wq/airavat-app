@@ -98,6 +98,7 @@ function AdminConsole() {
 
   const [filterStatus, setFilterStatus] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [chatSearch, setChatSearch] = useState<string>('');
 
   const [currentPage, setCurrentPage] = useState<number>(1);
   const ITEMS_PER_PAGE = 20;
@@ -1115,19 +1116,36 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
               
             </div>
           ) : (
-            <div className="bg-slate-900 border border-slate-800 rounded-3xl shadow-xl h-[calc(100vh-140px)] min-h-[500px] flex overflow-hidden">
-              <div className="w-72 min-h-0 bg-slate-950/80 border-r border-slate-800 flex flex-col shrink-0">
-                <div className="p-3.5 border-b border-slate-800 bg-slate-900/70">
+            <div className="bg-slate-900 border border-slate-800 rounded-3xl shadow-xl h-[calc(100vh-170px)] min-h-[460px] w-full max-w-full min-w-0 flex overflow-hidden">
+              <div className="w-64 min-h-0 bg-slate-950/80 border-r border-slate-800 flex flex-col shrink-0">
+                <div className="p-3.5 border-b border-slate-800 bg-slate-900/70 space-y-2 shrink-0">
                   <span className="text-xs font-bold text-white flex items-center justify-between">
                     <span>Conversations</span>
                     <span className="text-[10px] bg-cyan-500/20 text-cyan-400 font-mono px-2 py-0.5 rounded-full">
                       {isClientMounted ? chatEmailsList.length : 0} Accounts
                     </span>
                   </span>
+                  <input
+                    type="text"
+                    value={chatSearch}
+                    onChange={(e) => setChatSearch(e.target.value)}
+                    placeholder="Search email..."
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-500 outline-none focus:border-cyan-400"
+                  />
                 </div>
 
-                <div className="flex-1 overflow-y-auto divide-y divide-slate-800/60">
-                  {chatEmailsList.map(emailKey => {
+                <div className="flex-1 overflow-y-auto divide-y divide-slate-800/60 min-h-0 overscroll-contain">
+                  {chatEmailsList
+                    .filter((emailKey) => {
+                      const q = (chatSearch || '').trim().toLowerCase();
+                      if (!q) return true;
+                      const acc = chatAccounts[emailKey];
+                      return (
+                        String(emailKey || '').toLowerCase().includes(q) ||
+                        String(acc?.name || '').toLowerCase().includes(q)
+                      );
+                    })
+                    .map(emailKey => {
                     const acc = chatAccounts[emailKey];
                     const lastMsg = acc?.messages?.[acc.messages.length - 1];
                     const isSelected = activeChatEmail === emailKey;
@@ -1162,7 +1180,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                 </div>
               </div>
 
-             <div className="flex-1 flex flex-col h-full bg-slate-900/40 overflow-hidden">
+             <div className="flex-1 min-w-0 flex flex-col h-full bg-slate-900/40 overflow-hidden">
                 {activeChat ? (
                   <>
                     {/* Header with Live Status & Block Button */}
