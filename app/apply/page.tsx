@@ -96,13 +96,39 @@ function ApplyForm() {
     setUploading(true);
 
     try {
+      const uploadedDocs: { docId: string; name: string; url: string }[] = [];
+
+      for (const [docId, file] of Object.entries(uploadedFiles)) {
+        const formData = new FormData();
+        formData.append("file", file);
+        formData.append("upload_preset", "airavat_docs");
+
+        const res = await fetch(
+          "https://api.cloudinary.com/v1_1/tcesyon3/auto/upload",
+          { method: "POST", body: formData }
+        );
+        const data = await res.json();
+        if (data.secure_url) {
+          uploadedDocs.push({ docId, name: file.name, url: data.secure_url });
+        }
+      }
+
       const { data, error } = await supabase
         .from("applications")
         .insert([
           {
             service_name: serviceParam,
             applicant_name: fullName.trim() || "Grahak",
+            mobile: mobileNumber.trim(),
+            utr: paymentUtr.trim(),
             status: "Submitted",
+            documents: uploadedDocs,
+            details: {
+              mobile: mobileNumber.trim(),
+              instructions: instructions.trim(),
+              fee: feeParam,
+              documents: uploadedDocs,
+            },
           },
         ])
         .select()
@@ -111,18 +137,18 @@ function ApplyForm() {
       setUploading(false);
 
       if (error) {
-        alert("Supabase Error:\nMessage: " + error.message + "\nDetails: " + (error.details || "None") + "\nHint: " + (error.hint || "None"));
+        alert("Supabase Error: " + error.message);
         setErrorMsg(error.message);
-      } else {
-        alert("Form successfully submit jhala! New ID: " + data?.id);
-        setSuccessToken(`ARV-${data?.id}`);
-        setTimeout(() => {
-          router.push(`/admin`);
-        }, 1200);
+        return;
       }
+
+      setSuccessToken(`ARV-${data?.id}`);
+      setTimeout(() => {
+        router.push("/admin");
+      }, 1200);
     } catch (err: any) {
       setUploading(false);
-      alert("Network / System Catch Error: " + err.message);
+      alert("Error: " + err.message);
       setErrorMsg(err.message || "Submitting error.");
     }
   };
