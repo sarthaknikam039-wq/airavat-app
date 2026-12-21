@@ -4137,10 +4137,10 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
     if (selectedDocs.length === 0) {
       const curLang = language || lang;
       return alert(
-        curLang === 'en'
-          ? 'Please attach at least 1 document from Vault or Gallery for this application!'
-          : curLang === 'hi'
-          ? 'कृपया आवेदन के लिए वॉल्ट या गैलरी से कम से कम 1 दस्तावेज़ जोड़ें!'
+        (language || lang) === 'en'
+          ? 'Please attach at least 1 document from Vault or Gallery!'
+          : (language || lang) === 'hi'
+          ? 'कृपया आवेदन के लिए कम से कम 1 दस्तावेज़ वॉल्ट या गैलरी से जोड़ें!'
           : 'कृपया अर्जासाठी किमान १ कागदपत्र व्हॉल्ट किंवा गॅलरीमधून जोडा!'
       );
     }
