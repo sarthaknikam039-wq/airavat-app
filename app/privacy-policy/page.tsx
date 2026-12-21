@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 export default function PrivacyPolicyPage() {
   const router = useRouter();
   const [isThemeReady, setIsThemeReady] = useState(false);
+  const [lang, setLang] = useState<'mr' | 'hi' | 'en'>('mr');
 
   useEffect(() => {
     const savedTheme = (localStorage.getItem('airavat_theme') || 'default') as
@@ -33,6 +34,12 @@ export default function PrivacyPolicyPage() {
       document.head.appendChild(meta);
     }
     meta.content = color;
+    const params = new URLSearchParams(window.location.search);
+    const qLang = params.get('lang');
+    const saved = qLang || localStorage.getItem('airavat_lang') || localStorage.getItem('language') || 'mr';
+    if (saved === 'en' || saved === 'hi' || saved === 'mr') {
+      setLang(saved);
+    }
     setIsThemeReady(true);
   }, []);
 
@@ -84,9 +91,12 @@ export default function PrivacyPolicyPage() {
           <h2 className="text-base font-bold text-cyan-400">3. Account & Data Deletion</h2>
           <p>
             You have full control over your data. You can permanently delete your profile and associated records anytime directly inside the app or via our{' '}
-            <Link href="/delete-account" className="text-cyan-400 underline font-semibold">
-              Account Deletion Page
-            </Link>.
+            <Link
+              href={`/delete-account?lang=${lang}`}
+              className="text-cyan-400 underline font-semibold"
+            >
+              {lang === 'mr' ? 'अकाउंट डिलीट पेज' : lang === 'hi' ? 'अकाउंट डिलीट पेज' : 'Account Deletion Page'}
+            </Link>
           </p>
         </section>
 

@@ -174,7 +174,15 @@ export default function DeleteAccountPage() {
         setLoading(false);
         return;
       }
-
+const cleanEmail = email.trim().toLowerCase();
+      try {
+        const allChats = JSON.parse(localStorage.getItem('AIRAVAT_SUPPORT_CHATS') || '{}');
+        if (allChats && typeof allChats === 'object') {
+          delete allChats[cleanEmail];
+          localStorage.setItem('AIRAVAT_SUPPORT_CHATS', JSON.stringify(allChats));
+        }
+      } catch (e) {}
+      localStorage.removeItem('AIRAVAT_SUPPORT_CHATS');
       localStorage.clear();
       sessionStorage.clear();
       setStep('done');
@@ -195,7 +203,7 @@ export default function DeleteAccountPage() {
               if (typeof window !== 'undefined') {
                 sessionStorage.setItem('airavat_reopen_settings', 'true');
               }
-              router.push('/');
+              router.push(`/?lang=${lang}`);
             }}
             className="text-xs text-cyan-400 hover:underline font-semibold cursor-pointer"
           >
@@ -376,7 +384,7 @@ export default function DeleteAccountPage() {
                 : 'Your account and all data have been permanently deleted. You can create a new account anytime.'}
             </p>
             <a
-              href="/"
+              href={`/?lang=${lang}`}
               className="inline-block px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white"
             >
               {lang === 'mr' ? 'होमवर जा' : lang === 'hi' ? 'होम पर जाएं' : 'Back to Home'}
