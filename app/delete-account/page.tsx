@@ -54,10 +54,15 @@ export default function DeleteAccountPage() {
       urlLang ||
       localStorage.getItem('airavat_lang') ||
       localStorage.getItem('language') ||
-      'mr';
+      localStorage.getItem('lang') ||
+      'en';
 
     if (savedLang === 'en' || savedLang === 'hi' || savedLang === 'mr') {
       setLang(savedLang);
+      try {
+        localStorage.setItem('airavat_lang', savedLang);
+        localStorage.setItem('language', savedLang);
+      } catch (e) {}
     }
 
     setIsReady(true);
@@ -178,11 +183,17 @@ const cleanEmail = email.trim().toLowerCase();
       try {
         const allChats = JSON.parse(localStorage.getItem('AIRAVAT_SUPPORT_CHATS') || '{}');
         if (allChats && typeof allChats === 'object') {
-          delete allChats[cleanEmail];
+          Object.keys(allChats).forEach((k) => {
+            if (k.trim().toLowerCase() === cleanEmail) {
+              delete allChats[k];
+            }
+          });
           localStorage.setItem('AIRAVAT_SUPPORT_CHATS', JSON.stringify(allChats));
         }
       } catch (e) {}
       localStorage.removeItem('AIRAVAT_SUPPORT_CHATS');
+      localStorage.removeItem('airavat_user_email');
+      localStorage.removeItem('AIRAVAT_CURRENT_USER');
       localStorage.clear();
       sessionStorage.clear();
       setStep('done');
