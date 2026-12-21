@@ -2611,13 +2611,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                 </span>
               </button>
             </div>
-            <input
-  type="text"
-  value={myAppSearch}
-  onChange={(e) => setMyAppSearch(e.target.value)}
-  placeholder="Search Request ID (e.g. ARV-2026-601193) or Form name..."
-  className="mb-3 w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-xs text-white placeholder:text-slate-400 outline-none focus:border-cyan-500"
-/>
+            
 
             {(activeTab === 'home' || activeTab === 'services') && (
               <>
@@ -2994,6 +2988,21 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
 
             {activeTab === 'my_orders' && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="col-span-full mb-2">
+                  <input
+                    type="text"
+                    value={myAppSearch}
+                    onChange={(e) => setMyAppSearch(e.target.value)}
+                    placeholder={
+                      lang === 'en'
+                        ? 'Search by Request ID or Service...'
+                        : lang === 'hi'
+                        ? 'आवेदन आईडी या सेवा खोजें...'
+                        : 'अर्ज आयडी किंवा सेवा शोधा...'
+                    }
+                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-xs text-white outline-none focus:border-cyan-500"
+                  />
+                </div>
                 {orders.length === 0 ? (
                   <div className="col-span-full py-16 text-center text-slate-400 text-xs">{t[lang].noOrders}</div>
                 ) : (
@@ -4005,17 +4014,53 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
                           </p>
                         ) : (
                           <div className="flex flex-wrap gap-1.5">
-                            {vaultDocsForForm.map((vd: any) => (
-                              <button
-                                key={vd.id}
-                                type="button"
-                                onClick={() => setPreviewingVaultDoc(vd)}
-                                className="px-2.5 py-1 rounded-lg text-xs font-semibold border border-cyan-500/40 bg-slate-950 text-cyan-200 flex items-center gap-1 cursor-pointer"
-                              >
-                                <span>📄 {vd.name || vd.type}</span>
-                                <span className="text-[9px] text-cyan-400">({vd.size || 'Saved'})</span>
-                              </button>
-                            ))}
+                            {vaultDocsForForm.map((vd: any, idx: number) => {
+                              const docName = vd.name || vd.fileName || vd.type || `Doc-${idx + 1}`;
+                              const docUrl = vd.url || vd.data_url || '';
+                              const isSelected = (selectedDocs || []).some(
+                                (d: any) => (typeof d === 'string' ? d : d.name) === docName
+                              );
+                              return (
+                                <div
+                                  key={vd.id || `${docName}-${idx}`}
+                                  className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border ${
+                                    isSelected
+                                      ? 'border-emerald-400 bg-emerald-950/60 text-emerald-200'
+                                      : 'border-cyan-500/40 bg-slate-950 text-cyan-200'
+                                  }`}
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setSelectedDocs((curr: any[]) => {
+                                        const list = Array.isArray(curr) ? curr : [];
+                                        if (isSelected) {
+                                          return list.filter((d: any) => (typeof d === 'string' ? d : d.name) !== docName);
+                                        }
+                                        if (list.length >= 20) return list;
+                                        return [...list, { name: docName, url: docUrl, type: vd.type || 'vault', source: 'vault' }];
+                                      });
+                                      setAttachedFilesList((curr) => {
+                                        if (isSelected) return curr.filter((x) => x.name !== docName);
+                                        if (curr.length >= 20) return curr;
+                                        return [...curr, { name: docName, url: docUrl, source: 'vault' }];
+                                      });
+                                    }}
+                                    className="cursor-pointer"
+                                  >
+                                    {isSelected ? '✓ ' : '+ '} {docName}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setPreviewingVaultDoc(vd)}
+                                    className="text-[10px] text-cyan-400 hover:underline ml-1 cursor-pointer"
+                                    title="Preview"
+                                  >
+                                    👁️
+                                  </button>
+                                </div>
+                              );
+                            })}
                           </div>
                         )}
                       </div>
