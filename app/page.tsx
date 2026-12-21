@@ -4135,13 +4135,24 @@ const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
   type="button"
   onClick={() => {
     if (selectedDocs.length === 0) {
-      return alert('कृपया अर्जासाठी किमान १ कागदपत्र व्हॉल्ट किंवा गॅलरीमधून जोडा!');
+      const curLang = language || lang;
+      return alert(
+        curLang === 'en'
+          ? 'Please attach at least 1 document from Vault or Gallery for this application!'
+          : curLang === 'hi'
+          ? 'कृपया आवेदन के लिए वॉल्ट या गैलरी से कम से कम 1 दस्तावेज़ जोड़ें!'
+          : 'कृपया अर्जासाठी किमान १ कागदपत्र व्हॉल्ट किंवा गॅलरीमधून जोडा!'
+      );
     }
     setFormStep(4);
   }}
   className="flex-2 py-2.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs rounded-xl shadow-lg shadow-cyan-500/25 cursor-pointer transition-all disabled:opacity-50"
 >
-  {lang === 'en' ? 'Proceed to Payment (Next) →' : lang === 'hi' ? 'भुगतान करें (Next) →' : 'पेमेंट करा (Next) →'}
+  {(language || lang) === 'en'
+    ? 'Proceed to Payment (Next) →'
+    : (language || lang) === 'hi'
+    ? 'भुगतान करें (Next) →'
+    : 'पेमेंट करा (Next) →'}
 </button>
                   </div>
                 </div>
