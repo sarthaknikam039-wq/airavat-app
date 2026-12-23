@@ -108,9 +108,22 @@ function ApplyForm() {
           { method: "POST", body: formData }
         );
         const data = await res.json();
-        if (data.secure_url) {
-          uploadedDocs.push({ docId, name: file.name, url: data.secure_url });
+
+        if (!res.ok || !data.secure_url) {
+          setUploading(false);
+          const msg = data?.error?.message || "Cloudinary upload failed";
+          alert("Upload Error: " + msg);
+          setErrorMsg(msg);
+          return;
         }
+
+        uploadedDocs.push({ docId, name: file.name, url: data.secure_url });
+      }
+
+      if (uploadedDocs.length === 0) {
+        setUploading(false);
+        alert("Krupaya kahi documents upload kara.");
+        return;
       }
 
       const { data, error } = await supabase
