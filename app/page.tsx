@@ -4394,16 +4394,53 @@ if (currentStatus === 'Payment Successful' || currentStatus === 'Submitted') {
                               const reqId = `ARV-2026-${Math.floor(100000 + Math.random() * 900000)}`;
                               const now = new Date().toLocaleString('en-IN');
 
+                              const rawDocs =
+                                Array.isArray(selectedDocs) && selectedDocs.length > 0
+                                  ? selectedDocs
+                                  : Array.isArray(attachedFilesList) && attachedFilesList.length > 0
+                                  ? attachedFilesList
+                                  : [];
+
+                              const uploadedDocs = await Promise.all(
+                                rawDocs.map(async (doc: any) => {
+                                  if (typeof doc === 'string') {
+                                    if (doc.startsWith('http')) return { name: 'Document', url: doc };
+                                    if (doc.startsWith('data:')) {
+                                      const cloudUrl = await uploadToSupabaseStorage(doc, 'documents', 'airavat_docs');
+                                      return cloudUrl
+                                        ? { name: 'Document', url: cloudUrl, data_url: cloudUrl }
+                                        : { name: 'Document', data_url: doc };
+                                    }
+                                    return { name: 'Document', url: doc };
+                                  }
+
+                                  const fileSource = doc?.file || doc?.url || doc?.data_url;
+                                  const docName = doc?.name || doc?.fileName || 'Document';
+
+                                  if (fileSource && !String(fileSource).startsWith('http')) {
+                                    const cloudUrl = await uploadToSupabaseStorage(fileSource, 'documents', 'airavat_docs');
+                                    if (cloudUrl) {
+                                      return { ...doc, name: docName, url: cloudUrl, data_url: cloudUrl, file: undefined };
+                                    }
+                                  }
+                                  return { ...doc, name: docName, url: doc?.url || doc?.data_url || '' };
+                                })
+                              );
+
+                              const normalizedDocs = uploadedDocs.filter(
+                                (d: any) => Boolean(d?.url || d?.data_url || typeof d === 'string')
+                              );
+
                               const newApp = {
                                 id: reqId,
-                               applicantName:
-  custName?.trim() ||
-  (typeof window !== 'undefined'
-    ? localStorage.getItem(`airavat_fullName_${sessionUser?.email || localStorage.getItem('airavat_user_email') || ''}`)
-    : '') ||
-  customUserName ||
-  sessionUser?.email?.split('@')[0] ||
-  'Citizen',
+                                applicantName:
+                                  custName?.trim() ||
+                                  (typeof window !== 'undefined'
+                                    ? localStorage.getItem(`airavat_fullName_${sessionUser?.email || localStorage.getItem('airavat_user_email') || ''}`)
+                                    : '') ||
+                                  customUserName ||
+                                  sessionUser?.email?.split('@')[0] ||
+                                  'Citizen',
                                 mobile: custMobile || 'उपलब्ध नाही',
                                 serviceName: activeSrv.name,
                                 gender: selectedGender || 'Male',
@@ -4415,110 +4452,89 @@ if (currentStatus === 'Payment Successful' || currentStatus === 'Submitted') {
                                 razorpayOrderId: rzpOrderId,
                                 razorpayPaymentId: rzpPaymentId,
                                 paymentstatus: 'Pending',
-                                paymentProof: '',
-                                docs: (Array.isArray(selectedDocs) && selectedDocs.length > 0) ? selectedDocs : (attachedFilesList || []),
-                                additionalDocs: attachedFilesList || [],
+                                paymentProof: normalizedDocs[0]?.url || '',
+                                docs: normalizedDocs,
+                                documents: normalizedDocs,
+                                additionalDocs: normalizedDocs,
                                 status: 'Pending',
-                                createdAt: now
+                                createdAt: now,
                               };
 
                               console.log('AIRAVAT DOCUMENT DEBUG:', {
-  selectedDocsCount: Array.isArray(selectedDocs) ? selectedDocs.length : 'Not an array',
-  attachedFilesCount: Array.isArray(attachedFilesList) ? attachedFilesList.length : 'Not an array',
-  selectedDocs: (Array.isArray(selectedDocs) ? selectedDocs : []).map((doc: any) => ({
-    name: doc?.name || doc?.fileName || 'Unknown',
-    source: doc?.source || 'Unknown',
-    hasUrl: Boolean(doc?.url || doc?.data_url),
-    hasFile: Boolean(doc?.file),
-    type: doc?.type || 'Unknown'
-  })),
-  attachedFiles: (Array.isArray(attachedFilesList) ? attachedFilesList : []).map((doc: any) => ({
-    name: doc?.name || doc?.fileName || 'Unknown',
-    source: doc?.source || 'Unknown',
-    hasUrl: Boolean(doc?.url || doc?.data_url),
-    hasFile: Boolean(doc?.file)
-  }))
-});
-
-const rawDocs = (Array.isArray(selectedDocs) && selectedDocs.length > 0) ? selectedDocs : (attachedFilesList || []);
-
-const uploadedDocs = await Promise.all(
-  rawDocs.map(async (doc: any) => {
-    if (typeof doc === 'string') {
-      if (doc.startsWith('https://res.cloudinary.com')) return doc;
-      if (doc.startsWith('data:')) {
-        return (await uploadToSupabaseStorage(doc, 'documents', 'airavat_docs')) || doc;
-      }
-      return doc;
-    }
-    const fileSource = doc?.file || doc?.url || doc?.data_url;
-    if (fileSource && !String(fileSource).startsWith('https://res.cloudinary.com')) {
-      const cloudUrl = await uploadToSupabaseStorage(fileSource, 'documents', 'airavat_docs');
-      if (cloudUrl) return { ...doc, url: cloudUrl, data_url: cloudUrl, file: undefined };
-    }
-    return doc;
-  })
-);
-
-
+                                selectedDocsCount: Array.isArray(selectedDocs) ? selectedDocs.length : 'Not an array',
+                                attachedFilesCount: Array.isArray(attachedFilesList) ? attachedFilesList.length : 'Not an array',
+                                normalizedDocsCount: normalizedDocs.length,
+                                selectedDocs: (Array.isArray(selectedDocs) ? selectedDocs : []).map((doc: any) => ({
+                                  name: doc?.name || doc?.fileName || 'Unknown',
+                                  source: doc?.source || 'Unknown',
+                                  hasUrl: Boolean(doc?.url || doc?.data_url),
+                                  hasFile: Boolean(doc?.file),
+                                  type: doc?.type || 'Unknown',
+                                })),
+                                attachedFiles: (Array.isArray(attachedFilesList) ? attachedFilesList : []).map((doc: any) => ({
+                                  name: doc?.name || doc?.fileName || 'Unknown',
+                                  source: doc?.source || 'Unknown',
+                                  hasUrl: Boolean(doc?.url || doc?.data_url),
+                                  hasFile: Boolean(doc?.file),
+                                })),
+                              });
 
                               const finalApp = {
-  ...newApp,
-  documents: uploadedDocs,
-  docs: uploadedDocs,
-  additionalDocs: uploadedDocs
-};
+                                ...newApp,
+                                documents: normalizedDocs,
+                                docs: normalizedDocs,
+                                additionalDocs: normalizedDocs,
+                              };
 
-try {
-  const storedEmail = typeof window !== 'undefined' ? localStorage.getItem('airavat_user_email') : null;
-  const userEmail = sessionUser?.email?.trim().toLowerCase() || storedEmail || 'sarthaknikam039@gmail.com';
-  const appRecord = {
-    req_code: String((finalApp as any)?.id || Date.now()),
-    applicant_name: (finalApp as any)?.applicantName || 'Customer',
-    applicant_email: userEmail,
-    user_email: userEmail,
-    service_name: (finalApp as any)?.serviceName || 'Govt Service',
-    mobile: (finalApp as any)?.mobile || '',
-    total_fee: String((finalApp as any)?.totalFee || '₹50'),
-    fee: activeTotalFee || 50,
-    utr: rzpPaymentId,
-    utr_number: rzpPaymentId,
-    status: 'Pending',
-    progress_percent: 25,
-    admin_notes: 'Automatic Razorpay payment verified & pending admin review',
-    notes: (finalApp as any)?.notes || '',
-    details: finalApp || {},
-    documents: (finalApp as any)?.documents || (finalApp as any)?.docs || [],
-    docs: (finalApp as any)?.documents || (finalApp as any)?.docs || [],
-    created_at: new Date().toISOString()
-  };
+                              try {
+                                const storedEmail = typeof window !== 'undefined' ? localStorage.getItem('airavat_user_email') : null;
+                                const userEmail = sessionUser?.email?.trim().toLowerCase() || storedEmail || 'sarthaknikam039@gmail.com';
+                                const appRecord = {
+                                  req_code: String((finalApp as any)?.id || Date.now()),
+                                  applicant_name: (finalApp as any)?.applicantName || 'Customer',
+                                  applicant_email: userEmail,
+                                  user_email: userEmail,
+                                  service_name: (finalApp as any)?.serviceName || 'Govt Service',
+                                  mobile: (finalApp as any)?.mobile || '',
+                                  total_fee: String((finalApp as any)?.totalFee || '₹50'),
+                                  fee: activeTotalFee || 50,
+                                  utr: rzpPaymentId,
+                                  utr_number: rzpPaymentId,
+                                  status: 'Pending',
+                                  progress_percent: 25,
+                                  admin_notes: 'Automatic Razorpay payment verified & pending admin review',
+                                  notes: (finalApp as any)?.notes || '',
+                                  details: finalApp || {},
+                                  documents: normalizedDocs,
+                                  docs: normalizedDocs,
+                                  created_at: new Date().toISOString(),
+                                };
 
-  const { data: insertedData, error: insertError } = await (supabase as any)
-    .from('applications')
-    .insert([appRecord])
-    .select();
+                                const { data: insertedData, error: insertError } = await (supabase as any)
+                                  .from('applications')
+                                  .insert([appRecord])
+                                  .select();
 
-  if (insertError) {
-    console.error('SUPABASE_INSERT_ERROR:', insertError);
-    alert('DB Save Error: ' + insertError.message);
-  }
+                                if (insertError) {
+                                  console.error('SUPABASE_INSERT_ERROR:', insertError);
+                                  alert('DB Save Error: ' + insertError.message);
+                                }
 
-  const savedRecord = (insertedData && insertedData[0])
-    ? insertedData[0]
-    : { ...finalApp, ...appRecord, id: Date.now() };
+                                const savedRecord =
+                                  insertedData && insertedData[0]
+                                    ? insertedData[0]
+                                    : { ...finalApp, ...appRecord, id: Date.now() };
 
-  if (typeof setOrders === 'function') setOrders((prevOrders: any[]) => [savedRecord, ...(prevOrders || [])]);
-  if (typeof setSelectedOrder === 'function') setSelectedOrder(savedRecord);
-  if (typeof window !== 'undefined') {
-    const existing = JSON.parse(localStorage.getItem('airavat_my_orders') || '[]');
-    localStorage.setItem('airavat_my_orders', JSON.stringify([savedRecord, ...existing]));
-  }
-  if (typeof loadOrders === 'function') await loadOrders();
-} catch (dbErr) {
-  console.error('Database save error:', dbErr);
-} 
-                                
-                          
+                                if (typeof setOrders === 'function') setOrders((prevOrders: any[]) => [savedRecord, ...(prevOrders || [])]);
+                                if (typeof setSelectedOrder === 'function') setSelectedOrder(savedRecord);
+                                if (typeof window !== 'undefined') {
+                                  const existing = JSON.parse(localStorage.getItem('airavat_my_orders') || '[]');
+                                  localStorage.setItem('airavat_my_orders', JSON.stringify([savedRecord, ...existing]));
+                                }
+                                if (typeof loadOrders === 'function') await loadOrders();
+                              } catch (dbErr) {
+                                console.error('Database save error:', dbErr);
+                              }
 
                               try {
                                 const all = JSON.parse(localStorage.getItem('AIRAVAT_ALL_APPLICATIONS') || '[]');
