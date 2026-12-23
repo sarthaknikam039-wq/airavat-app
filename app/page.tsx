@@ -393,21 +393,37 @@ function AiravatProfileView({ userEmail, lang = 'mr' }: { userEmail: string; lan
       localStorage.setItem('airavat_profile_' + email, JSON.stringify(payload));
 
       if (email) {
-        await (supabase as any)
-          .from('profiles')
-          .upsert(
-            {
-              email,
-              full_name: name || email.split('@')[0],
-              mobile: mobile || '-',
-              gender,
-              category,
-              district: city,
-              father_name: fatherName,
-              annual_income: annualIncome
-            },
-            { onConflict: 'email' }
-          );
+        const { data: { user: authUser }, error: authError } =
+          await supabase.auth.getUser();
+
+        if (authError) {
+          console.error('Supabase Auth user error:', authError);
+        }
+
+        if (authUser?.id) {
+          const { error: profileError } = await (supabase as any)
+            .from('profiles')
+            .upsert(
+              {
+                id: authUser.id,
+                email,
+                full_name: name || email.split('@')[0],
+                mobile: mobile || '-',
+                gender,
+                category,
+                district: city,
+                father_name: fatherName,
+                annual_income: annualIncome
+              },
+              { onConflict: 'email' }
+            );
+
+          if (profileError) {
+            console.error('Profile save error:', profileError);
+          }
+        } else {
+          console.error('Supabase Auth user ID unavailable.');
+        }
       }
 
       setIsSaved(true);
@@ -4396,7 +4412,9 @@ if (currentStatus === 'Payment Successful' || currentStatus === 'Submitted') {
 });
 
 const rawDocs = (Array.isArray(selectedDocs) && selectedDocs.length > 0) ? selectedDocs : (attachedFilesList || []);
-                              const uploadedDocs = await Promise.all(
+console.log('AIRAVAT RAW DOCUMENTS:', rawDocs);
+                              const uploadedDocs = await Promise.all
+                              console.log('AIRAVAT UPLOADED DOCUMENTS:', uploadedDocs);(
                                 rawDocs.map(async (doc: any) => {
                                   if (typeof doc === 'string') {
                                     if (doc.startsWith('https://res.cloudinary.com')) return doc;
