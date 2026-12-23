@@ -648,13 +648,42 @@ export default function CustomerDashboard() {
 
   useEffect(() => {
     const loggedEmail = (localStorage.getItem('airavat_user_email') || '').trim().toLowerCase();
+
     if (loggedEmail && loggedEmail !== 'admin' && loggedEmail !== 'guest@airavat.in') {
-      (supabase as any)
-        .from('profiles')
-        .upsert({ email: loggedEmail }, { onConflict: 'email' })
-        .then(({ error }: any) => {
-          if (error) console.error('Profile auto-register error:', error);
-        });
+      const registerProfile = async () => {
+        try {
+          const { data: { user: authUser }, error: authError } =
+            await supabase.auth.getUser();
+
+          if (authError) {
+            console.error('Profile Auth Error:', authError);
+            return;
+          }
+
+          if (!authUser?.id) {
+            console.error('Profile Auto-Register: Auth User ID unavailable.');
+            return;
+          }
+
+          const { error } = await (supabase as any)
+            .from('profiles')
+            .upsert(
+              {
+                id: authUser.id,
+                email: loggedEmail
+              },
+              { onConflict: 'email' }
+            );
+
+          if (error) {
+            console.error('Profile auto-register error:', error);
+          }
+        } catch (err) {
+          console.error('Profile auto-register failed:', err);
+        }
+      };
+
+      registerProfile();
     }
 
     /* SYNC_ADMIN_REPLIES_INTERVAL */
