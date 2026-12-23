@@ -4417,6 +4417,8 @@ if (currentStatus === 'Payment Successful' || currentStatus === 'Submitted') {
                                   admin_notes: 'Automatic Razorpay payment verified & pending admin review',
                                   notes: (finalApp as any)?.notes || '',
                                   details: finalApp || {},
+                                  documents: (finalApp as any)?.documents || (finalApp as any)?.docs || [],
+docs: (finalApp as any)?.documents || (finalApp as any)?.docs || [],
                                   created_at: new Date().toISOString()
                                 };
 

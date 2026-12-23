@@ -141,16 +141,30 @@ function AdminConsole() {
 
           const det = item.details || {};
 
-          // Documents Multi-Layer Fallback (0 Files yene thambavnyasathi)
+          const normalizeDocList = (raw: any): any[] => {
+            let list = raw;
+            if (typeof list === 'string') {
+              try { list = JSON.parse(list); } catch { return []; }
+            }
+            if (!Array.isArray(list)) return [];
+            return list
+              .map((d: any) => {
+                if (typeof d === 'string') return { name: d.split('/').pop() || 'Document', url: d };
+                if (!d || typeof d !== 'object') return null;
+                const url = d.url || d.secure_url || d.file_url || d.data_url || '';
+                const name = d.name || d.fileName || d.docName || 'Document';
+                return { ...d, name, url };
+              })
+              .filter(Boolean);
+          };
+
           let extractedDocs: any[] = [];
-          if (Array.isArray(item.documents) && item.documents.length > 0) {
-            extractedDocs = item.documents;
-          } else if (Array.isArray(item.docs) && item.docs.length > 0) {
-            extractedDocs = item.docs;
-          } else if (Array.isArray(det.documents) && det.documents.length > 0) {
-            extractedDocs = det.documents;
-          } else if (Array.isArray(det.docs) && det.docs.length > 0) {
-            extractedDocs = det.docs;
+          for (const candidate of [item.documents, item.docs, det.documents, det.docs, det.files]) {
+            const parsed = normalizeDocList(candidate);
+            if (parsed.length > 0) {
+              extractedDocs = parsed;
+              break;
+            }
           }
 
           // Fees Calculation (Govt fee 0 hou naye mhanun)
