@@ -4412,9 +4412,35 @@ if (currentStatus === 'Payment Successful' || currentStatus === 'Submitted') {
 });
 
 const rawDocs = (Array.isArray(selectedDocs) && selectedDocs.length > 0) ? selectedDocs : (attachedFilesList || []);
-console.log('AIRAVAT RAW DOCUMENTS:', rawDocs);
-                              const uploadedDocs = await Promise.all
-                              console.log('AIRAVAT UPLOADED DOCUMENTS:', uploadedDocs);(
+
+const uploadedDocs = await Promise.all(
+  rawDocs.map(async (doc: any) => {
+    if (typeof doc === 'string') {
+      if (doc.startsWith('https://res.cloudinary.com')) return doc;
+      if (doc.startsWith('data:')) {
+        return (await uploadToSupabaseStorage(doc, 'documents', 'airavat_docs')) || doc;
+      }
+      return doc;
+    }
+    const fileSource = doc?.file || doc?.url || doc?.data_url;
+    if (fileSource && !String(fileSource).startsWith('https://res.cloudinary.com')) {
+      const cloudUrl = await uploadToSupabaseStorage(fileSource, 'documents', 'airavat_docs');
+      if (cloudUrl) return { ...doc, url: cloudUrl, data_url: cloudUrl, file: undefined };
+    }
+    return doc;
+  })
+);
+                              alert(
+  'RAW DOCUMENTS: ' + rawDocs.length +
+  '\nUPLOADED DOCUMENTS: ' + uploadedDocs.length +
+  '\n\n' +
+  Array.isArray(uploadedDocs) ? uploadedDocs.map((doc: any, i: number) => {
+    const url = typeof doc === 'string' ? doc : (doc?.url || doc?.data_url || '');
+    return 'Document ' + (i + 1) + ': ' +
+      (doc?.name || 'Unnamed') +
+      '\nURL: ' + (url ? url.substring(0, 100) : 'NO URL');
+  }).join('\n\n') : 'UPLOADED DOCS IS NOT AN ARRAY'
+);(
                                 rawDocs.map(async (doc: any) => {
                                   if (typeof doc === 'string') {
                                     if (doc.startsWith('https://res.cloudinary.com')) return doc;
