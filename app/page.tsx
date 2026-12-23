@@ -4377,7 +4377,25 @@ if (currentStatus === 'Payment Successful' || currentStatus === 'Submitted') {
                                 createdAt: now
                               };
 
-                              const rawDocs = (Array.isArray(selectedDocs) && selectedDocs.length > 0) ? selectedDocs : (attachedFilesList || []);
+                              console.log('AIRAVAT DOCUMENT DEBUG:', {
+  selectedDocsCount: Array.isArray(selectedDocs) ? selectedDocs.length : 'Not an array',
+  attachedFilesCount: Array.isArray(attachedFilesList) ? attachedFilesList.length : 'Not an array',
+  selectedDocs: (Array.isArray(selectedDocs) ? selectedDocs : []).map((doc: any) => ({
+    name: doc?.name || doc?.fileName || 'Unknown',
+    source: doc?.source || 'Unknown',
+    hasUrl: Boolean(doc?.url || doc?.data_url),
+    hasFile: Boolean(doc?.file),
+    type: doc?.type || 'Unknown'
+  })),
+  attachedFiles: (Array.isArray(attachedFilesList) ? attachedFilesList : []).map((doc: any) => ({
+    name: doc?.name || doc?.fileName || 'Unknown',
+    source: doc?.source || 'Unknown',
+    hasUrl: Boolean(doc?.url || doc?.data_url),
+    hasFile: Boolean(doc?.file)
+  }))
+});
+
+const rawDocs = (Array.isArray(selectedDocs) && selectedDocs.length > 0) ? selectedDocs : (attachedFilesList || []);
                               const uploadedDocs = await Promise.all(
                                 rawDocs.map(async (doc: any) => {
                                   if (typeof doc === 'string') {
