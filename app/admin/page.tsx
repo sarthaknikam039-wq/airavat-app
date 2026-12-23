@@ -193,6 +193,7 @@ function AdminConsole() {
             paymentProof: item.payment_proof || det.paymentProof || '',
             docs: extractedDocs,
             documents: extractedDocs,
+            additionalDocs: normalizeDocList(item.additionalDocs || det.additionalDocs || []),
             status: (!item.status || item.status === 'Pending Verification' || item.status === 'Submitted') ? 'Pending' : item.status,
             rejectionReason: item.rejection_reason || '',
             date: item.created_at ? new Date(item.created_at).toLocaleString('en-IN') : '-',
