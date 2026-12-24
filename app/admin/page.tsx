@@ -1179,10 +1179,12 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                           <td className="py-3 px-3">
                             <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                               item.status === 'Completed'
-                                ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                                ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
                                 : item.status === 'In Progress'
-                                ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
-                                : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                                ? 'bg-blue-500/15 text-blue-400 border border-blue-500/30'
+                                : item.status === 'Rejected'
+                                ? 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
+                                : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
                             }`}>
                               {item.status}
                             </span>
@@ -1527,21 +1529,68 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
             </div>
 
             {/* Applicant Details */}
-            <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl space-y-2 text-xs">
-              <span className="text-[10px] text-slate-400 uppercase font-mono block">Applicant Information</span>
-              <div className="flex justify-between">
-                <span className="text-slate-400">Name:</span>
-                <span className="font-bold text-white">{selectedApp.applicantName}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">Mobile:</span>
-                <span className="font-mono text-white">{selectedApp.mobile}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">Gender & Category:</span>
-                <span className="text-cyan-300 font-semibold">{selectedApp.gender} • {selectedApp.category}</span>
-              </div>
-            </div>
+            {(() => {
+              const appAny: any = selectedApp;
+              const det: any = appAny?.details || {};
+              const appEmail = String(appAny?.email || appAny?.user_email || appAny?.applicant_email || '').trim().toLowerCase();
+              const matchedProfile =
+                (dbProfiles || []).find((p: any) => String(p?.email || '').trim().toLowerCase() === appEmail) || {};
+
+              const displayName =
+                appAny?.applicantName ||
+                appAny?.applicant_name ||
+                det?.applicantName ||
+                det?.fullName ||
+                matchedProfile?.full_name ||
+                matchedProfile?.name ||
+                'Customer';
+              const displayMobile =
+                (appAny?.mobile && appAny.mobile !== '-') ? appAny.mobile :
+                (det?.mobile || matchedProfile?.mobile || 'Not Provided');
+              const displayGender =
+                appAny?.gender || det?.gender || matchedProfile?.gender || 'Not Provided';
+              const displayCategory =
+                appAny?.category || det?.category || matchedProfile?.category || 'Not Provided';
+
+              return (
+                <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl space-y-2 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] text-slate-400 uppercase font-mono">Applicant Information</span>
+                    {appEmail && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedCustomerModal({
+                            email: appEmail,
+                            name: displayName,
+                            mobile: displayMobile,
+                            gender: displayGender,
+                            category: displayCategory,
+                            ...matchedProfile
+                          });
+                          setActiveFormFilter('all');
+                        }}
+                        className="px-2.5 py-1 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/40 rounded-lg text-[10px] font-bold cursor-pointer"
+                      >
+                        Open Profile
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">Name:</span>
+                    <span className="font-bold text-white">{displayName}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">Mobile:</span>
+                    <span className="font-mono text-white">{displayMobile}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">Gender & Category:</span>
+                    <span className="text-cyan-300 font-semibold">{displayGender} • {displayCategory}</span>
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* Payment Details */}
             {selectedApp && (
@@ -1578,60 +1627,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                   </div>
                 </div>
 
-                {/* Customer Uploaded Payment Receipt Screenshot */}
-                {(() => {
-                  const activeProof = String(
-  (selectedApp as any)?.paymentProof ||
-  (selectedApp as any)?.payment_proof ||
-  (selectedApp as any)?.details?.paymentProof ||
-  (selectedApp as any)?.details?.payment_proof ||
-  ''
-);
-                  return (
-                    <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl space-y-2.5 text-xs">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] text-slate-400 uppercase font-mono block">📸 Customer Payment Proof (Screenshot)</span>
-                        {activeProof ? (
-                          <span className="text-[10px] text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                            Uploaded ✓
-                          </span>
-                        ) : null}
-                      </div>
-
-                      {activeProof ? (
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between">
-                            <span className="text-[11px] text-slate-300 font-medium">Customer Proof Image:</span>
-                            <a
-                              href={activeProof}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="px-3 py-1 bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/40 text-cyan-300 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5"
-                            >
-                              <span>🖼️</span>
-                              <span>Open Full Image</span>
-                            </a>
-                          </div>
-                          <div
-                            onClick={() => window.open(activeProof, '_blank')}
-                            className="cursor-pointer border border-slate-800 hover:border-cyan-500/50 rounded-xl overflow-hidden bg-slate-950 flex items-center justify-center p-2 transition-all max-h-60"
-                          >
-                            <img
-                              src={activeProof}
-                              alt="Customer Payment Proof"
-                              className="max-h-56 w-auto object-contain rounded-lg"
-                            />
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 text-rose-400/80 text-xs font-mono flex items-center gap-2">
-                          <span>⚠️</span>
-                          <span>Customer ne payment cha photo upload kela nahiye.</span>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })()}
+               
 
                 <div className="p-3 bg-slate-900 border border-emerald-900/40 rounded-2xl flex items-center justify-between">
                   <div>
@@ -2536,7 +2532,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                       </div>
                       <div>
                         <span className="text-slate-500 block text-[10px] font-sans">9. Aadhaar Card No:</span>
-                        <span>{selectedCustomerModal.aadhaar_no ? '•••• •••• ••••' : 'Not Provided'}</span>
+                        <span>{selectedCustomerModal.aadhaar_no ? '[Aadhaar Redacted]' : 'Not Provided'}</span>
                       </div>
                       <div>
                         <span className="text-slate-500 block text-[10px] font-sans">10. PAN Card No:</span>
