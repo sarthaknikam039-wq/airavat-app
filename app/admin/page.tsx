@@ -1124,17 +1124,18 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                               onClick={async () => {
   setSelectedApp(item);
   const rawId = (item as any)?.id;
-  const reqCode = (item as any)?.req_code || (item as any)?.requestCode;
-  if (!supabase?.from || (!rawId && !reqCode)) return;
-
+  const rawReq = (item as any)?.req_code || (item as any)?.requestCode;
+  const reqCode = rawReq && String(rawReq) !== 'undefined' ? String(rawReq) : '';
   const isNum =
     typeof rawId === 'number' ||
     (typeof rawId === 'string' && /^\d+$/.test(rawId.trim()));
 
+  if (!supabase?.from || (!isNum && !reqCode)) return;
+
   const query = supabase.from('applications').select('*');
   const { data } = isNum
     ? await query.eq('id', Number(rawId)).maybeSingle()
-    : await query.eq('req_code', String(reqCode)).maybeSingle();
+    : await query.eq('req_code', reqCode).maybeSingle();
 
   if (data) {
     setSelectedApp((prev: any) => ({ ...(prev || {}), ...data }));
@@ -1637,17 +1638,37 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
       typeof applications !== 'undefined' && Array.isArray(applications) ? applications : [];
 
     const rawId = appAny?.id;
-    const reqCode = appAny?.req_code || appAny?.requestCode;
-    const isNumericId =
-      typeof rawId === 'number' ||
-      (typeof rawId === 'string' && /^\d+$/.test(rawId.trim()));
+    const rawReq = appAny?.req_code || appAny?.requestCode;
+    const reqCode =
+      rawReq !== undefined && rawReq !== null && String(rawReq).trim() !== '' && String(rawReq).trim().toLowerCase() !== 'undefined'
+        ? String(rawReq).trim()
+        : '';
 
-    const liveRow =
-      appList.find(
-        (a: any) =>
-          (isNumericId && Number(a?.id) === Number(rawId)) ||
-          (reqCode && (a?.req_code || a?.requestCode) === reqCode)
-      ) || appAny;
+    const isNumericId =
+      typeof rawId === 'number'
+        ? Number.isFinite(rawId)
+        : typeof rawId === 'string' && /^\d+$/.test(rawId.trim());
+
+    const hasValidId = isNumericId;
+    const hasValidReqCode = Boolean(reqCode);
+
+    const matchesRow = (a: any) => {
+      if (hasValidId && Number(a?.id) === Number(rawId)) return true;
+      const aReq = a?.req_code || a?.requestCode;
+      if (
+        hasValidReqCode &&
+        aReq !== undefined &&
+        aReq !== null &&
+        String(aReq).trim() !== '' &&
+        String(aReq).trim().toLowerCase() !== 'undefined' &&
+        String(aReq).trim() === reqCode
+      ) {
+        return true;
+      }
+      return false;
+    };
+
+    const liveRow = appList.find(matchesRow) || appAny;
 
     const rawDocs = liveRow?.admin_delivery_docs ?? liveRow?.details?.adminDeliveryDocs ?? [];
     const parsedDocs =
@@ -1665,61 +1686,75 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
       ? parsedDocs.filter((d: any) => d && d.url)
       : [];
 
+    const applyFilter = (query: any) => {
+      if (hasValidId) return query.eq('id', Number(rawId));
+      if (hasValidReqCode) return query.eq('req_code', reqCode);
+      return null;
+    };
+
     const refreshFromDb = async (updatedDocs: { name: string; url: string }[]) => {
       if (typeof setSelectedApp === 'function') {
         setSelectedApp((prev: any) => (prev ? { ...prev, admin_delivery_docs: updatedDocs } : prev));
       }
       if (typeof setApplications === 'function') {
         setApplications((prev: any[]) =>
-          Array.isArray(prev)
-            ? prev.map((a) => {
-                const match = isNumericId
-                  ? Number(a?.id) === Number(rawId)
-                  : (a?.req_code || a?.requestCode) === (reqCode || String(rawId));
-                return match ? { ...a, admin_delivery_docs: updatedDocs } : a;
-              })
-            : prev
+          Array.isArray(prev) ? prev.map((a) => (matchesRow(a) ? { ...a, admin_delivery_docs: updatedDocs } : a)) : prev
         );
       }
 
-      if (!sb?.from) return;
-      const baseSelect = sb.from('applications').select('*');
-      const { data } = isNumericId
-        ? await baseSelect.eq('id', Number(rawId)).maybeSingle()
-        : await baseSelect.eq('req_code', reqCode || String(rawId)).maybeSingle();
+      if (!sb?.from || (!hasValidId && !hasValidReqCode)) return;
+      const filteredSelect = applyFilter(sb.from('applications').select('*'));
+      if (!filteredSelect) return;
 
-      if (data) {
-        if (typeof setSelectedApp === 'function') {
-          setSelectedApp((prev: any) => (prev ? { ...prev, ...data } : data));
-        }
-        if (typeof setApplications === 'function') {
-          setApplications((prev: any[]) =>
-            Array.isArray(prev)
-              ? prev.map((a) => {
-                  const match = isNumericId
-                    ? Number(a?.id) === Number(rawId)
-                    : (a?.req_code || a?.requestCode) === (reqCode || String(rawId));
-                  return match ? { ...a, ...data } : a;
-                })
-              : prev
-          );
-        }
+      const { data, error } = await filteredSelect.maybeSingle();
+      if (error || !data) return;
+
+      if (typeof setSelectedApp === 'function') {
+        setSelectedApp((prev: any) => (prev ? { ...prev, ...data } : data));
+      }
+      if (typeof setApplications === 'function') {
+        setApplications((prev: any[]) =>
+          Array.isArray(prev) ? prev.map((a) => (matchesRow(a) ? { ...a, ...data } : a)) : prev
+        );
       }
     };
 
     const syncAppState = async (nextDocs: { name: string; url: string }[]) => {
-      if (!rawId && !reqCode) return false;
+      if (!sb?.from || (!hasValidId && !hasValidReqCode)) {
+        alert('Invalid application identifier (id / req_code missing).');
+        return false;
+      }
+
       const patch = { admin_delivery_docs: nextDocs };
-      const baseQuery = sb.from('applications').update(patch);
-      const { data, error } = isNumericId
-        ? await baseQuery.eq('id', Number(rawId)).select('id, admin_delivery_docs').maybeSingle()
-        : await baseQuery.eq('req_code', reqCode || String(rawId)).select('id, admin_delivery_docs').maybeSingle();
+      const filteredUpdate = applyFilter(sb.from('applications').update(patch));
+      if (!filteredUpdate) return false;
+
+      const { data, error } = await filteredUpdate
+        .select('id, req_code, admin_delivery_docs')
+        .maybeSingle();
 
       if (error) {
         alert('DB Update Failed: ' + error.message);
         return false;
       }
-      await refreshFromDb(Array.isArray(data?.admin_delivery_docs) ? data.admin_delivery_docs : nextDocs);
+      if (!data) {
+        alert('No matching row updated in Supabase (check id or req_code).');
+        return false;
+      }
+
+      const resolvedDocs = Array.isArray(data.admin_delivery_docs)
+        ? data.admin_delivery_docs
+        : typeof data.admin_delivery_docs === 'string'
+          ? (() => {
+              try {
+                return JSON.parse(data.admin_delivery_docs);
+              } catch {
+                return nextDocs;
+              }
+            })()
+          : nextDocs;
+
+      await refreshFromDb(resolvedDocs);
       return true;
     };
 
@@ -1739,7 +1774,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
             className="hidden"
             onChange={async (e) => {
               const files = Array.from(e.target.files || []);
-              const keyFolder = reqCode || rawId;
+              const keyFolder = hasValidReqCode ? reqCode : hasValidId ? String(Number(rawId)) : '';
               if (!files.length || !keyFolder || !sb?.storage) return;
 
               const remainingSlots = MAX_ADMIN_DOCS - deliveryDocs.length;
