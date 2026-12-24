@@ -1711,15 +1711,15 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
       if (!rawId && !reqCode) return false;
       const patch = { admin_delivery_docs: nextDocs };
       const baseQuery = sb.from('applications').update(patch);
-      const { error } = isNumericId
-        ? await baseQuery.eq('id', Number(rawId))
-        : await baseQuery.eq('req_code', reqCode || String(rawId));
+      const { data, error } = isNumericId
+        ? await baseQuery.eq('id', Number(rawId)).select('id, admin_delivery_docs').maybeSingle()
+        : await baseQuery.eq('req_code', reqCode || String(rawId)).select('id, admin_delivery_docs').maybeSingle();
 
       if (error) {
         alert('DB Update Failed: ' + error.message);
         return false;
       }
-      await refreshFromDb(nextDocs);
+      await refreshFromDb(Array.isArray(data?.admin_delivery_docs) ? data.admin_delivery_docs : nextDocs);
       return true;
     };
 
