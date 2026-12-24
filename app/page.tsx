@@ -3071,7 +3071,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                           const activeLang: 'en' | 'hi' | 'mr' =
                             lang === 'en' || lang === 'hi' || lang === 'mr' ? lang : 'en';
 
-                          const rawDeliveryDocs =
+                          const rawDocs =
                             (Array.isArray(activeOrder?.admin_delivery_docs) && activeOrder.admin_delivery_docs.length > 0
                               ? activeOrder.admin_delivery_docs
                               : null) ||
@@ -3081,11 +3081,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                               : null) ||
                             [];
 
-                          const docs = rawDeliveryDocs.filter((d: any) => Boolean(d?.url));
-                          const videoUrl: string =
-                            activeOrder?.admin_delivery_video ||
-                            activeOrder?.details?.adminDeliveryVideo ||
-                            '';
+                          const docs = rawDocs.filter((d: any) => Boolean(d?.url));
 
                           const labels = {
                             en: {
@@ -3094,7 +3090,6 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                               doc: 'Document',
                               view: 'View Document',
                               download: 'Download Document',
-                              downloadVideo: 'Download Video',
                             },
                             hi: {
                               title: 'एडमिन फॉर्म डिलीवरी',
@@ -3102,7 +3097,6 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                               doc: 'दस्तावेज़',
                               view: 'दस्तावेज़ देखें',
                               download: 'दस्तावेज़ डाउनलोड',
-                              downloadVideo: 'वीडियो डाउनलोड करें',
                             },
                             mr: {
                               title: 'अ‍ॅडमिन फॉर्म डिलिव्हरी',
@@ -3110,63 +3104,58 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                               doc: 'कागदपत्र',
                               view: 'कागदपत्र पहा',
                               download: 'कागदपत्र डाउनलोड',
-                              downloadVideo: 'व्हिडिओ डाउनलोड करा',
                             },
                           }[activeLang];
 
                           return (
                             <div className="mt-2 p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2 text-xs">
                               <div className="font-bold text-cyan-300">{labels.title}</div>
-
-                              {docs.length === 0 && !videoUrl ? (
+                              {docs.length === 0 ? (
                                 <div className="text-slate-400 italic">{labels.empty}</div>
                               ) : (
-                                <>
-                                  {docs.map((doc: any, idx: number) => (
-                                    <div
-                                      key={idx}
-                                      className="flex items-center justify-between gap-2 bg-slate-900/80 px-2.5 py-1.5 rounded-lg"
-                                    >
-                                      <span className="truncate text-slate-200">
-                                        {doc?.name || `${labels.doc} ${idx + 1}`}
-                                      </span>
-                                      <div className="flex gap-2 shrink-0">
-                                        <a
-                                          href={doc.url}
-                                          target="_blank"
-                                          rel="noreferrer"
-                                          className="text-cyan-400 underline"
-                                        >
-                                          {labels.view}
-                                        </a>
-                                        <a
-                                          href={doc.url}
-                                          download={doc?.name || `document-${idx + 1}`}
-                                          className="text-emerald-400 underline"
-                                        >
-                                          {labels.download}
-                                        </a>
-                                      </div>
-                                    </div>
-                                  ))}
-
-                                  {videoUrl && (
-                                    <div className="space-y-1">
-                                      <video
-                                        src={videoUrl}
-                                        controls
-                                        className="w-full rounded-lg border border-slate-800 max-h-56"
-                                      />
+                                docs.map((doc: any, idx: number) => (
+                                  <div
+                                    key={idx}
+                                    className="flex items-center justify-between gap-2 bg-slate-900/80 px-2.5 py-1.5 rounded-lg"
+                                  >
+                                    <span className="truncate text-slate-200">
+                                      {doc?.name || `${labels.doc} ${idx + 1}`}
+                                    </span>
+                                    <div className="flex gap-2 shrink-0">
                                       <a
-                                        href={videoUrl}
-                                        download="admin-delivery-video.mp4"
-                                        className="inline-block text-emerald-400 underline"
+                                        href={doc.url}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="text-cyan-400 underline"
                                       >
-                                        {labels.downloadVideo}
+                                        {labels.view}
                                       </a>
+                                      <button
+                                        type="button"
+                                        onClick={async () => {
+                                          try {
+                                            const res = await fetch(doc.url);
+                                            if (!res.ok) throw new Error('Fetch failed');
+                                            const blob = await res.blob();
+                                            const blobUrl = URL.createObjectURL(blob);
+                                            const link = document.createElement('a');
+                                            link.href = blobUrl;
+                                            link.download = doc?.name || `document-${idx + 1}`;
+                                            document.body.appendChild(link);
+                                            link.click();
+                                            link.remove();
+                                            setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+                                          } catch {
+                                            window.open(doc.url, '_blank', 'noopener,noreferrer');
+                                          }
+                                        }}
+                                        className="text-emerald-400 underline cursor-pointer"
+                                      >
+                                        {labels.download}
+                                      </button>
                                     </div>
-                                  )}
-                                </>
+                                  </div>
+                                ))
                               )}
                             </div>
                           );

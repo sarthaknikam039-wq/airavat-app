@@ -1604,7 +1604,6 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                 const deliveryDocs: { name: string; url: string }[] = Array.isArray(appAny?.admin_delivery_docs)
                   ? appAny.admin_delivery_docs
                   : [];
-                const deliveryVideo: string = appAny?.admin_delivery_video || '';
 
                 const syncAppState = async (patch: Record<string, any>) => {
                   const rawId = appAny?.id;
@@ -1646,78 +1645,47 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                 return (
                   <>
                     <div className="text-[10px] text-cyan-300 uppercase font-mono font-bold">
-                      Admin Form Delivery (PDF / Image / Video)
+                      Admin Form Delivery (PDF / Image)
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <label className="p-2 bg-slate-900 border border-slate-700 rounded-xl cursor-pointer text-slate-200 truncate text-center font-semibold">
-                        <span>Send PDF / Image</span>
-                        <input
-                          type="file"
-                          multiple
-                          accept=".pdf,image/*"
-                          className="hidden"
-                          onChange={async (e) => {
-                            const files = Array.from(e.target.files || []);
-                            const keyFolder = appAny?.req_code || appAny?.id;
-                            if (!files.length || !keyFolder || !sb?.storage) return;
+                    <label className="block p-2.5 bg-slate-900 border border-slate-700 rounded-xl cursor-pointer text-slate-200 truncate text-center font-semibold">
+                      <span>Send PDF / Image</span>
+                      <input
+                        type="file"
+                        multiple
+                        accept=".pdf,image/*"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const files = Array.from(e.target.files || []);
+                          const keyFolder = appAny?.req_code || appAny?.id;
+                          if (!files.length || !keyFolder || !sb?.storage) return;
 
-                            const uploaded: { name: string; url: string }[] = [];
-                            for (const f of files) {
-                              const path = `admin-delivery/${keyFolder}/${Date.now()}-${f.name}`;
+                          const results = await Promise.all(
+                            files.map(async (f) => {
+                              const safeName = f.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+                              const path = `admin-delivery/${keyFolder}/${Date.now()}-${safeName}`;
                               const { error: upErr } = await sb.storage
                                 .from('documents')
                                 .upload(path, f, { upsert: true });
                               if (upErr) {
                                 alert(`Upload failed (${f.name}): ${upErr.message}`);
-                                continue;
+                                return null;
                               }
                               const { data } = sb.storage.from('documents').getPublicUrl(path);
-                              if (data?.publicUrl) {
-                                uploaded.push({ name: f.name, url: data.publicUrl });
-                              }
-                            }
+                              return data?.publicUrl ? { name: f.name, url: data.publicUrl } : null;
+                            })
+                          );
 
-                            if (uploaded.length > 0) {
-                              const nextDocs = [...deliveryDocs, ...uploaded];
-                              const ok = await syncAppState({ admin_delivery_docs: nextDocs });
-                              if (ok) alert('Documents sent successfully!');
-                            }
-                            e.target.value = '';
-                          }}
-                        />
-                      </label>
-
-                      <label className="p-2 bg-slate-900 border border-slate-700 rounded-xl cursor-pointer text-slate-200 truncate text-center font-semibold">
-                        <span>Send Video</span>
-                        <input
-                          type="file"
-                          accept="video/*"
-                          className="hidden"
-                          onChange={async (e) => {
-                            const f = e.target.files?.[0];
-                            const keyFolder = appAny?.req_code || appAny?.id;
-                            if (!f || !keyFolder || !sb?.storage) return;
-
-                            const path = `admin-delivery/${keyFolder}/video-${Date.now()}-${f.name}`;
-                            const { error: upErr } = await sb.storage
-                              .from('documents')
-                              .upload(path, f, { upsert: true });
-                            if (upErr) {
-                              alert(`Video upload failed: ${upErr.message}`);
-                              e.target.value = '';
-                              return;
-                            }
-                            const { data } = sb.storage.from('documents').getPublicUrl(path);
-                            if (data?.publicUrl) {
-                              const ok = await syncAppState({ admin_delivery_video: data.publicUrl });
-                              if (ok) alert('Video sent successfully!');
-                            }
-                            e.target.value = '';
-                          }}
-                        />
-                      </label>
-                    </div>
+                          const uploaded = results.filter(Boolean) as { name: string; url: string }[];
+                          if (uploaded.length > 0) {
+                            const nextDocs = [...deliveryDocs, ...uploaded];
+                            const ok = await syncAppState({ admin_delivery_docs: nextDocs });
+                            if (ok) alert('Documents sent successfully!');
+                          }
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
 
                     <div className="space-y-1.5">
                       <div className="text-[10px] text-slate-400 uppercase font-mono">
@@ -1767,28 +1735,6 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                         ))
                       )}
                     </div>
-
-                    {deliveryVideo && (
-                      <div className="space-y-1.5 pt-1">
-                        <video src={deliveryVideo} controls className="w-full rounded-xl border border-slate-800 max-h-48" />
-                        <div className="flex items-center justify-between gap-2">
-                          <a href={deliveryVideo} download="admin-delivery.mp4" className="text-emerald-300 underline font-bold">
-                            Download Video
-                          </a>
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              const confirmed = window.confirm('Are you sure you want to delete this video?');
-                              if (!confirmed) return;
-                              await syncAppState({ admin_delivery_video: null });
-                            }}
-                            className="px-2 py-1 bg-rose-500/20 text-rose-300 border border-rose-500/40 rounded-lg font-bold cursor-pointer"
-                          >
-                            ✕ Delete Video
-                          </button>
-                        </div>
-                      </div>
-                    )}
                   </>
                 );
               })()}
