@@ -1602,15 +1602,37 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
     const MAX_ADMIN_DOCS = 100;
     const appAny: any = selectedApp;
     const sb: any = supabase;
-    const deliveryDocs: { name: string; url: string }[] = Array.isArray(appAny?.admin_delivery_docs)
-      ? appAny.admin_delivery_docs
-      : [];
+    const appList: any[] =
+      typeof applications !== 'undefined' && Array.isArray(applications) ? applications : [];
 
     const rawId = appAny?.id;
     const reqCode = appAny?.req_code || appAny?.requestCode;
     const isNumericId =
       typeof rawId === 'number' ||
       (typeof rawId === 'string' && /^\d+$/.test(rawId.trim()));
+
+    const liveRow =
+      appList.find(
+        (a: any) =>
+          (isNumericId && Number(a?.id) === Number(rawId)) ||
+          (reqCode && (a?.req_code || a?.requestCode) === reqCode)
+      ) || appAny;
+
+    const rawDocs = liveRow?.admin_delivery_docs ?? liveRow?.details?.adminDeliveryDocs ?? [];
+    const parsedDocs =
+      typeof rawDocs === 'string'
+        ? (() => {
+            try {
+              return JSON.parse(rawDocs);
+            } catch {
+              return [];
+            }
+          })()
+        : rawDocs;
+
+    const deliveryDocs: { name: string; url: string }[] = Array.isArray(parsedDocs)
+      ? parsedDocs.filter((d: any) => d && d.url)
+      : [];
 
     const refreshFromDb = async (updatedDocs: { name: string; url: string }[]) => {
       if (typeof setSelectedApp === 'function') {
