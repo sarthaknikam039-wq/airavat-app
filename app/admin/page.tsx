@@ -1121,7 +1121,38 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                           <td className="py-3 px-3 text-right">
                             <button
                               type="button"
-                              onClick={() => setSelectedApp(item)}
+                              onClick={async () => {
+  setSelectedApp(item);
+  const rawId = (item as any)?.id;
+  const reqCode = (item as any)?.req_code || (item as any)?.requestCode;
+  if (!supabase?.from || (!rawId && !reqCode)) return;
+
+  const isNum =
+    typeof rawId === 'number' ||
+    (typeof rawId === 'string' && /^\d+$/.test(rawId.trim()));
+
+  const query = supabase.from('applications').select('*');
+  const { data } = isNum
+    ? await query.eq('id', Number(rawId)).maybeSingle()
+    : await query.eq('req_code', String(reqCode)).maybeSingle();
+
+  if (data) {
+    setSelectedApp((prev: any) => ({ ...(prev || {}), ...data }));
+    if (typeof setApplications === 'function') {
+      setApplications((prev: any[]) =>
+        Array.isArray(prev)
+          ? prev.map((row: any) =>
+              (isNum
+                ? Number(row?.id) === Number(rawId)
+                : (row?.req_code || row?.requestCode) === reqCode)
+                ? { ...row, ...data }
+                : row
+            )
+          : prev
+      );
+    }
+  }
+}}
                               className="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-cyan-400 text-xs font-bold rounded-lg border border-slate-700 transition-all cursor-pointer"
                             >
                               Inspect
