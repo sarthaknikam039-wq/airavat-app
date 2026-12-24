@@ -4396,209 +4396,218 @@ if (currentStatus === 'Payment Successful' || currentStatus === 'Submitted') {
                           {fLang.backBtn}
                         </button>
                        <button
-                          type="button"
-                          onClick={async () => {
-                            if (!isPaymentVerified || !rzpPaymentId) {
-                              return alert(
-                                language === 'en'
-                                  ? 'Please complete the payment first!'
-                                  : 'कृपया आधी पेमेंट पूर्ण करा!'
-                              );
-                            }
+  type="button"
+  onClick={async () => {
+    if (!isPaymentVerified || !rzpPaymentId) {
+      return alert(
+        language === 'en'
+          ? 'Please complete the payment first!'
+          : 'कृपया आधी पेमेंट पूर्ण करा!'
+      );
+    }
 
-                            setPaymentState('VERIFYING');
+    setPaymentState('VERIFYING');
 
-                            <button
-                          type="button"
-                          onClick={async () => {
-                            if (!isPaymentVerified || !rzpPaymentId) {
-                              alert(
-                                language === 'en'
-                                  ? 'Please complete the payment first!'
-                                  : 'कृपया आधी पेमेंट पूर्ण करा!'
-                              );
-                              return;
-                            }
+    const withLimit = async <T,>(task: Promise<T>, label: string): Promise<T> =>
+      await Promise.race([
+        task,
+        new Promise<T>((_, reject) =>
+          setTimeout(() => reject(new Error(`${label} timeout (12s)`)), 12000)
+        ),
+      ]);
 
-                            setPaymentState('VERIFYING');
+    try {
+      const reqId = `ARV-2026-${Math.floor(100000 + Math.random() * 900000)}`;
+      const now = new Date().toLocaleString('en-IN');
 
-                            try {
-                              const reqId = `ARV-2026-${Math.floor(100000 + Math.random() * 900000)}`;
-                              const now = new Date().toLocaleString('en-IN');
+      const rawDocs =
+        Array.isArray(selectedDocs) && selectedDocs.length > 0
+          ? selectedDocs
+          : Array.isArray(attachedFilesList) && attachedFilesList.length > 0
+          ? attachedFilesList
+          : [];
 
-                              const rawDocs =
-                                Array.isArray(selectedDocs) && selectedDocs.length > 0
-                                  ? selectedDocs
-                                  : Array.isArray(attachedFilesList) && attachedFilesList.length > 0
-                                  ? attachedFilesList
-                                  : [];
+      const uploadedDocs = await Promise.all(
+        rawDocs.map(async (doc: any) => {
+          if (typeof doc === 'string') {
+            if (doc.startsWith('http')) return { name: 'Document', url: doc };
+            if (doc.startsWith('data:')) {
+              try {
+                const cloudUrl = await withLimit(
+                  uploadToSupabaseStorage(doc, 'documents', 'airavat_docs'),
+                  'Doc upload'
+                );
+                return cloudUrl && String(cloudUrl).startsWith('http')
+                  ? { name: 'Document', url: cloudUrl, data_url: cloudUrl }
+                  : null;
+              } catch {
+                return null;
+              }
+            }
+            return null;
+          }
 
-                              const uploadedDocs = await Promise.all(
-                                rawDocs.map(async (doc: any) => {
-                                  if (typeof doc === 'string') {
-                                    if (doc.startsWith('http')) return { name: 'Document', url: doc };
-                                    if (doc.startsWith('data:')) {
-                                      const cloudUrl = await uploadToSupabaseStorage(doc, 'documents', 'airavat_docs');
-                                      return cloudUrl
-                                        ? { name: 'Document', url: cloudUrl, data_url: cloudUrl }
-                                        : { name: 'Document', data_url: doc };
-                                    }
-                                    return { name: 'Document', url: doc };
-                                  }
+          const fileSource = doc?.file || doc?.url || doc?.data_url;
+          const docName = doc?.name || doc?.fileName || 'Document';
 
-                                  const fileSource = doc?.file || doc?.url || doc?.data_url;
-                                  const docName = doc?.name || doc?.fileName || 'Document';
+          if (fileSource && String(fileSource).startsWith('http')) {
+            return { name: docName, url: String(fileSource), data_url: String(fileSource) };
+          }
 
-                                  if (fileSource && !String(fileSource).startsWith('http')) {
-                                    const cloudUrl = await uploadToSupabaseStorage(fileSource, 'documents', 'airavat_docs');
-                                    if (cloudUrl) {
-                                      return { ...doc, name: docName, url: cloudUrl, data_url: cloudUrl, file: undefined };
-                                    }
-                                  }
-                                  return { ...doc, name: docName, url: doc?.url || doc?.data_url || '' };
-                                })
-                              );
+          if (fileSource) {
+            try {
+              const cloudUrl = await withLimit(
+                uploadToSupabaseStorage(fileSource, 'documents', 'airavat_docs'),
+                'Doc upload'
+              );
+              if (cloudUrl && String(cloudUrl).startsWith('http')) {
+                return { ...doc, name: docName, url: cloudUrl, data_url: cloudUrl, file: undefined };
+              }
+            } catch {
+              return null;
+            }
+          }
+          return null;
+        })
+      );
 
-                              const normalizedDocs = uploadedDocs.filter(
-                                (d: any) => Boolean(d?.url || d?.data_url || typeof d === 'string')
-                              );
+      const normalizedDocs = uploadedDocs.filter(
+        (d: any) => d && typeof d.url === 'string' && d.url.startsWith('http')
+      );
 
-                              const applicantName =
-                                custName?.trim() ||
-                                (typeof window !== 'undefined'
-                                  ? localStorage.getItem(
-                                      `airavat_fullName_${sessionUser?.email || localStorage.getItem('airavat_user_email') || ''}`
-                                    )
-                                  : '') ||
-                                customUserName ||
-                                sessionUser?.email?.split('@')[0] ||
-                                'Citizen';
+      const applicantName =
+        custName?.trim() ||
+        (typeof window !== 'undefined'
+          ? localStorage.getItem(
+              `airavat_fullName_${sessionUser?.email || localStorage.getItem('airavat_user_email') || ''}`
+            )
+          : '') ||
+        customUserName ||
+        sessionUser?.email?.split('@')[0] ||
+        'Citizen';
 
-                              const finalApp = {
-                                id: reqId,
-                                applicantName,
-                                mobile: custMobile || 'उपलब्ध नाही',
-                                serviceName: activeSrv.name,
-                                gender: selectedGender || 'Male',
-                                category: selectedCategoryKey || 'General',
-                                govtFee: typeof getDynamicGovtFee === 'function' ? getDynamicGovtFee() : 0,
-                                serviceFee: activeAiravatFee || 50,
-                                totalFee: activeTotalFee,
-                                utr: rzpPaymentId,
-                                razorpayOrderId: rzpOrderId,
-                                razorpayPaymentId: rzpPaymentId,
-                                paymentstatus: 'Pending',
-                                paymentProof: normalizedDocs[0]?.url || '',
-                                documents: normalizedDocs,
-                                docs: normalizedDocs,
-                                additionalDocs: normalizedDocs,
-                                status: 'Pending',
-                                createdAt: now,
-                              };
+      const srvKey = String(selectedServicePreview?.id || 'default');
+      const serviceTitle =
+        selectedServicePreview?.[lang]?.name ||
+        selectedServicePreview?.title?.[lang] ||
+        selectedServicePreview?.name ||
+        'Service';
 
-                              const storedEmail = typeof window !== 'undefined' ? localStorage.getItem('airavat_user_email') : null;
-                              const userEmail = sessionUser?.email?.trim().toLowerCase() || storedEmail || 'sarthaknikam039@gmail.com';
+      const finalApp = {
+        id: reqId,
+        applicantName,
+        mobile: custMobile || 'उपलब्ध नाही',
+        serviceName: serviceTitle,
+        gender: selectedGender || 'Male',
+        category: selectedCategoryKey || 'General',
+        govtFee: typeof getDynamicGovtFee === 'function' ? getDynamicGovtFee() : 0,
+        serviceFee: activeAiravatFee || 50,
+        totalFee: activeTotalFee,
+        utr: rzpPaymentId,
+        razorpayOrderId: rzpOrderId,
+        razorpayPaymentId: rzpPaymentId,
+        paymentstatus: 'Pending',
+        paymentProof: normalizedDocs[0]?.url || '',
+        documents: normalizedDocs,
+        docs: normalizedDocs,
+        additionalDocs: normalizedDocs,
+        status: 'Pending',
+        createdAt: now,
+      };
 
-                              const appRecord = {
-                                req_code: String(finalApp.id),
-                                applicant_name: finalApp.applicantName,
-                                applicant_email: userEmail,
-                                user_email: userEmail,
-                                service_name: finalApp.serviceName,
-                                mobile: finalApp.mobile,
-                                total_fee: String(finalApp.totalFee || '₹50'),
-                                fee: activeTotalFee || 50,
-                                utr: rzpPaymentId,
-                                utr_number: rzpPaymentId,
-                                status: 'Pending',
-                                progress_percent: 25,
-                                admin_notes: 'Automatic Razorpay payment verified & pending admin review',
-                                notes: '',
-                                details: finalApp,
-                                documents: normalizedDocs,
-                                docs: normalizedDocs,
-                                created_at: new Date().toISOString(),
-                              };
+      const storedEmail = typeof window !== 'undefined' ? localStorage.getItem('airavat_user_email') : null;
+      const userEmail = sessionUser?.email?.trim().toLowerCase() || storedEmail || 'sarthaknikam039@gmail.com';
 
-                              const { data: insertedData, error: insertError } = await (supabase as any)
-                                .from('applications')
-                                .insert([appRecord])
-                                .select();
+      const appRecord = {
+        req_code: String(finalApp.id),
+        applicant_name: finalApp.applicantName,
+        applicant_email: userEmail,
+        user_email: userEmail,
+        service_name: finalApp.serviceName,
+        mobile: finalApp.mobile,
+        total_fee: String(finalApp.totalFee || '50'),
+        fee: activeTotalFee || 50,
+        utr: rzpPaymentId,
+        utr_number: rzpPaymentId,
+        status: 'Pending',
+        progress_percent: 25,
+        admin_notes: 'Automatic Razorpay payment verified & pending admin review',
+        notes: '',
+        details: finalApp,
+        documents: normalizedDocs,
+        docs: normalizedDocs,
+        created_at: new Date().toISOString(),
+      };
 
-                              if (insertError) {
-                                console.error('SUPABASE_INSERT_ERROR:', insertError);
-                                alert('DB Save Error: ' + insertError.message);
-                                setPaymentState('IDLE');
-                                return;
-                              }
+      const { data: insertedData, error: insertError } = (await withLimit(
+  (supabase as any).from('applications').insert([appRecord]).select(),
+  'DB save'
+)) as { data: any[] | null; error: any };
 
-                              const savedRecord =
-                                insertedData && insertedData[0]
-                                  ? insertedData[0]
-                                  : { ...finalApp, ...appRecord, id: Date.now() };
+      if (insertError) {
+        console.error('SUPABASE_INSERT_ERROR:', insertError);
+        alert('DB Save Error: ' + insertError.message);
+        setPaymentState('IDLE');
+        return;
+      }
 
-                              if (typeof setOrders === 'function') setOrders((prevOrders: any[]) => [savedRecord, ...(prevOrders || [])]);
-                              if (typeof setSelectedOrder === 'function') setSelectedOrder(savedRecord);
+      const savedRecord =
+        insertedData && insertedData[0]
+          ? insertedData[0]
+          : { ...finalApp, ...appRecord, id: Date.now() };
 
-                              if (typeof window !== 'undefined') {
-                                try {
-                                  const existing = JSON.parse(localStorage.getItem('airavat_my_orders') || '[]');
-                                  localStorage.setItem('airavat_my_orders', JSON.stringify([savedRecord, ...existing]));
-                                  const all = JSON.parse(localStorage.getItem('AIRAVAT_ALL_APPLICATIONS') || '[]');
-                                  localStorage.setItem('AIRAVAT_ALL_APPLICATIONS', JSON.stringify([finalApp, ...all].slice(0, 10)));
-                                } catch {}
-                                localStorage.removeItem('airavat_paid_id');
-                                localStorage.removeItem('airavat_paid_order');
-                                localStorage.removeItem('airavat_pending_order_id');
-                                localStorage.removeItem('airavat_pending_service_id');
-                              }
+      if (typeof setOrders === 'function') setOrders((prevOrders: any[]) => [savedRecord, ...(prevOrders || [])]);
+      if (typeof setSelectedOrder === 'function') setSelectedOrder(savedRecord);
 
-                              if (typeof loadOrders === 'function') await loadOrders();
+      if (typeof window !== 'undefined') {
+        try {
+          const existing = JSON.parse(localStorage.getItem('airavat_my_orders') || '[]');
+          localStorage.setItem('airavat_my_orders', JSON.stringify([savedRecord, ...existing]));
+          const all = JSON.parse(localStorage.getItem('AIRAVAT_ALL_APPLICATIONS') || '[]');
+          localStorage.setItem('AIRAVAT_ALL_APPLICATIONS', JSON.stringify([finalApp, ...all].slice(0, 10)));
+        } catch {}
+        localStorage.removeItem(`airavat_paid_id_${srvKey}`);
+        localStorage.removeItem(`airavat_paid_order_${srvKey}`);
+        localStorage.removeItem('airavat_paid_id');
+        localStorage.removeItem('airavat_paid_order');
+        localStorage.removeItem('airavat_pending_order_id');
+        localStorage.removeItem('airavat_pending_service_id');
+      }
 
-                              setReceiptData({
-                                requestId: reqId,
-                                txnId: rzpPaymentId,
-                                date: now,
-                                amount: activeTotalFee,
-                                serviceName: activeSrv.name,
-                              });
-                              setPaymentState('SUCCESS');
-                              setRzpStatus('PENDING');
-                              setRzpOrderId('');
-                              setRzpPaymentId('');
-                            } catch (err: any) {
-                              console.error('SUBMIT_FLOW_ERROR:', err);
-                              alert('Submit Error: ' + (err?.message || 'Unknown error'));
-                              setPaymentState('IDLE');
-                            }
-                          }}
-                          disabled={!isPaymentVerified || paymentState === 'VERIFYING'}
-                          className={`flex-2 py-2.5 text-xs font-bold rounded-xl transition-all duration-300 ${
-                            !isPaymentVerified || paymentState === 'VERIFYING'
-                              ? 'bg-slate-900 text-slate-600 border border-slate-800 cursor-not-allowed'
-                              : 'bg-cyan-500 hover:bg-cyan-400 text-slate-950 shadow-lg shadow-cyan-500/25 cursor-pointer'
-                          }`}
-                        >
-                          {paymentState === 'VERIFYING'
-                            ? (lang === 'en' ? 'Submitting...' : lang === 'hi' ? 'सबमिट हो रहा है...' : 'सबमिट होत आहे...')
-                            : !isPaymentVerified
-                            ? (lang === 'en' ? '🔒 Pay First to Submit' : lang === 'hi' ? '🔒 पहले भुगतान करें' : '🔒 आधी पेमेंट करा')
-                            : (lang === 'en' ? 'Submit Application ✓' : lang === 'hi' ? 'आवेदन सबमिट करें ✓' : 'अर्ज सबमिट करा ✓')}
-                        </button>
-                          }}
-                          disabled={!isPaymentVerified || paymentState === 'VERIFYING'}
-                          className={`flex-2 py-2.5 text-xs font-bold rounded-xl transition-all duration-300 ${
-                            !isPaymentVerified || paymentState === 'VERIFYING'
-                              ? 'bg-slate-900 text-slate-600 border border-slate-800 cursor-not-allowed'
-                              : 'bg-cyan-500 hover:bg-cyan-400 text-slate-950 shadow-lg shadow-cyan-500/25 cursor-pointer'
-                          }`}
-                        >
-                          {paymentState === 'VERIFYING'
-                            ? (lang === 'en' ? 'Submitting...' : lang === 'hi' ? 'सबमिट हो रहा है...' : 'सबमिट होत आहे...')
-                            : !isPaymentVerified
-                            ? (lang === 'en' ? '🔒 Pay First to Submit' : lang === 'hi' ? '🔒 पहले भुगतान करें' : '🔒 आधी पेमेंट करा')
-                            : (lang === 'en' ? 'Submit Application ✓' : lang === 'hi' ? 'आवेदन सबमिट करें ✓' : 'अर्ज सबमिट करा ✓')}
-                        </button>
+      try {
+        if (typeof loadOrders === 'function') await withLimit(loadOrders(), 'Refresh orders');
+      } catch {}
+
+      setReceiptData({
+        requestId: reqId,
+        txnId: rzpPaymentId,
+        date: now,
+        amount: activeTotalFee,
+        serviceName: serviceTitle,
+      });
+      setPaymentState('SUCCESS');
+      setRzpStatus('PENDING');
+      setRzpOrderId('');
+      setRzpPaymentId('');
+    } catch (err: any) {
+      console.error('SUBMIT_FLOW_ERROR:', err);
+      alert('Submit Error: ' + (err?.message || 'Unknown error'));
+      setPaymentState('IDLE');
+    }
+  }}
+  disabled={!isPaymentVerified || paymentState === 'VERIFYING'}
+  className={`flex-2 py-2.5 text-xs font-bold rounded-xl transition-all duration-300 ${
+    !isPaymentVerified || paymentState === 'VERIFYING'
+      ? 'bg-slate-900 text-slate-600 border border-slate-800 cursor-not-allowed'
+      : 'bg-cyan-500 hover:bg-cyan-400 text-slate-950 shadow-lg shadow-cyan-500/25 cursor-pointer'
+  }`}
+>
+  {paymentState === 'VERIFYING'
+    ? (lang === 'en' ? 'Submitting...' : lang === 'hi' ? 'सबमिट हो रहा है...' : 'सबमिट होत आहे...')
+    : !isPaymentVerified
+    ? (lang === 'en' ? '🔒 Pay First to Submit' : lang === 'hi' ? '🔒 पहले भुगतान करें' : '🔒 आधी पेमेंट करा')
+    : (lang === 'en' ? 'Submit Application ✓' : lang === 'hi' ? 'आवेदन सबमिट करें ✓' : 'अर्ज सबमिट करा ✓')}
+</button>
                       </div>
                     </>
                   )}
