@@ -2490,8 +2490,8 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                   )}
                 </div>
 
-                {/* 2. Colorful 15-Point Citizen Profile (Toggle via Open Profile) */}
-                <div className="pt-4 border-t border-slate-800/80 space-y-4">
+                {/* 2. Open Profile Trigger -> Opens Separate Slide-Over Drawer */}
+                <div className="pt-4 border-t border-slate-800/80">
                   <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-cyan-950/90 via-indigo-950/90 to-fuchsia-950/90 border border-cyan-500/40 shadow-lg">
                     <div className="flex items-center gap-2.5">
                       <div className="w-10 h-10 rounded-xl overflow-hidden border border-cyan-400/50 bg-slate-900 flex items-center justify-center shrink-0">
@@ -2505,9 +2505,9 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                       </div>
                       <div>
                         <h4 className="text-xs font-black text-cyan-200 uppercase tracking-wider">
-                          Complete Citizen Profile (15 Points)
+                          Citizen Profile Slide (15 Points)
                         </h4>
-                        <span className="text-[10px] text-emerald-300 font-mono">● Live Synced with Customer App</span>
+                        <span className="text-[10px] text-emerald-300 font-mono">● Separate Drawer View</span>
                       </div>
                     </div>
 
@@ -2515,128 +2515,159 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                       type="button"
                       onClick={() =>
                         setSelectedCustomerModal((prev: any) =>
-                          prev ? { ...prev, _showFullProfile: !prev._showFullProfile } : prev
+                          prev ? { ...prev, _profileSlideOpen: true } : prev
                         )
                       }
-                      className={`px-3.5 py-1.5 rounded-xl text-[11px] font-black cursor-pointer transition-all border ${
-                        selectedCustomerModal?._showFullProfile
-                          ? 'bg-gradient-to-r from-rose-500 to-amber-500 text-slate-950 border-amber-300/60'
-                          : 'bg-gradient-to-r from-cyan-400 via-sky-400 to-fuchsia-400 text-slate-950 border-cyan-200/70 hover:brightness-110'
-                      }`}
+                      className="px-4 py-2 rounded-xl text-xs font-black cursor-pointer transition-all bg-gradient-to-r from-cyan-400 via-sky-400 to-fuchsia-400 text-slate-950 border border-cyan-200/70 hover:brightness-110 shadow-md"
                     >
-                      {selectedCustomerModal?._showFullProfile ? 'Hide Profile' : 'Open Profile'}
+                      Open Profile →
                     </button>
                   </div>
+                </div>
 
-                  {selectedCustomerModal?._showFullProfile && (
-                    <div className="space-y-4">
-                      {/* Section 1: Personal & Family Details */}
-                      <div className="bg-gradient-to-br from-slate-950 via-cyan-950/35 to-sky-950/40 p-4 rounded-2xl border border-cyan-500/35 space-y-3 shadow-lg">
-                        <span className="text-[10px] font-black text-cyan-300 uppercase tracking-wider block">
-                          1. Personal & Family Details
-                        </span>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-slate-200">
-                          <div className="sm:col-span-2 p-3 rounded-xl bg-slate-900/85 border border-cyan-500/20">
-                            <span className="text-cyan-300/80 block text-[10px]">1. Full Name (As per Govt ID):</span>
-                            <span className="font-bold text-white text-sm">{displayFullName}</span>
+                {/* Separate Slide-Over Profile Drawer */}
+                {selectedCustomerModal?._profileSlideOpen && (
+                  <div
+                    onClick={() =>
+                      setSelectedCustomerModal((prev: any) =>
+                        prev ? { ...prev, _profileSlideOpen: false } : prev
+                      )
+                    }
+                    className="fixed inset-0 z-[100000] bg-black/80 backdrop-blur-sm flex justify-end"
+                  >
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      className="w-full max-w-xl bg-slate-950 border-l border-cyan-500/40 h-full flex flex-col overflow-hidden shadow-2xl"
+                    >
+                      <div className="px-6 py-4 bg-slate-900 border-b border-slate-800 flex items-center justify-between shrink-0">
+                        <div className="flex items-center gap-3">
+                          <div className="w-11 h-11 rounded-xl overflow-hidden border border-cyan-400/50 bg-slate-950 flex items-center justify-center shrink-0">
+                            {selectedCustomerModal?.avatar_url ? (
+                              <img src={selectedCustomerModal.avatar_url} alt={displayFullName} className="w-full h-full object-cover" />
+                            ) : (
+                              <span className="text-sm font-black text-cyan-300">
+                                {String(displayFullName || 'U').charAt(0).toUpperCase()}
+                              </span>
+                            )}
                           </div>
-                          <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
-                            <span className="text-sky-300/80 block text-[10px]">2. Father&apos;s Name:</span>
-                            <span className="text-white">{selectedCustomerModal?.father_name || 'Not Provided'}</span>
-                          </div>
-                          <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
-                            <span className="text-fuchsia-300/80 block text-[10px]">3. Mother&apos;s Name:</span>
-                            <span className="text-white">{selectedCustomerModal?.mother_name || 'Not Provided'}</span>
-                          </div>
-                          <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
-                            <span className="text-amber-300/80 block text-[10px]">4. Date of Birth:</span>
-                            <span className="font-mono text-amber-300">{selectedCustomerModal?.dob || 'Not Provided'}</span>
-                          </div>
-                          <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
-                            <span className="text-emerald-300/80 block text-[10px]">5. Gender:</span>
-                            <span className="capitalize text-emerald-300 font-semibold">{displayGender}</span>
+                          <div>
+                            <h3 className="text-sm font-black text-white">{displayFullName}</h3>
+                            <p className="text-[11px] text-cyan-300 font-mono">{curEmail}</p>
                           </div>
                         </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedCustomerModal((prev: any) =>
+                              prev ? { ...prev, _profileSlideOpen: false } : prev
+                            )
+                          }
+                          className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white cursor-pointer"
+                        >
+                          ← Back
+                        </button>
                       </div>
 
-                      {/* Section 2: Contact & Official ID Proofs */}
-                      <div className="bg-gradient-to-br from-slate-950 via-indigo-950/35 to-fuchsia-950/35 p-4 rounded-2xl border border-indigo-500/35 space-y-3 shadow-lg">
-                        <span className="text-[10px] font-black text-indigo-300 uppercase tracking-wider block">
-                          2. Contact & Official ID Proofs
-                        </span>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-slate-200 font-mono">
-                          <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
-                            <span className="text-emerald-300/80 block text-[10px] font-sans">6. Primary Mobile:</span>
-                            <span className="text-emerald-300 font-bold">{displayMobile}</span>
-                          </div>
-                          <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
-                            <span className="text-cyan-300/80 block text-[10px] font-sans">7. Alt Mobile / WhatsApp:</span>
-                            <span className="text-cyan-200">{selectedCustomerModal?.alt_mobile || 'Not Provided'}</span>
-                          </div>
-                          <div className="sm:col-span-2 p-3 rounded-xl bg-slate-900/85 border border-indigo-500/20">
-                            <span className="text-indigo-300/80 block text-[10px] font-sans">8. Registered Email:</span>
-                            <span className="text-sky-300 font-bold">{curEmail}</span>
-                          </div>
-                          <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
-                            <span className="text-amber-300/80 block text-[10px] font-sans">9. Aadhaar Card No:</span>
-                            <span className="text-amber-300">
-                              {selectedCustomerModal?.aadhaar_no ? '[Aadhaar Redacted]' : 'Not Provided'}
-                            </span>
-                          </div>
-                          <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
-                            <span className="text-fuchsia-300/80 block text-[10px] font-sans">10. PAN Card No:</span>
-                            <span className="uppercase text-fuchsia-300 font-bold">
-                              {selectedCustomerModal?.pan_no || 'Not Provided'}
-                            </span>
+                      <div className="flex-1 overflow-y-auto p-6 space-y-4 text-xs">
+                        <div className="bg-gradient-to-br from-slate-950 via-cyan-950/35 to-sky-950/40 p-4 rounded-2xl border border-cyan-500/35 space-y-3">
+                          <span className="text-[10px] font-black text-cyan-300 uppercase tracking-wider block">
+                            1. Personal & Family Details
+                          </span>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-slate-200">
+                            <div className="sm:col-span-2 p-3 rounded-xl bg-slate-900/85 border border-cyan-500/20">
+                              <span className="text-cyan-300/80 block text-[10px]">1. Full Name (As per Govt ID):</span>
+                              <span className="font-bold text-white text-sm">{displayFullName}</span>
+                            </div>
+                            <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
+                              <span className="text-sky-300/80 block text-[10px]">2. Father&apos;s Name:</span>
+                              <span className="text-white">{selectedCustomerModal?.father_name || 'Not Provided'}</span>
+                            </div>
+                            <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
+                              <span className="text-fuchsia-300/80 block text-[10px]">3. Mother&apos;s Name:</span>
+                              <span className="text-white">{selectedCustomerModal?.mother_name || 'Not Provided'}</span>
+                            </div>
+                            <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
+                              <span className="text-amber-300/80 block text-[10px]">4. Date of Birth:</span>
+                              <span className="font-mono text-amber-300">{selectedCustomerModal?.dob || 'Not Provided'}</span>
+                            </div>
+                            <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
+                              <span className="text-emerald-300/80 block text-[10px]">5. Gender:</span>
+                              <span className="capitalize text-emerald-300 font-semibold">{displayGender}</span>
+                            </div>
                           </div>
                         </div>
-                      </div>
 
-                      {/* Section 3: Category, Income & Address */}
-                      <div className="bg-gradient-to-br from-slate-950 via-emerald-950/30 to-teal-950/35 p-4 rounded-2xl border border-emerald-500/35 space-y-3 shadow-lg">
-                        <span className="text-[10px] font-black text-emerald-300 uppercase tracking-wider block">
-                          3. Category, Income & Address
-                        </span>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-slate-200">
-                          <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
-                            <span className="text-amber-300/80 block text-[10px]">11. Category:</span>
-                            <span className="uppercase text-amber-300 font-bold">{displayCategory}</span>
+                        <div className="bg-gradient-to-br from-slate-950 via-indigo-950/35 to-fuchsia-950/35 p-4 rounded-2xl border border-indigo-500/35 space-y-3">
+                          <span className="text-[10px] font-black text-indigo-300 uppercase tracking-wider block">
+                            2. Contact & Official ID Proofs
+                          </span>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-slate-200 font-mono">
+                            <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
+                              <span className="text-emerald-300/80 block text-[10px] font-sans">6. Primary Mobile:</span>
+                              <span className="text-emerald-300 font-bold">{displayMobile}</span>
+                            </div>
+                            <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
+                              <span className="text-cyan-300/80 block text-[10px] font-sans">7. Alt Mobile / WhatsApp:</span>
+                              <span className="text-cyan-200">{selectedCustomerModal?.alt_mobile || 'Not Provided'}</span>
+                            </div>
+                            <div className="sm:col-span-2 p-3 rounded-xl bg-slate-900/85 border border-indigo-500/20">
+                              <span className="text-indigo-300/80 block text-[10px] font-sans">8. Registered Email:</span>
+                              <span className="text-sky-300 font-bold">{curEmail}</span>
+                            </div>
+                            <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
+                              <span className="text-amber-300/80 block text-[10px] font-sans">9. Aadhaar Card No:</span>
+                              <span className="text-amber-300">{selectedCustomerModal?.aadhaar_no ? '[Aadhaar Redacted]' : 'Not Provided'}</span>
+                            </div>
+                            <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
+                              <span className="text-fuchsia-300/80 block text-[10px] font-sans">10. PAN Card No:</span>
+                              <span className="uppercase text-fuchsia-300 font-bold">{selectedCustomerModal?.pan_no || 'Not Provided'}</span>
+                            </div>
                           </div>
-                          <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
-                            <span className="text-cyan-300/80 block text-[10px]">12. Caste / Sub-Caste:</span>
-                            <span className="text-cyan-200">{selectedCustomerModal?.caste_name || 'Not Provided'}</span>
-                          </div>
-                          <div className="sm:col-span-2 p-3 rounded-xl bg-slate-900/85 border border-emerald-500/20 font-mono">
-                            <span className="text-emerald-300/80 block text-[10px] font-sans">13. Annual Income (₹):</span>
-                            <span className="text-emerald-300 font-bold">
-                              {selectedCustomerModal?.annual_income ? `₹${selectedCustomerModal.annual_income}` : 'Not Provided'}
-                            </span>
-                          </div>
-                          <div className="sm:col-span-2 p-3 rounded-xl bg-slate-900/85 border border-slate-800">
-                            <span className="text-slate-400 block text-[10px]">14. Permanent Address:</span>
-                            <span className="text-white">{selectedCustomerModal?.address || 'Not Provided'}</span>
-                          </div>
-                          <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
-                            <span className="text-sky-300/80 block text-[10px]">15a. Taluka:</span>
-                            <span className="text-white">{selectedCustomerModal?.taluka || 'Not Provided'}</span>
-                          </div>
-                          <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
-                            <span className="text-indigo-300/80 block text-[10px]">15b. District:</span>
-                            <span className="text-white">{selectedCustomerModal?.district || 'Not Provided'}</span>
-                          </div>
-                          <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
-                            <span className="text-amber-300/80 block text-[10px]">15c. Pincode:</span>
-                            <span className="font-mono text-amber-200">{selectedCustomerModal?.pincode || 'Not Provided'}</span>
-                          </div>
-                          <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
-                            <span className="text-emerald-300/80 block text-[10px]">15d. State:</span>
-                            <span className="text-emerald-200">{selectedCustomerModal?.state || 'Maharashtra'}</span>
+                        </div>
+
+                        <div className="bg-gradient-to-br from-slate-950 via-emerald-950/30 to-teal-950/35 p-4 rounded-2xl border border-emerald-500/35 space-y-3">
+                          <span className="text-[10px] font-black text-emerald-300 uppercase tracking-wider block">
+                            3. Category, Income & Address
+                          </span>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-slate-200">
+                            <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
+                              <span className="text-amber-300/80 block text-[10px]">11. Category:</span>
+                              <span className="uppercase text-amber-300 font-bold">{displayCategory}</span>
+                            </div>
+                            <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
+                              <span className="text-cyan-300/80 block text-[10px]">12. Caste / Sub-Caste:</span>
+                              <span className="text-cyan-200">{selectedCustomerModal?.caste_name || 'Not Provided'}</span>
+                            </div>
+                            <div className="sm:col-span-2 p-3 rounded-xl bg-slate-900/85 border border-emerald-500/20 font-mono">
+                              <span className="text-emerald-300/80 block text-[10px] font-sans">13. Annual Income (₹):</span>
+                              <span className="text-emerald-300 font-bold">{selectedCustomerModal?.annual_income ? `₹${selectedCustomerModal.annual_income}` : 'Not Provided'}</span>
+                            </div>
+                            <div className="sm:col-span-2 p-3 rounded-xl bg-slate-900/85 border border-slate-800">
+                              <span className="text-slate-400 block text-[10px]">14. Permanent Address:</span>
+                              <span className="text-white">{selectedCustomerModal?.address || 'Not Provided'}</span>
+                            </div>
+                            <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
+                              <span className="text-sky-300/80 block text-[10px]">15a. Taluka:</span>
+                              <span className="text-white">{selectedCustomerModal?.taluka || 'Not Provided'}</span>
+                            </div>
+                            <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
+                              <span className="text-indigo-300/80 block text-[10px]">15b. District:</span>
+                              <span className="text-white">{selectedCustomerModal?.district || 'Not Provided'}</span>
+                            </div>
+                            <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
+                              <span className="text-amber-300/80 block text-[10px]">15c. Pincode:</span>
+                              <span className="font-mono text-amber-200">{selectedCustomerModal?.pincode || 'Not Provided'}</span>
+                            </div>
+                            <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
+                              <span className="text-emerald-300/80 block text-[10px]">15d. State:</span>
+                              <span className="text-emerald-200">{selectedCustomerModal?.state || 'Maharashtra'}</span>
+                            </div>
                           </div>
                         </div>
                       </div>
                     </div>
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
 
               {/* Footer */}
