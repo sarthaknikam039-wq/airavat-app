@@ -1598,147 +1598,188 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
               )}
             </div>
            <div className="p-3.5 bg-slate-950/80 border border-cyan-900/50 rounded-2xl space-y-2.5 text-xs">
-              {(() => {
-                const appAny: any = selectedApp;
-                const sb: any = supabase;
-                const deliveryDocs: { name: string; url: string }[] = Array.isArray(appAny?.admin_delivery_docs)
-                  ? appAny.admin_delivery_docs
-                  : [];
+  {(() => {
+    const MAX_ADMIN_DOCS = 100;
+    const appAny: any = selectedApp;
+    const sb: any = supabase;
+    const deliveryDocs: { name: string; url: string }[] = Array.isArray(appAny?.admin_delivery_docs)
+      ? appAny.admin_delivery_docs
+      : [];
 
-                const syncAppState = async (patch: Record<string, any>) => {
-                  const rawId = appAny?.id;
-                  const reqCode = appAny?.req_code || appAny?.requestCode;
-                  if (!rawId && !reqCode) return false;
+    const rawId = appAny?.id;
+    const reqCode = appAny?.req_code || appAny?.requestCode;
+    const isNumericId =
+      typeof rawId === 'number' ||
+      (typeof rawId === 'string' && /^\d+$/.test(rawId.trim()));
 
-                  const isNumericId =
-                    typeof rawId === 'number' ||
-                    (typeof rawId === 'string' && /^\d+$/.test(rawId.trim()));
+    const refreshFromDb = async (updatedDocs: { name: string; url: string }[]) => {
+      if (typeof setSelectedApp === 'function') {
+        setSelectedApp((prev: any) => (prev ? { ...prev, admin_delivery_docs: updatedDocs } : prev));
+      }
+      if (typeof setApplications === 'function') {
+        setApplications((prev: any[]) =>
+          Array.isArray(prev)
+            ? prev.map((a) => {
+                const match = isNumericId
+                  ? Number(a?.id) === Number(rawId)
+                  : (a?.req_code || a?.requestCode) === (reqCode || String(rawId));
+                return match ? { ...a, admin_delivery_docs: updatedDocs } : a;
+              })
+            : prev
+        );
+      }
 
-                  const baseQuery = sb.from('applications').update(patch);
-                  const { error } = isNumericId
-                    ? await baseQuery.eq('id', Number(rawId))
-                    : await baseQuery.eq('req_code', reqCode || String(rawId));
+      if (!sb?.from) return;
+      const baseSelect = sb.from('applications').select('*');
+      const { data } = isNumericId
+        ? await baseSelect.eq('id', Number(rawId)).maybeSingle()
+        : await baseSelect.eq('req_code', reqCode || String(rawId)).maybeSingle();
 
-                  if (error) {
-                    alert('DB Update Failed: ' + error.message);
-                    return false;
+      if (data) {
+        if (typeof setSelectedApp === 'function') {
+          setSelectedApp((prev: any) => (prev ? { ...prev, ...data } : data));
+        }
+        if (typeof setApplications === 'function') {
+          setApplications((prev: any[]) =>
+            Array.isArray(prev)
+              ? prev.map((a) => {
+                  const match = isNumericId
+                    ? Number(a?.id) === Number(rawId)
+                    : (a?.req_code || a?.requestCode) === (reqCode || String(rawId));
+                  return match ? { ...a, ...data } : a;
+                })
+              : prev
+          );
+        }
+      }
+    };
+
+    const syncAppState = async (nextDocs: { name: string; url: string }[]) => {
+      if (!rawId && !reqCode) return false;
+      const patch = { admin_delivery_docs: nextDocs };
+      const baseQuery = sb.from('applications').update(patch);
+      const { error } = isNumericId
+        ? await baseQuery.eq('id', Number(rawId))
+        : await baseQuery.eq('req_code', reqCode || String(rawId));
+
+      if (error) {
+        alert('DB Update Failed: ' + error.message);
+        return false;
+      }
+      await refreshFromDb(nextDocs);
+      return true;
+    };
+
+    return (
+      <>
+        <div className="flex items-center justify-between text-[10px] text-cyan-300 uppercase font-mono font-bold">
+          <span>Admin Form Delivery (PDF / Image)</span>
+          <span>{deliveryDocs.length} / {MAX_ADMIN_DOCS}</span>
+        </div>
+
+        <label className="block p-2.5 bg-slate-900 border border-slate-700 rounded-xl cursor-pointer text-slate-200 truncate text-center font-semibold">
+          <span>Send PDF / Image</span>
+          <input
+            type="file"
+            multiple
+            accept=".pdf,image/*"
+            className="hidden"
+            onChange={async (e) => {
+              const files = Array.from(e.target.files || []);
+              const keyFolder = reqCode || rawId;
+              if (!files.length || !keyFolder || !sb?.storage) return;
+
+              const remainingSlots = MAX_ADMIN_DOCS - deliveryDocs.length;
+              if (remainingSlots <= 0) {
+                alert(`Admin limit reached: maximum ${MAX_ADMIN_DOCS} documents allowed per application.`);
+                e.target.value = '';
+                return;
+              }
+
+              const filesToUpload = files.slice(0, remainingSlots);
+              if (files.length > remainingSlots) {
+                alert(`Only ${remainingSlots} more file(s) can be added (max ${MAX_ADMIN_DOCS} for admin).`);
+              }
+
+              const results = await Promise.all(
+                filesToUpload.map(async (f) => {
+                  const safeName = f.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+                  const path = `admin-delivery/${keyFolder}/${Date.now()}-${safeName}`;
+                  const { error: upErr } = await sb.storage
+                    .from('documents')
+                    .upload(path, f, { upsert: true });
+                  if (upErr) {
+                    alert(`Upload failed (${f.name}): ${upErr.message}`);
+                    return null;
                   }
+                  const { data } = sb.storage.from('documents').getPublicUrl(path);
+                  return data?.publicUrl ? { name: f.name, url: data.publicUrl } : null;
+                })
+              );
 
-                  if (typeof setSelectedApp === 'function') {
-                    setSelectedApp((prev: any) => (prev ? { ...prev, ...patch } : prev));
-                  }
-                  if (typeof setApplications === 'function') {
-                    setApplications((prev: any[]) =>
-                      Array.isArray(prev)
-                        ? prev.map((a) => {
-                            const match = isNumericId
-                              ? Number(a?.id) === Number(rawId)
-                              : (a?.req_code || a?.requestCode) === (reqCode || String(rawId));
-                            return match ? { ...a, ...patch } : a;
-                          })
-                        : prev
-                    );
-                  }
-                  return true;
-                };
+              const uploaded = results.filter(Boolean) as { name: string; url: string }[];
+              if (uploaded.length > 0) {
+                const nextDocs = [...deliveryDocs, ...uploaded].slice(0, MAX_ADMIN_DOCS);
+                const ok = await syncAppState(nextDocs);
+                if (ok) alert('Documents sent successfully!');
+              }
+              e.target.value = '';
+            }}
+          />
+        </label>
 
-                return (
-                  <>
-                    <div className="text-[10px] text-cyan-300 uppercase font-mono font-bold">
-                      Admin Form Delivery (PDF / Image)
-                    </div>
-
-                    <label className="block p-2.5 bg-slate-900 border border-slate-700 rounded-xl cursor-pointer text-slate-200 truncate text-center font-semibold">
-                      <span>Send PDF / Image</span>
-                      <input
-                        type="file"
-                        multiple
-                        accept=".pdf,image/*"
-                        className="hidden"
-                        onChange={async (e) => {
-                          const files = Array.from(e.target.files || []);
-                          const keyFolder = appAny?.req_code || appAny?.id;
-                          if (!files.length || !keyFolder || !sb?.storage) return;
-
-                          const results = await Promise.all(
-                            files.map(async (f) => {
-                              const safeName = f.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-                              const path = `admin-delivery/${keyFolder}/${Date.now()}-${safeName}`;
-                              const { error: upErr } = await sb.storage
-                                .from('documents')
-                                .upload(path, f, { upsert: true });
-                              if (upErr) {
-                                alert(`Upload failed (${f.name}): ${upErr.message}`);
-                                return null;
-                              }
-                              const { data } = sb.storage.from('documents').getPublicUrl(path);
-                              return data?.publicUrl ? { name: f.name, url: data.publicUrl } : null;
-                            })
-                          );
-
-                          const uploaded = results.filter(Boolean) as { name: string; url: string }[];
-                          if (uploaded.length > 0) {
-                            const nextDocs = [...deliveryDocs, ...uploaded];
-                            const ok = await syncAppState({ admin_delivery_docs: nextDocs });
-                            if (ok) alert('Documents sent successfully!');
-                          }
-                          e.target.value = '';
-                        }}
-                      />
-                    </label>
-
-                    <div className="space-y-1.5">
-                      <div className="text-[10px] text-slate-400 uppercase font-mono">
-                        Sent Documents ({deliveryDocs.length})
-                      </div>
-                      {deliveryDocs.length === 0 ? (
-                        <p className="text-[11px] text-slate-500 italic">No documents sent by admin yet.</p>
-                      ) : (
-                        deliveryDocs.map((doc, dIdx) => (
-                          <div
-                            key={dIdx}
-                            className="p-2 bg-slate-900 border border-slate-800 rounded-xl flex items-center justify-between gap-2"
-                          >
-                            <span className="font-mono text-slate-200 truncate">{doc?.name || `Document ${dIdx + 1}`}</span>
-                            <div className="flex gap-1.5 shrink-0">
-                              <a
-                                href={doc?.url || '#'}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="px-2 py-1 bg-cyan-500/15 text-cyan-300 rounded-lg font-bold"
-                              >
-                                View Document
-                              </a>
-                              <a
-                                href={doc?.url || '#'}
-                                download={doc?.name || `doc-${dIdx + 1}`}
-                                className="px-2 py-1 bg-emerald-500/15 text-emerald-300 rounded-lg font-bold"
-                              >
-                                Download
-                              </a>
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  const confirmed = window.confirm(
-                                    `Are you sure you want to delete "${doc?.name || 'this document'}"?`
-                                  );
-                                  if (!confirmed) return;
-                                  const nextDocs = deliveryDocs.filter((_, i) => i !== dIdx);
-                                  await syncAppState({ admin_delivery_docs: nextDocs });
-                                }}
-                                className="px-2 py-1 bg-rose-500/20 text-rose-300 border border-rose-500/40 rounded-lg font-bold cursor-pointer"
-                              >
-                                ✕ Delete
-                              </button>
-                            </div>
-                          </div>
-                        ))
-                      )}
-                    </div>
-                  </>
-                );
-              })()}
-            </div>
+        <div className="space-y-1.5">
+          <div className="text-[10px] text-slate-400 uppercase font-mono">
+            Sent Documents ({deliveryDocs.length})
+          </div>
+          {deliveryDocs.length === 0 ? (
+            <p className="text-[11px] text-slate-500 italic">No documents sent by admin yet.</p>
+          ) : (
+            deliveryDocs.map((doc, dIdx) => (
+              <div
+                key={dIdx}
+                className="p-2 bg-slate-900 border border-slate-800 rounded-xl flex items-center justify-between gap-2"
+              >
+                <span className="font-mono text-slate-200 truncate">{doc?.name || `Document ${dIdx + 1}`}</span>
+                <div className="flex gap-1.5 shrink-0">
+                  <a
+                    href={doc?.url || '#'}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="px-2 py-1 bg-cyan-500/15 text-cyan-300 rounded-lg font-bold"
+                  >
+                    View Document
+                  </a>
+                  <a
+                    href={doc?.url || '#'}
+                    download={doc?.name || `doc-${dIdx + 1}`}
+                    className="px-2 py-1 bg-emerald-500/15 text-emerald-300 rounded-lg font-bold"
+                  >
+                    Download
+                  </a>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const confirmed = window.confirm(
+                        `Are you sure you want to delete "${doc?.name || 'this document'}"?`
+                      );
+                      if (!confirmed) return;
+                      const nextDocs = deliveryDocs.filter((_, i) => i !== dIdx);
+                      await syncAppState(nextDocs);
+                    }}
+                    className="px-2 py-1 bg-rose-500/20 text-rose-300 border border-rose-500/40 rounded-lg font-bold cursor-pointer"
+                  >
+                    ✕ Delete
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </>
+    );
+  })()}
+</div>
 
             {/* Status Control with Confirmation & Reject Reason Capture */}
             <div className="space-y-2 pt-2">
