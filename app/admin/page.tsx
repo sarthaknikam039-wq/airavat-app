@@ -2511,26 +2511,38 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSelectedCustomerModal((prev: any) =>
-                          prev ? { ...prev, _profileSlideOpen: true } : prev
-                        )
-                      }
-                      className="px-4 py-2 rounded-xl text-xs font-black cursor-pointer transition-all bg-gradient-to-r from-cyan-400 via-sky-400 to-fuchsia-400 text-slate-950 border border-cyan-200/70 hover:brightness-110 shadow-md"
-                    >
-                      Open Profile →
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSelectedCustomerModal((prev: any) =>
+                            prev ? { ...prev, _profileSlideOpen: true, _profileMode: 'customer' } : prev
+                          )
+                        }
+                        className="px-3.5 py-2 rounded-xl text-xs font-black cursor-pointer transition-all bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-400 text-slate-950 border border-cyan-200/70 hover:brightness-110 shadow-md"
+                      >
+                        Customer Profile
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSelectedCustomerModal((prev: any) =>
+                            prev ? { ...prev, _profileSlideOpen: true, _profileMode: 'admin' } : prev
+                          )
+                        }
+                        className="px-3.5 py-2 rounded-xl text-xs font-black cursor-pointer transition-all bg-gradient-to-r from-fuchsia-400 via-amber-300 to-emerald-400 text-slate-950 border border-amber-200/70 hover:brightness-110 shadow-md"
+                      >
+                        Admin Profile
+                      </button>
+                    </div>
                   </div>
                 </div>
 
-                {/* Separate Slide-Over Profile Drawer */}
-                {selectedCustomerModal?._profileSlideOpen && (
+                {selectedCustomerModal?._profileSlideOpen ? (
                   <div
                     onClick={() =>
                       setSelectedCustomerModal((prev: any) =>
-                        prev ? { ...prev, _profileSlideOpen: false } : prev
+                        prev ? { ...prev, _profileSlideOpen: false, _isEditing15Profile: false } : prev
                       )
                     }
                     className="fixed inset-0 z-[100000] bg-black/80 backdrop-blur-sm flex justify-end"
@@ -2539,7 +2551,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                       onClick={(e) => e.stopPropagation()}
                       className="w-full max-w-xl bg-slate-950 border-l border-cyan-500/40 h-full flex flex-col overflow-hidden shadow-2xl"
                     >
-                      <div className="px-6 py-4 bg-slate-900 border-b border-slate-800 flex items-center justify-between shrink-0">
+                      <div className="px-6 py-4 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
                         <div className="flex items-center gap-3">
                           <div className="w-11 h-11 rounded-xl overflow-hidden border border-cyan-400/50 bg-slate-950 flex items-center justify-center shrink-0">
                             {selectedCustomerModal?.avatar_url ? (
@@ -2555,20 +2567,149 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                             <p className="text-[11px] text-cyan-300 font-mono">{curEmail}</p>
                           </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setSelectedCustomerModal((prev: any) =>
-                              prev ? { ...prev, _profileSlideOpen: false } : prev
-                            )
-                          }
-                          className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white cursor-pointer"
-                        >
-                          ← Back
-                        </button>
+
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSelectedCustomerModal((prev: any) =>
+                                prev ? { ...prev, _profileMode: 'customer', _isEditing15Profile: false } : prev
+                              )
+                            }
+                            className={`px-2.5 py-1.5 rounded-xl text-[11px] font-black cursor-pointer ${
+                              selectedCustomerModal?._profileMode !== 'admin'
+                                ? 'bg-cyan-400 text-slate-950'
+                                : 'bg-slate-800 text-slate-300 hover:text-white'
+                            }`}
+                          >
+                            Customer Profile
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSelectedCustomerModal((prev: any) =>
+                                prev ? { ...prev, _profileMode: 'admin' } : prev
+                              )
+                            }
+                            className={`px-2.5 py-1.5 rounded-xl text-[11px] font-black cursor-pointer ${
+                              selectedCustomerModal?._profileMode === 'admin'
+                                ? 'bg-fuchsia-400 text-slate-950'
+                                : 'bg-slate-800 text-slate-300 hover:text-white'
+                            }`}
+                          >
+                            Admin Profile
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSelectedCustomerModal((prev: any) =>
+                                prev ? { ...prev, _profileSlideOpen: false, _isEditing15Profile: false } : prev
+                              )
+                            }
+                            className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white cursor-pointer"
+                          >
+                            ← Back
+                          </button>
+                        </div>
                       </div>
 
-                      <div className="flex-1 overflow-y-auto p-6 space-y-4 text-xs">
+                      <div className="px-6 py-2.5 bg-slate-950 border-b border-slate-800/80 flex items-center justify-between text-[11px]">
+                        <span className="font-mono text-emerald-300">
+                          {selectedCustomerModal?._profileMode === 'admin'
+                            ? '🔒 Admin Copy (Editable, Customer sync ne badlat nahi)'
+                            : '● Live Auto-Sync (Customer update karel tashi update hoil)'}
+                        </span>
+                        {selectedCustomerModal?._profileMode === 'admin' && (
+                          selectedCustomerModal?._isEditing15Profile ? (
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const d: any = selectedCustomerModal?._profileDraft || {};
+                                  const payload: Record<string, any> = {
+                                    admin_father_name: d.father_name ?? selectedCustomerModal?.admin_father_name ?? selectedCustomerModal?.father_name ?? '',
+                                    admin_mother_name: d.mother_name ?? selectedCustomerModal?.admin_mother_name ?? selectedCustomerModal?.mother_name ?? '',
+                                    admin_dob: d.dob ?? selectedCustomerModal?.admin_dob ?? selectedCustomerModal?.dob ?? '',
+                                    admin_gender: d.gender ?? selectedCustomerModal?.admin_gender ?? displayGender ?? '',
+                                    admin_alt_mobile: d.alt_mobile ?? selectedCustomerModal?.admin_alt_mobile ?? selectedCustomerModal?.alt_mobile ?? '',
+                                    admin_pan_no: d.pan_no ?? selectedCustomerModal?.admin_pan_no ?? selectedCustomerModal?.pan_no ?? '',
+                                    admin_category: d.category ?? selectedCustomerModal?.admin_category ?? displayCategory ?? '',
+                                    admin_caste_name: d.caste_name ?? selectedCustomerModal?.admin_caste_name ?? selectedCustomerModal?.caste_name ?? '',
+                                    admin_annual_income: d.annual_income ?? selectedCustomerModal?.admin_annual_income ?? selectedCustomerModal?.annual_income ?? '',
+                                    admin_address: d.address ?? selectedCustomerModal?.admin_address ?? selectedCustomerModal?.address ?? '',
+                                    admin_taluka: d.taluka ?? selectedCustomerModal?.admin_taluka ?? selectedCustomerModal?.taluka ?? '',
+                                    admin_district: d.district ?? selectedCustomerModal?.admin_district ?? selectedCustomerModal?.district ?? '',
+                                    admin_pincode: d.pincode ?? selectedCustomerModal?.admin_pincode ?? selectedCustomerModal?.pincode ?? '',
+                                    admin_state: d.state ?? selectedCustomerModal?.admin_state ?? selectedCustomerModal?.state ?? 'Maharashtra',
+                                  };
+                                  if (curEmail) {
+                                    try {
+                                      await (supabase as any)
+                                        .from('profiles')
+                                        .upsert({ email: curEmail, ...payload, updated_at: new Date().toISOString() }, { onConflict: 'email' });
+                                    } catch {
+                                      // Ignore if optional admin_* columns are not created yet
+                                    }
+                                  }
+                                  setSelectedCustomerModal((prev: any) =>
+                                    prev ? { ...prev, ...payload, _isEditing15Profile: false, _profileDraft: null } : prev
+                                  );
+                                  setDbProfiles((prev: any[]) =>
+                                    Array.isArray(prev)
+                                      ? prev.map((p: any) =>
+                                          String(p?.email || '').trim().toLowerCase() === curEmail ? { ...p, ...payload } : p
+                                        )
+                                      : prev
+                                  );
+                                }}
+                                className="px-2.5 py-1 rounded-lg bg-emerald-400 text-slate-950 font-black cursor-pointer"
+                              >
+                                Save
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setSelectedCustomerModal((prev: any) =>
+                                    prev ? { ...prev, _isEditing15Profile: false, _profileDraft: null } : prev
+                                  )
+                                }
+                                className="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 font-bold cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const isAdm = selectedCustomerModal?._profileMode === 'admin';
+                                const initialDraft = {
+                                  father_name: isAdm ? (selectedCustomerModal?.admin_father_name ?? selectedCustomerModal?.father_name ?? '') : (selectedCustomerModal?.father_name ?? ''),
+                                  mother_name: isAdm ? (selectedCustomerModal?.admin_mother_name ?? selectedCustomerModal?.mother_name ?? '') : (selectedCustomerModal?.mother_name ?? ''),
+                                  dob: isAdm ? (selectedCustomerModal?.admin_dob ?? selectedCustomerModal?.dob ?? '') : (selectedCustomerModal?.dob ?? ''),
+                                  gender: isAdm ? (selectedCustomerModal?.admin_gender ?? displayGender ?? '') : (displayGender ?? ''),
+                                  alt_mobile: isAdm ? (selectedCustomerModal?.admin_alt_mobile ?? selectedCustomerModal?.alt_mobile ?? '') : (selectedCustomerModal?.alt_mobile ?? ''),
+                                  pan_no: isAdm ? (selectedCustomerModal?.admin_pan_no ?? selectedCustomerModal?.pan_no ?? '') : (selectedCustomerModal?.pan_no ?? ''),
+                                  category: isAdm ? (selectedCustomerModal?.admin_category ?? displayCategory ?? '') : (displayCategory ?? ''),
+                                  caste_name: isAdm ? (selectedCustomerModal?.admin_caste_name ?? selectedCustomerModal?.caste_name ?? '') : (selectedCustomerModal?.caste_name ?? ''),
+                                  annual_income: isAdm ? (selectedCustomerModal?.admin_annual_income ?? selectedCustomerModal?.annual_income ?? '') : (selectedCustomerModal?.annual_income ?? ''),
+                                  address: isAdm ? (selectedCustomerModal?.admin_address ?? selectedCustomerModal?.address ?? '') : (selectedCustomerModal?.address ?? ''),
+                                  taluka: isAdm ? (selectedCustomerModal?.admin_taluka ?? selectedCustomerModal?.taluka ?? '') : (selectedCustomerModal?.taluka ?? ''),
+                                  district: isAdm ? (selectedCustomerModal?.admin_district ?? selectedCustomerModal?.district ?? '') : (selectedCustomerModal?.district ?? ''),
+                                  pincode: isAdm ? (selectedCustomerModal?.admin_pincode ?? selectedCustomerModal?.pincode ?? '') : (selectedCustomerModal?.pincode ?? ''),
+                                  state: isAdm ? (selectedCustomerModal?.admin_state ?? selectedCustomerModal?.state ?? 'Maharashtra') : (selectedCustomerModal?.state ?? 'Maharashtra'),
+                                };
+                                setSelectedCustomerModal((prev: any) =>
+                                  prev ? { ...prev, _isEditing15Profile: true, _profileDraft: initialDraft } : prev
+                                );
+                              }}
+                              className="px-2.5 py-1 rounded-lg bg-amber-400/20 text-amber-300 border border-amber-400/40 font-black cursor-pointer"
+                            >
+                              ✎ Edit Profile
+                            </button>
+                          )
+                        )}
+                      </div><div className="flex-1 overflow-y-auto p-6 space-y-4 text-xs">
                         <div className="bg-gradient-to-br from-slate-950 via-cyan-950/35 to-sky-950/40 p-4 rounded-2xl border border-cyan-500/35 space-y-3">
                           <span className="text-[10px] font-black text-cyan-300 uppercase tracking-wider block">
                             1. Personal & Family Details
@@ -2578,22 +2719,37 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                               <span className="text-cyan-300/80 block text-[10px]">1. Full Name (As per Govt ID):</span>
                               <span className="font-bold text-white text-sm">{displayFullName}</span>
                             </div>
-                            <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
-                              <span className="text-sky-300/80 block text-[10px]">2. Father&apos;s Name:</span>
-                              <span className="text-white">{selectedCustomerModal?.father_name || 'Not Provided'}</span>
-                            </div>
-                            <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
-                              <span className="text-fuchsia-300/80 block text-[10px]">3. Mother&apos;s Name:</span>
-                              <span className="text-white">{selectedCustomerModal?.mother_name || 'Not Provided'}</span>
-                            </div>
-                            <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
-                              <span className="text-amber-300/80 block text-[10px]">4. Date of Birth:</span>
-                              <span className="font-mono text-amber-300">{selectedCustomerModal?.dob || 'Not Provided'}</span>
-                            </div>
-                            <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
-                              <span className="text-emerald-300/80 block text-[10px]">5. Gender:</span>
-                              <span className="capitalize text-emerald-300 font-semibold">{displayGender}</span>
-                            </div>
+                            {[
+                              ['father_name', 'admin_father_name', "2. Father's Name", 'text-sky-300/80'],
+                              ['mother_name', 'admin_mother_name', "3. Mother's Name", 'text-fuchsia-300/80'],
+                              ['dob', 'admin_dob', '4. Date of Birth', 'text-amber-300/80'],
+                              ['gender', 'admin_gender', '5. Gender', 'text-emerald-300/80'],
+                            ].map(([cKey, aKey, label, colorClass]) => {
+                              const isAdm = selectedCustomerModal?._profileMode === 'admin';
+                              const editing = isAdm && Boolean(selectedCustomerModal?._isEditing15Profile);
+                              const val = isAdm
+                                ? (selectedCustomerModal?.[aKey] ?? selectedCustomerModal?.[cKey] ?? '')
+                                : (selectedCustomerModal?.[cKey] ?? '');
+                              return (
+                                <div key={cKey} className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
+                                  <span className={`${colorClass} block text-[10px]`}>{label}:</span>
+                                  {editing ? (
+                                    <input
+                                      type="text"
+                                      value={selectedCustomerModal?._profileDraft?.[cKey] ?? ''}
+                                      onChange={(e) =>
+                                        setSelectedCustomerModal((prev: any) =>
+                                          prev ? { ...prev, _profileDraft: { ...(prev._profileDraft || {}), [cKey]: e.target.value } } : prev
+                                        )
+                                      }
+                                      className="mt-1 w-full bg-slate-950 border border-cyan-500/40 rounded-lg px-2 py-1 text-white outline-none"
+                                    />
+                                  ) : (
+                                    <span className="text-white capitalize">{val || 'Not Provided'}</span>
+                                  )}
+                                </div>
+                              );
+                            })}
                           </div>
                         </div>
 
@@ -2608,7 +2764,24 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                             </div>
                             <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
                               <span className="text-cyan-300/80 block text-[10px] font-sans">7. Alt Mobile / WhatsApp:</span>
-                              <span className="text-cyan-200">{selectedCustomerModal?.alt_mobile || 'Not Provided'}</span>
+                              {selectedCustomerModal?._profileMode === 'admin' && selectedCustomerModal?._isEditing15Profile ? (
+                                <input
+                                  type="text"
+                                  value={selectedCustomerModal?._profileDraft?.alt_mobile ?? ''}
+                                  onChange={(e) =>
+                                    setSelectedCustomerModal((prev: any) =>
+                                      prev ? { ...prev, _profileDraft: { ...(prev._profileDraft || {}), alt_mobile: e.target.value } } : prev
+                                    )
+                                  }
+                                  className="mt-1 w-full bg-slate-950 border border-cyan-500/40 rounded-lg px-2 py-1 text-white outline-none"
+                                />
+                              ) : (
+                                <span className="text-cyan-200">
+                                  {(selectedCustomerModal?._profileMode === 'admin'
+                                    ? (selectedCustomerModal?.admin_alt_mobile ?? selectedCustomerModal?.alt_mobile)
+                                    : selectedCustomerModal?.alt_mobile) || 'Not Provided'}
+                                </span>
+                              )}
                             </div>
                             <div className="sm:col-span-2 p-3 rounded-xl bg-slate-900/85 border border-indigo-500/20">
                               <span className="text-indigo-300/80 block text-[10px] font-sans">8. Registered Email:</span>
@@ -2616,11 +2789,30 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                             </div>
                             <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
                               <span className="text-amber-300/80 block text-[10px] font-sans">9. Aadhaar Card No:</span>
-                              <span className="text-amber-300">{selectedCustomerModal?.aadhaar_no ? '[Aadhaar Redacted]' : 'Not Provided'}</span>
+                              <span className="text-amber-300">
+                                {selectedCustomerModal?.aadhaar_no ? '[Aadhaar Redacted]' : 'Not Provided'}
+                              </span>
                             </div>
                             <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
                               <span className="text-fuchsia-300/80 block text-[10px] font-sans">10. PAN Card No:</span>
-                              <span className="uppercase text-fuchsia-300 font-bold">{selectedCustomerModal?.pan_no || 'Not Provided'}</span>
+                              {selectedCustomerModal?._profileMode === 'admin' && selectedCustomerModal?._isEditing15Profile ? (
+                                <input
+                                  type="text"
+                                  value={selectedCustomerModal?._profileDraft?.pan_no ?? ''}
+                                  onChange={(e) =>
+                                    setSelectedCustomerModal((prev: any) =>
+                                      prev ? { ...prev, _profileDraft: { ...(prev._profileDraft || {}), pan_no: e.target.value } } : prev
+                                    )
+                                  }
+                                  className="mt-1 w-full bg-slate-950 border border-cyan-500/40 rounded-lg px-2 py-1 text-white uppercase outline-none"
+                                />
+                              ) : (
+                                <span className="uppercase text-fuchsia-300 font-bold">
+                                  {(selectedCustomerModal?._profileMode === 'admin'
+                                    ? (selectedCustomerModal?.admin_pan_no ?? selectedCustomerModal?.pan_no)
+                                    : selectedCustomerModal?.pan_no) || 'Not Provided'}
+                                </span>
+                              )}
                             </div>
                           </div>
                         </div>
@@ -2630,44 +2822,52 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                             3. Category, Income & Address
                           </span>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-slate-200">
-                            <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
-                              <span className="text-amber-300/80 block text-[10px]">11. Category:</span>
-                              <span className="uppercase text-amber-300 font-bold">{displayCategory}</span>
-                            </div>
-                            <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
-                              <span className="text-cyan-300/80 block text-[10px]">12. Caste / Sub-Caste:</span>
-                              <span className="text-cyan-200">{selectedCustomerModal?.caste_name || 'Not Provided'}</span>
-                            </div>
-                            <div className="sm:col-span-2 p-3 rounded-xl bg-slate-900/85 border border-emerald-500/20 font-mono">
-                              <span className="text-emerald-300/80 block text-[10px] font-sans">13. Annual Income (₹):</span>
-                              <span className="text-emerald-300 font-bold">{selectedCustomerModal?.annual_income ? `₹${selectedCustomerModal.annual_income}` : 'Not Provided'}</span>
-                            </div>
-                            <div className="sm:col-span-2 p-3 rounded-xl bg-slate-900/85 border border-slate-800">
-                              <span className="text-slate-400 block text-[10px]">14. Permanent Address:</span>
-                              <span className="text-white">{selectedCustomerModal?.address || 'Not Provided'}</span>
-                            </div>
-                            <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
-                              <span className="text-sky-300/80 block text-[10px]">15a. Taluka:</span>
-                              <span className="text-white">{selectedCustomerModal?.taluka || 'Not Provided'}</span>
-                            </div>
-                            <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
-                              <span className="text-indigo-300/80 block text-[10px]">15b. District:</span>
-                              <span className="text-white">{selectedCustomerModal?.district || 'Not Provided'}</span>
-                            </div>
-                            <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
-                              <span className="text-amber-300/80 block text-[10px]">15c. Pincode:</span>
-                              <span className="font-mono text-amber-200">{selectedCustomerModal?.pincode || 'Not Provided'}</span>
-                            </div>
-                            <div className="p-3 rounded-xl bg-slate-900/85 border border-slate-800">
-                              <span className="text-emerald-300/80 block text-[10px]">15d. State:</span>
-                              <span className="text-emerald-200">{selectedCustomerModal?.state || 'Maharashtra'}</span>
-                            </div>
+                            {[
+                              ['category', 'admin_category', '11. Category', 'text-amber-300/80'],
+                              ['caste_name', 'admin_caste_name', '12. Caste / Sub-Caste', 'text-cyan-300/80'],
+                              ['annual_income', 'admin_annual_income', '13. Annual Income (₹)', 'text-emerald-300/80'],
+                              ['address', 'admin_address', '14. Permanent Address', 'text-slate-400'],
+                              ['taluka', 'admin_taluka', '15a. Taluka', 'text-sky-300/80'],
+                              ['district', 'admin_district', '15b. District', 'text-indigo-300/80'],
+                              ['pincode', 'admin_pincode', '15c. Pincode', 'text-amber-300/80'],
+                              ['state', 'admin_state', '15d. State', 'text-emerald-300/80'],
+                            ].map(([cKey, aKey, label, colorClass]) => {
+                              const isAdm = selectedCustomerModal?._profileMode === 'admin';
+                              const editing = isAdm && Boolean(selectedCustomerModal?._isEditing15Profile);
+                              const val = isAdm
+                                ? (selectedCustomerModal?.[aKey] ?? selectedCustomerModal?.[cKey] ?? '')
+                                : (selectedCustomerModal?.[cKey] ?? '');
+                              return (
+                                <div
+                                  key={cKey}
+                                  className={`${cKey === 'annual_income' || cKey === 'address' ? 'sm:col-span-2' : ''} p-3 rounded-xl bg-slate-900/85 border border-slate-800`}
+                                >
+                                  <span className={`${colorClass} block text-[10px]`}>{label}:</span>
+                                  {editing ? (
+                                    <input
+                                      type="text"
+                                      value={selectedCustomerModal?._profileDraft?.[cKey] ?? ''}
+                                      onChange={(e) =>
+                                        setSelectedCustomerModal((prev: any) =>
+                                          prev ? { ...prev, _profileDraft: { ...(prev._profileDraft || {}), [cKey]: e.target.value } } : prev
+                                        )
+                                      }
+                                      className="mt-1 w-full bg-slate-950 border border-emerald-500/40 rounded-lg px-2 py-1 text-white outline-none"
+                                    />
+                                  ) : (
+                                    <span className="text-white">
+                                      {cKey === 'annual_income' && val ? `₹${val}` : (val || 'Not Provided')}
+                                    </span>
+                                  )}
+                                </div>
+                              );
+                            })}
                           </div>
                         </div>
                       </div>
                     </div>
                   </div>
-                )}
+                ) : null}
               </div>
 
               {/* Footer */}
