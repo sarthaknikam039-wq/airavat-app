@@ -1597,6 +1597,147 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                 </div>
               )}
             </div>
+            <div className="p-3.5 bg-slate-950/80 border border-cyan-900/50 rounded-2xl space-y-2.5 text-xs">
+              {(() => {
+                const appAny: any = selectedApp;
+                const sb: any = supabase;
+                const adminLang =
+                  typeof window !== 'undefined'
+                    ? localStorage.getItem('airavat_lang') || 'mr'
+                    : 'mr';
+                const deliveryDocs = Array.isArray(appAny?.admin_delivery_docs)
+                  ? appAny.admin_delivery_docs
+                  : [];
+                const deliveryVideo = appAny?.admin_delivery_video || '';
+
+                return (
+                  <>
+                    <div className="text-[10px] text-cyan-300 uppercase font-mono font-bold">
+                      Admin Form Delivery (PDF / Image / Video)
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <label className="p-2 bg-slate-900 border border-slate-700 rounded-xl cursor-pointer text-slate-200 truncate">
+                        <span>Send PDF / Image</span>
+                        <input
+                          type="file"
+                          multiple
+                          accept=".pdf,image/*"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const files = Array.from(e.target.files || []);
+                            if (!files.length || !appAny?.id || !sb?.storage) return;
+
+                            const uploaded: { name: string; url: string }[] = [];
+                            for (const f of files) {
+                              const path = `admin-delivery/${appAny.id}/${Date.now()}-${f.name}`;
+                              const { error } = await sb.storage
+                                .from('documents')
+                                .upload(path, f, { upsert: true });
+                              if (!error) {
+                                const { data } = sb.storage.from('documents').getPublicUrl(path);
+                                if (data?.publicUrl) {
+                                  uploaded.push({ name: f.name, url: data.publicUrl });
+                                }
+                              }
+                            }
+
+                            const nextDocs = [...deliveryDocs, ...uploaded];
+                            await sb
+                              .from('applications')
+                              .update({ admin_delivery_docs: nextDocs })
+                              .eq('id', appAny.id);
+                          }}
+                        />
+                      </label>
+
+                      <label className="p-2 bg-slate-900 border border-slate-700 rounded-xl cursor-pointer text-slate-200 truncate">
+                        <span>Send Video</span>
+                        <input
+                          type="file"
+                          accept="video/*"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const f = e.target.files?.[0];
+                            if (!f || !appAny?.id || !sb?.storage) return;
+
+                            const path = `admin-delivery/${appAny.id}/video-${Date.now()}-${f.name}`;
+                            const { error } = await sb.storage
+                              .from('documents')
+                              .upload(path, f, { upsert: true });
+                            if (!error) {
+                              const { data } = sb.storage.from('documents').getPublicUrl(path);
+                              if (data?.publicUrl) {
+                                await sb
+                                  .from('applications')
+                                  .update({ admin_delivery_video: data.publicUrl })
+                                  .eq('id', appAny.id);
+                              }
+                            }
+                          }}
+                        />
+                      </label>
+                    </div>
+
+                    {deliveryDocs.map((doc: any, dIdx: number) => (
+                      <div
+                        key={dIdx}
+                        className="p-2 bg-slate-900 border border-slate-800 rounded-xl flex items-center justify-between gap-2"
+                      >
+                        <span className="font-mono text-slate-200 truncate">
+                          {doc?.name || `Document ${dIdx + 1}`}
+                        </span>
+                        <div className="flex gap-2 shrink-0">
+                          <a
+                            href={doc?.url || '#'}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="px-2 py-1 bg-cyan-500/15 text-cyan-300 rounded-lg font-bold"
+                          >
+                            {adminLang === 'en'
+                              ? 'View Document'
+                              : adminLang === 'hi'
+                              ? 'दस्तावेज़ देखें'
+                              : 'कागदपत्र पहा'}
+                          </a>
+                          <a
+                            href={doc?.url || '#'}
+                            download={doc?.name || `doc-${dIdx + 1}`}
+                            className="px-2 py-1 bg-emerald-500/15 text-emerald-300 rounded-lg font-bold"
+                          >
+                            {adminLang === 'en'
+                              ? 'Download Document'
+                              : adminLang === 'hi'
+                              ? 'दस्तावेज़ डाउनलोड'
+                              : 'कागदपत्र डाउनलोड'}
+                          </a>
+                        </div>
+                      </div>
+                    ))}
+
+                    {deliveryVideo && (
+                      <div className="space-y-1">
+                        <video
+                          src={deliveryVideo}
+                          controls
+                          className="w-full rounded-xl border border-slate-800 max-h-48"
+                        />
+                        <a
+                          href={deliveryVideo}
+                          download="admin-delivery.mp4"
+                          className="text-emerald-300 underline font-bold"
+                        >
+                          {adminLang === 'en'
+                            ? 'Download Video'
+                            : adminLang === 'hi'
+                            ? 'वीडियो डाउनलोड करें'
+                            : 'व्हिडिओ डाउनलोड करा'}
+                        </a>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
+            </div>
 
             {/* Status Control with Confirmation & Reject Reason Capture */}
             <div className="space-y-2 pt-2">

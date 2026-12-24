@@ -3058,6 +3058,62 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
                             {payStatus}
                           </span>
                         </div>
+                        {(selectedOrder?.admin_delivery_docs?.length > 0 ||
+                          selectedOrder?.admin_delivery_video ||
+                          selectedOrder?.details?.adminDeliveryDocs?.length > 0 ||
+                          selectedOrder?.details?.adminDeliveryVideo) && (
+                          <div className="mt-2 p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2 text-xs">
+                            <div className="font-bold text-cyan-300">
+                              {lang === 'en'
+                                ? 'Admin Form Delivery'
+                                : lang === 'hi'
+                                ? 'एडमिन फॉर्म डिलीवरी'
+                                : 'अ‍ॅडमिन फॉर्म डिलिव्हरी'}
+                            </div>
+                            {(selectedOrder?.admin_delivery_docs || selectedOrder?.details?.adminDeliveryDocs || []).map(
+                              (doc: any, idx: number) => (
+                                <div
+                                  key={idx}
+                                  className="flex items-center justify-between gap-2 bg-slate-900/80 px-2.5 py-1.5 rounded-lg"
+                                >
+                                  <span className="truncate text-slate-200">{doc?.name || `Document ${idx + 1}`}</span>
+                                  <div className="flex gap-2 shrink-0">
+                                    <a href={doc?.url} target="_blank" rel="noreferrer" className="text-cyan-400 underline">
+                                      {lang === 'en' ? 'View Document' : lang === 'hi' ? 'दस्तावेज़ देखें' : 'कागदपत्र पहा'}
+                                    </a>
+                                    <a
+                                      href={doc?.url}
+                                      download={doc?.name || `document-${idx + 1}`}
+                                      className="text-emerald-400 underline"
+                                    >
+                                      {lang === 'en' ? 'Download' : lang === 'hi' ? 'डाउनलोड' : 'डाउनलोड'}
+                                    </a>
+                                  </div>
+                                </div>
+                              )
+                            )}
+                            {(selectedOrder?.admin_delivery_video || selectedOrder?.details?.adminDeliveryVideo) && (
+                              <div className="space-y-1">
+                                <video
+                                  src={selectedOrder?.admin_delivery_video || selectedOrder?.details?.adminDeliveryVideo}
+                                  controls
+                                  className="w-full rounded-lg border border-slate-800 max-h-56"
+                                />
+                                <a
+                                  href={selectedOrder?.admin_delivery_video || selectedOrder?.details?.adminDeliveryVideo}
+                                  download="admin-delivery-video.mp4"
+                                  className="inline-block text-emerald-400 underline"
+                                >
+                                  {lang === 'en'
+                                    ? 'Download Video'
+                                    : lang === 'hi'
+                                    ? 'वीडियो डाउनलोड करें'
+                                    : 'व्हिडिओ डाउनलोड करा'}
+                                </a>
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
                   );
