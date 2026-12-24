@@ -1667,11 +1667,8 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
   const [isVerifyingRedirect, setIsVerifyingRedirect] = useState<boolean>(false);
 
   const isPaymentVerified = rzpStatus === 'PAID' && Boolean(rzpPaymentId);
-  // Page reload hone par smooth full-screen payment animation (Verifying / Success / Failed)
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const savedPaidId = localStorage.getItem('airavat_paid_id');
-    const savedOrderId = localStorage.getItem('airavat_paid_order');
     const pendingOrderId = localStorage.getItem('airavat_pending_order_id');
     const pendingSrvId = localStorage.getItem('airavat_pending_service_id');
 
@@ -1684,13 +1681,19 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
       }
     };
 
-    if (savedPaidId) {
-      setRzpPaymentId(savedPaidId);
-      setRzpOrderId(savedOrderId || '');
-      setUtrNumber(savedPaidId);
-      setRzpStatus('PAID');
-      reopenFormStep4();
-      return;
+    if (pendingSrvId) {
+      const srvKey = String(pendingSrvId);
+      const savedPaidId = localStorage.getItem(`airavat_paid_id_${srvKey}`);
+      const savedOrderId = localStorage.getItem(`airavat_paid_order_${srvKey}`);
+
+      if (savedPaidId) {
+        setRzpPaymentId(savedPaidId);
+        setRzpOrderId(savedOrderId || '');
+        setUtrNumber(savedPaidId);
+        setRzpStatus('PAID');
+        reopenFormStep4();
+        return;
+      }
     }
 
     if (pendingOrderId) {
@@ -1703,12 +1706,14 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
         .then((res) => res.json())
         .then((data) => {
           if (data.paid) {
+            const srvKey = String(pendingSrvId || selectedServicePreview?.id || 'default');
             setRzpOrderId(data.orderId);
             setRzpPaymentId(data.paymentId);
             setUtrNumber(data.paymentId);
             setRzpStatus('PAID');
-            localStorage.setItem('airavat_paid_id', data.paymentId);
-            localStorage.setItem('airavat_paid_order', data.orderId);
+            localStorage.setItem(`airavat_paid_id_${srvKey}`, data.paymentId);
+            localStorage.setItem(`airavat_paid_order_${srvKey}`, data.orderId);
+            localStorage.removeItem('airavat_pending_order_id');
             reopenFormStep4();
             setPayAnim('SUCCESS');
             setTimeout(() => setPayAnim('NONE'), 1800);
@@ -1784,8 +1789,9 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
               setUtrNumber(data.paymentId);
               setRzpStatus('PAID');
               if (typeof window !== 'undefined') {
-                localStorage.setItem('airavat_paid_id', data.paymentId);
-                localStorage.setItem('airavat_paid_order', data.orderId);
+                const srvKey = String(selectedServicePreview?.id || 'default');
+                localStorage.setItem(`airavat_paid_id_${srvKey}`, data.paymentId);
+                localStorage.setItem(`airavat_paid_order_${srvKey}`, data.orderId);
                 localStorage.removeItem('airavat_pending_order_id');
               }
               return true;
@@ -2038,6 +2044,9 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
     setPaymentState('IDLE');
     setUtrNumber('');
     setReceiptData(null);
+    setRzpPaymentId('');
+    setRzpOrderId('');
+    setRzpStatus('PENDING');
   };
 
   const handleStartApplication = (srv: any) => {
@@ -2050,6 +2059,15 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
     setPaymentState('IDLE');
     setUtrNumber('');
     setReceiptData(null);
+    const srvKey = String(srv?.id || srv?.name || 'default');
+    const savedPayId =
+      typeof window !== 'undefined' ? localStorage.getItem(`airavat_paid_id_${srvKey}`) : null;
+    const savedOrderId =
+      typeof window !== 'undefined' ? localStorage.getItem(`airavat_paid_order_${srvKey}`) : null;
+
+    setRzpPaymentId(savedPayId || '');
+    setRzpOrderId(savedOrderId || '');
+    setRzpStatus(savedPayId ? 'PAID' : 'PENDING');
   };
 
   const handleCancelWithConfirm = () => {
