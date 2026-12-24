@@ -180,6 +180,10 @@ function AdminConsole() {
           return {
             id: displayId,
             dbId: item.id,
+            req_code: reqCode || (rawId.startsWith('ARV-') ? rawId : ''),
+            admin_delivery_docs: normalizeDocList(
+              item.admin_delivery_docs ?? det.adminDeliveryDocs ?? []
+            ),
             applicantName: item.applicant_name || item.applicantName || item.user_name || 'Customer',
             serviceName: item.service_name || item.serviceName || '-',
             mobile: item.mobile || item.contact || '-',
@@ -202,8 +206,23 @@ function AdminConsole() {
           } as any;
         });
 
-       // डुप्लिकेट्स न येता थेट सर्व रिअल अर्ज स्टेटमध्ये सेट करणे
-        setApplications(formatted as any);
+        setApplications((prev: any[]) => {
+          if (!Array.isArray(prev) || prev.length === 0) return formatted as any;
+          return formatted.map((nextRow: any) => {
+            const oldRow = prev.find(
+              (p: any) =>
+                (p?.dbId !== undefined && nextRow?.dbId !== undefined && String(p.dbId) === String(nextRow.dbId)) ||
+                String(p?.id) === String(nextRow?.id) ||
+                (p?.req_code && nextRow?.req_code && String(p.req_code) === String(nextRow.req_code))
+            );
+            const nextDocs = Array.isArray(nextRow?.admin_delivery_docs) ? nextRow.admin_delivery_docs : [];
+            const prevDocs = Array.isArray(oldRow?.admin_delivery_docs) ? oldRow.admin_delivery_docs : [];
+            return {
+              ...nextRow,
+              admin_delivery_docs: nextDocs.length > 0 ? nextDocs : prevDocs
+            };
+          }) as any;
+        });
       }
 
       // नवीन लॉगिन झालेल्या सर्व युझर्सचे प्रोफाईल आणणे
@@ -277,14 +296,31 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
       return a;
     });
 
-    setApplications(updated as any);
+    setApplications((prev: any[]) =>
+      prev.map((a: any) => {
+        if (String(a.id) === targetId || String(a.dbId) === targetId) {
+          return {
+            ...a,
+            status: newStatus,
+            rejectionReason: newStatus === 'Rejected' ? reason : undefined,
+            admin_delivery_docs: a.admin_delivery_docs ?? []
+          };
+        }
+        return a;
+      }) as any
+    );
 
     if (selectedApp && (String(selectedApp.id) === targetId || String((selectedApp as any).dbId) === targetId)) {
-      setSelectedApp({
-        ...selectedApp,
-        status: newStatus,
-        rejectionReason: newStatus === 'Rejected' ? reason : undefined
-      });
+      setSelectedApp((prev: any) =>
+        prev
+          ? {
+              ...prev,
+              status: newStatus,
+              rejectionReason: newStatus === 'Rejected' ? reason : undefined,
+              admin_delivery_docs: prev.admin_delivery_docs ?? []
+            }
+          : prev
+      );
     }
 
     // २. लोकल स्टेटस सुरक्षित ठेवणे
@@ -1101,8 +1137,8 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                           <td className="py-3 px-3 font-mono text-[11px] text-slate-300">
                             {item.createdAt || '25 Nov 2026, 09:50 PM'}
                           </td>
-                          <td className="py-3 px-3 font-bold text-emerald-400 font-mono">
-                            ₹{item.totalFee}
+                         <td className="py-3 px-3 font-bold text-emerald-400 font-mono">
+                            {String(item.totalFee || '').startsWith('₹') ? item.totalFee : `₹${item.totalFee}`}
                           </td>
                           <td className="py-3 px-3 font-mono text-amber-300 font-bold">
                             {item.utr || 'Pending'}
@@ -1122,38 +1158,55 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                             <button
                               type="button"
                               onClick={async () => {
-  setSelectedApp(item);
-  const rawId = (item as any)?.id;
-  const rawReq = (item as any)?.req_code || (item as any)?.requestCode;
-  const reqCode = rawReq && String(rawReq) !== 'undefined' ? String(rawReq) : '';
-  const isNum =
-    typeof rawId === 'number' ||
-    (typeof rawId === 'string' && /^\d+$/.test(rawId.trim()));
+                                const anyItem: any = item;
+                                setSelectedApp(anyItem);
 
-  if (!supabase?.from || (!isNum && !reqCode)) return;
+                                const rawDbId = anyItem?.dbId;
+                                const rawId = String(anyItem?.id || '').trim();
+                                const rawReq = String(anyItem?.req_code || anyItem?.requestCode || '').trim();
+                                const reqCode = rawReq && rawReq.toLowerCase() !== 'undefined' ? rawReq : '';
+                                const isArv = /^ARV-/i.test(rawId);
+                                const lookupReq = reqCode || (isArv ? rawId : '');
+                                const numericId =
+                                  typeof rawDbId === 'number' && Number.isFinite(rawDbId)
+                                    ? rawDbId
+                                    : /^\d+$/.test(String(rawDbId || '').trim())
+                                      ? Number(String(rawDbId).trim())
+                                      : /^\d+$/.test(rawId)
+                                        ? Number(rawId)
+                                        : null;
 
-  const query = supabase.from('applications').select('*');
-  const { data } = isNum
-    ? await query.eq('id', Number(rawId)).maybeSingle()
-    : await query.eq('req_code', reqCode).maybeSingle();
+                                if (!(supabase as any)?.from || (numericId === null && !lookupReq)) return;
 
-  if (data) {
-    setSelectedApp((prev: any) => ({ ...(prev || {}), ...data }));
-    if (typeof setApplications === 'function') {
-      setApplications((prev: any[]) =>
-        Array.isArray(prev)
-          ? prev.map((row: any) =>
-              (isNum
-                ? Number(row?.id) === Number(rawId)
-                : (row?.req_code || row?.requestCode) === reqCode)
-                ? { ...row, ...data }
-                : row
-            )
-          : prev
-      );
-    }
-  }
-}}
+                                const query = (supabase as any).from('applications').select('*');
+                                const { data } =
+                                  numericId !== null
+                                    ? await query.eq('id', numericId).maybeSingle()
+                                    : await query.eq('req_code', lookupReq).maybeSingle();
+
+                                if (data) {
+                                  const mergedRow = {
+                                    ...anyItem,
+                                    ...data,
+                                    dbId: data.id ?? anyItem.dbId,
+                                    id: anyItem.id,
+                                    req_code: data.req_code || lookupReq,
+                                    admin_delivery_docs:
+                                      data.admin_delivery_docs ?? anyItem.admin_delivery_docs ?? []
+                                  };
+                                  setSelectedApp(mergedRow);
+                                  setApplications((prev: any[]) =>
+                                    Array.isArray(prev)
+                                      ? prev.map((row: any) =>
+                                          (row?.dbId !== undefined && mergedRow?.dbId !== undefined && String(row.dbId) === String(mergedRow.dbId)) ||
+                                          String(row?.id) === String(anyItem?.id)
+                                            ? { ...row, ...mergedRow }
+                                            : row
+                                        )
+                                      : prev
+                                  );
+                                }
+                              }}
                               className="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-cyan-400 text-xs font-bold rounded-lg border border-slate-700 transition-all cursor-pointer"
                             >
                               Inspect
@@ -1643,22 +1696,29 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
       return !s || s.toLowerCase() === 'undefined' || s.toLowerCase() === 'null' ? '' : s;
     };
 
+    const rawDbId = cleanId(appAny?.dbId);
     const rawId = cleanId(appAny?.id);
     const rawReqCode = cleanId(
       appAny?.req_code || appAny?.requestCode || appAny?.request_code
     );
     const isArvCode = /^ARV-/i.test(rawId) || /^ARV-/i.test(rawReqCode);
-    const effectiveReqCode =
-      rawReqCode || (isArvCode && /^ARV-/i.test(rawId) ? rawId : '');
+    const effectiveReqCode = rawReqCode || (isArvCode ? rawId : '');
 
-    const hasValidNumericId = Boolean(rawId) && /^\d+$/.test(rawId) && !isArvCode;
+    const numericDbId = /^\d+$/.test(rawDbId)
+      ? Number(rawDbId)
+      : /^\d+$/.test(rawId)
+        ? Number(rawId)
+        : null;
+
+    const hasValidNumericId = numericDbId !== null;
     const hasValidReqCode = Boolean(effectiveReqCode);
 
     const matchesRow = (a: any) => {
       if (!a) return false;
+      const aDbId = cleanId(a?.dbId);
       const aId = cleanId(a?.id);
       const aReq = cleanId(a?.req_code || a?.requestCode || a?.request_code);
-      if (hasValidNumericId && aId && /^\d+$/.test(aId) && Number(aId) === Number(rawId)) {
+      if (hasValidNumericId && ((aDbId && aDbId === String(numericDbId)) || (aId && aId === String(numericDbId)))) {
         return true;
       }
       if (hasValidReqCode && ((aReq && aReq === effectiveReqCode) || (aId && aId === effectiveReqCode))) {
@@ -1692,11 +1752,11 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
         : parseDocs(liveRow?.details?.adminDeliveryDocs);
 
     const buildFilter = (query: any) => {
+      if (hasValidNumericId) {
+        return query.eq('id', numericDbId);
+      }
       if (hasValidReqCode) {
         return query.eq('req_code', effectiveReqCode);
-      }
-      if (hasValidNumericId) {
-        return query.eq('id', Number(rawId));
       }
       return null;
     };
@@ -1704,14 +1764,30 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
     const updateLocalCache = (updatedDocs: { name: string; url: string }[], dbRow?: any) => {
       if (typeof setSelectedApp === 'function') {
         setSelectedApp((prev: any) =>
-          prev ? { ...prev, ...(dbRow || {}), admin_delivery_docs: updatedDocs } : prev
+          prev
+            ? {
+                ...prev,
+                ...(dbRow || {}),
+                id: prev.id,
+                dbId: dbRow?.id ?? prev.dbId,
+                admin_delivery_docs: updatedDocs
+              }
+            : prev
         );
       }
       if (typeof setApplications === 'function') {
         setApplications((prev: any[]) =>
           Array.isArray(prev)
             ? prev.map((a) =>
-                matchesRow(a) ? { ...a, ...(dbRow || {}), admin_delivery_docs: updatedDocs } : a
+                matchesRow(a)
+                  ? {
+                      ...a,
+                      ...(dbRow || {}),
+                      id: a.id,
+                      dbId: dbRow?.id ?? a.dbId,
+                      admin_delivery_docs: updatedDocs
+                    }
+                  : a
               )
             : prev
         );
@@ -1723,13 +1799,21 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
           const parsed = JSON.parse(rawCache);
           if (Array.isArray(parsed)) {
             const nextCache = parsed.map((a: any) =>
-              matchesRow(a) ? { ...a, ...(dbRow || {}), admin_delivery_docs: updatedDocs } : a
+              matchesRow(a)
+                ? {
+                    ...a,
+                    ...(dbRow || {}),
+                    id: a.id,
+                    dbId: dbRow?.id ?? a.dbId,
+                    admin_delivery_docs: updatedDocs
+                  }
+                : a
             );
             window.localStorage.setItem(cacheKey, JSON.stringify(nextCache));
           }
         }
       } catch {
-        // Ignore storage quota/private mode errors
+        // Ignore storage errors
       }
     };
 
@@ -1752,7 +1836,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
 
     const syncAppState = async (nextDocs: { name: string; url: string }[]) => {
       if (!sb?.from || (!hasValidNumericId && !hasValidReqCode)) {
-        alert('Application id / req_code sapadla nahi; DB update zala nahi.');
+        alert('Application id / req_code सापडला नाही; DB अपडेट झाले नाही.');
         return false;
       }
 
@@ -1769,7 +1853,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
         return false;
       }
       if (!data) {
-        alert('Supabase madhe matching row sapadli nahi (req_code / id tcheck kara).');
+        alert('Supabase मध्ये जुळणारी row सापडली नाही.');
         return false;
       }
 
@@ -1797,16 +1881,16 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
             className="hidden"
             onChange={async (e) => {
               const files = Array.from(e.target.files || []);
-              const keyFolder = effectiveReqCode || (hasValidNumericId ? rawId : '');
+              const keyFolder = effectiveReqCode || (hasValidNumericId ? String(numericDbId) : '');
 
               if (!files.length) return;
               if (!sb?.storage) {
-                alert('Supabase storage client available nahiye.');
+                alert('Supabase storage client उपलब्ध नाही.');
                 e.target.value = '';
                 return;
               }
               if (!keyFolder) {
-                alert('Application req_code / id missing aahe.');
+                alert('Application req_code / id missing आहे.');
                 e.target.value = '';
                 return;
               }
@@ -2346,8 +2430,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                                 return;
                               }
                               await updateStatusWithReason(app.id, newSt);
-                              app.status = newSt;
-                              setSelectedCustomerModal({ ...selectedCustomerModal });
+                              setSelectedCustomerModal((prev: any) => (prev ? { ...prev } : prev));
                             }}
                             className="bg-slate-900 border border-slate-700 text-xs text-white rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-cyan-400 font-semibold cursor-pointer"
                           >
