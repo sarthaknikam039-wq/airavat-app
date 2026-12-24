@@ -1644,18 +1644,26 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
     };
 
     const rawId = cleanId(appAny?.id);
-    const reqCode = cleanId(appAny?.req_code || appAny?.requestCode);
+    const rawReqCode = cleanId(
+      appAny?.req_code || appAny?.requestCode || appAny?.request_code
+    );
+    const isArvCode = /^ARV-/i.test(rawId) || /^ARV-/i.test(rawReqCode);
+    const effectiveReqCode =
+      rawReqCode || (isArvCode && /^ARV-/i.test(rawId) ? rawId : '');
 
-    const isNumericId = /^\d+$/.test(rawId);
-    const hasValidId = Boolean(rawId);
-    const hasValidReqCode = Boolean(reqCode);
+    const hasValidNumericId = Boolean(rawId) && /^\d+$/.test(rawId) && !isArvCode;
+    const hasValidReqCode = Boolean(effectiveReqCode);
 
     const matchesRow = (a: any) => {
       if (!a) return false;
       const aId = cleanId(a?.id);
-      const aReq = cleanId(a?.req_code || a?.requestCode);
-      if (hasValidId && aId && aId === rawId) return true;
-      if (hasValidReqCode && aReq && aReq === reqCode) return true;
+      const aReq = cleanId(a?.req_code || a?.requestCode || a?.request_code);
+      if (hasValidNumericId && aId && /^\d+$/.test(aId) && Number(aId) === Number(rawId)) {
+        return true;
+      }
+      if (hasValidReqCode && ((aReq && aReq === effectiveReqCode) || (aId && aId === effectiveReqCode))) {
+        return true;
+      }
       return false;
     };
 
@@ -1684,11 +1692,11 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
         : parseDocs(liveRow?.details?.adminDeliveryDocs);
 
     const buildFilter = (query: any) => {
-      if (hasValidId) {
-        return query.eq('id', isNumericId ? Number(rawId) : rawId);
-      }
       if (hasValidReqCode) {
-        return query.eq('req_code', reqCode);
+        return query.eq('req_code', effectiveReqCode);
+      }
+      if (hasValidNumericId) {
+        return query.eq('id', Number(rawId));
       }
       return null;
     };
@@ -1727,7 +1735,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
 
     const refreshFromDb = async (fallbackDocs: { name: string; url: string }[]) => {
       updateLocalCache(fallbackDocs);
-      if (!sb?.from || (!hasValidId && !hasValidReqCode)) return;
+      if (!sb?.from || (!hasValidNumericId && !hasValidReqCode)) return;
 
       const selectQuery = buildFilter(sb.from('applications').select('*'));
       if (!selectQuery) return;
@@ -1736,11 +1744,14 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
       if (error || !data) return;
 
       const dbDocs = parseDocs(data.admin_delivery_docs);
-      updateLocalCache(dbDocs.length > 0 || Array.isArray(data.admin_delivery_docs) ? dbDocs : fallbackDocs, data);
+      updateLocalCache(
+        dbDocs.length > 0 || Array.isArray(data.admin_delivery_docs) ? dbDocs : fallbackDocs,
+        data
+      );
     };
 
     const syncAppState = async (nextDocs: { name: string; url: string }[]) => {
-      if (!sb?.from || (!hasValidId && !hasValidReqCode)) {
+      if (!sb?.from || (!hasValidNumericId && !hasValidReqCode)) {
         alert('Application id / req_code sapadla nahi; DB update zala nahi.');
         return false;
       }
@@ -1758,7 +1769,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
         return false;
       }
       if (!data) {
-        alert('Supabase madhe matching row sapadli nahi (id / req_code tcheck kara).');
+        alert('Supabase madhe matching row sapadli nahi (req_code / id tcheck kara).');
         return false;
       }
 
@@ -1786,7 +1797,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
             className="hidden"
             onChange={async (e) => {
               const files = Array.from(e.target.files || []);
-              const keyFolder = reqCode || rawId;
+              const keyFolder = effectiveReqCode || (hasValidNumericId ? rawId : '');
 
               if (!files.length) return;
               if (!sb?.storage) {
@@ -1795,7 +1806,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                 return;
               }
               if (!keyFolder) {
-                alert('Application id / req_code missing aahe.');
+                alert('Application req_code / id missing aahe.');
                 e.target.value = '';
                 return;
               }
