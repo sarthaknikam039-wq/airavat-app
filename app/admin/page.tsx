@@ -1637,99 +1637,119 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
     const appList: any[] =
       typeof applications !== 'undefined' && Array.isArray(applications) ? applications : [];
 
-    const rawId = appAny?.id;
-    const rawReq = appAny?.req_code || appAny?.requestCode;
-    const reqCode =
-      rawReq !== undefined && rawReq !== null && String(rawReq).trim() !== '' && String(rawReq).trim().toLowerCase() !== 'undefined'
-        ? String(rawReq).trim()
-        : '';
+    const cleanId = (val: any) => {
+      if (val === undefined || val === null) return '';
+      const s = String(val).trim();
+      return !s || s.toLowerCase() === 'undefined' || s.toLowerCase() === 'null' ? '' : s;
+    };
 
-    const isNumericId =
-      typeof rawId === 'number'
-        ? Number.isFinite(rawId)
-        : typeof rawId === 'string' && /^\d+$/.test(rawId.trim());
+    const rawId = cleanId(appAny?.id);
+    const reqCode = cleanId(appAny?.req_code || appAny?.requestCode);
 
-    const hasValidId = isNumericId;
+    const isNumericId = /^\d+$/.test(rawId);
+    const hasValidId = Boolean(rawId);
     const hasValidReqCode = Boolean(reqCode);
 
     const matchesRow = (a: any) => {
-      if (hasValidId && Number(a?.id) === Number(rawId)) return true;
-      const aReq = a?.req_code || a?.requestCode;
-      if (
-        hasValidReqCode &&
-        aReq !== undefined &&
-        aReq !== null &&
-        String(aReq).trim() !== '' &&
-        String(aReq).trim().toLowerCase() !== 'undefined' &&
-        String(aReq).trim() === reqCode
-      ) {
-        return true;
-      }
+      if (!a) return false;
+      const aId = cleanId(a?.id);
+      const aReq = cleanId(a?.req_code || a?.requestCode);
+      if (hasValidId && aId && aId === rawId) return true;
+      if (hasValidReqCode && aReq && aReq === reqCode) return true;
       return false;
     };
 
     const liveRow = appList.find(matchesRow) || appAny;
 
-    const rawDocs = liveRow?.admin_delivery_docs ?? liveRow?.details?.adminDeliveryDocs ?? [];
-    const parsedDocs =
-      typeof rawDocs === 'string'
-        ? (() => {
-            try {
-              return JSON.parse(rawDocs);
-            } catch {
-              return [];
-            }
-          })()
-        : rawDocs;
+    const parseDocs = (val: any): { name: string; url: string }[] => {
+      const raw = val ?? [];
+      const parsed =
+        typeof raw === 'string'
+          ? (() => {
+              try {
+                return JSON.parse(raw);
+              } catch {
+                return [];
+              }
+            })()
+          : raw;
+      return Array.isArray(parsed)
+        ? parsed.filter((d: any) => d && typeof d.url === 'string' && d.url.trim().length > 0)
+        : [];
+    };
 
-    const deliveryDocs: { name: string; url: string }[] = Array.isArray(parsedDocs)
-      ? parsedDocs.filter((d: any) => d && d.url)
-      : [];
+    const deliveryDocs =
+      parseDocs(liveRow?.admin_delivery_docs).length > 0
+        ? parseDocs(liveRow?.admin_delivery_docs)
+        : parseDocs(liveRow?.details?.adminDeliveryDocs);
 
-    const applyFilter = (query: any) => {
-      if (hasValidId) return query.eq('id', Number(rawId));
-      if (hasValidReqCode) return query.eq('req_code', reqCode);
+    const buildFilter = (query: any) => {
+      if (hasValidId) {
+        return query.eq('id', isNumericId ? Number(rawId) : rawId);
+      }
+      if (hasValidReqCode) {
+        return query.eq('req_code', reqCode);
+      }
       return null;
     };
 
-    const refreshFromDb = async (updatedDocs: { name: string; url: string }[]) => {
+    const updateLocalCache = (updatedDocs: { name: string; url: string }[], dbRow?: any) => {
       if (typeof setSelectedApp === 'function') {
-        setSelectedApp((prev: any) => (prev ? { ...prev, admin_delivery_docs: updatedDocs } : prev));
+        setSelectedApp((prev: any) =>
+          prev ? { ...prev, ...(dbRow || {}), admin_delivery_docs: updatedDocs } : prev
+        );
       }
       if (typeof setApplications === 'function') {
         setApplications((prev: any[]) =>
-          Array.isArray(prev) ? prev.map((a) => (matchesRow(a) ? { ...a, admin_delivery_docs: updatedDocs } : a)) : prev
+          Array.isArray(prev)
+            ? prev.map((a) =>
+                matchesRow(a) ? { ...a, ...(dbRow || {}), admin_delivery_docs: updatedDocs } : a
+              )
+            : prev
         );
       }
+      try {
+        const cacheKey = 'AIRAVAT_ALL_APPLICATIONS';
+        const rawCache = window.localStorage.getItem(cacheKey);
+        if (rawCache) {
+          const parsed = JSON.parse(rawCache);
+          if (Array.isArray(parsed)) {
+            const nextCache = parsed.map((a: any) =>
+              matchesRow(a) ? { ...a, ...(dbRow || {}), admin_delivery_docs: updatedDocs } : a
+            );
+            window.localStorage.setItem(cacheKey, JSON.stringify(nextCache));
+          }
+        }
+      } catch {
+        // Ignore storage quota/private mode errors
+      }
+    };
 
+    const refreshFromDb = async (fallbackDocs: { name: string; url: string }[]) => {
+      updateLocalCache(fallbackDocs);
       if (!sb?.from || (!hasValidId && !hasValidReqCode)) return;
-      const filteredSelect = applyFilter(sb.from('applications').select('*'));
-      if (!filteredSelect) return;
 
-      const { data, error } = await filteredSelect.maybeSingle();
+      const selectQuery = buildFilter(sb.from('applications').select('*'));
+      if (!selectQuery) return;
+
+      const { data, error } = await selectQuery.maybeSingle();
       if (error || !data) return;
 
-      if (typeof setSelectedApp === 'function') {
-        setSelectedApp((prev: any) => (prev ? { ...prev, ...data } : data));
-      }
-      if (typeof setApplications === 'function') {
-        setApplications((prev: any[]) =>
-          Array.isArray(prev) ? prev.map((a) => (matchesRow(a) ? { ...a, ...data } : a)) : prev
-        );
-      }
+      const dbDocs = parseDocs(data.admin_delivery_docs);
+      updateLocalCache(dbDocs.length > 0 || Array.isArray(data.admin_delivery_docs) ? dbDocs : fallbackDocs, data);
     };
 
     const syncAppState = async (nextDocs: { name: string; url: string }[]) => {
       if (!sb?.from || (!hasValidId && !hasValidReqCode)) {
-        alert('Invalid application identifier (id / req_code missing).');
+        alert('Application id / req_code sapadla nahi; DB update zala nahi.');
         return false;
       }
 
       const patch = { admin_delivery_docs: nextDocs };
-      const filteredUpdate = applyFilter(sb.from('applications').update(patch));
-      if (!filteredUpdate) return false;
+      const updateQuery = buildFilter(sb.from('applications').update(patch));
+      if (!updateQuery) return false;
 
-      const { data, error } = await filteredUpdate
+      const { data, error } = await updateQuery
         .select('id, req_code, admin_delivery_docs')
         .maybeSingle();
 
@@ -1738,21 +1758,13 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
         return false;
       }
       if (!data) {
-        alert('No matching row updated in Supabase (check id or req_code).');
+        alert('Supabase madhe matching row sapadli nahi (id / req_code tcheck kara).');
         return false;
       }
 
       const resolvedDocs = Array.isArray(data.admin_delivery_docs)
-        ? data.admin_delivery_docs
-        : typeof data.admin_delivery_docs === 'string'
-          ? (() => {
-              try {
-                return JSON.parse(data.admin_delivery_docs);
-              } catch {
-                return nextDocs;
-              }
-            })()
-          : nextDocs;
+        ? parseDocs(data.admin_delivery_docs)
+        : nextDocs;
 
       await refreshFromDb(resolvedDocs);
       return true;
@@ -1765,7 +1777,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
           <span>{deliveryDocs.length} / {MAX_ADMIN_DOCS}</span>
         </div>
 
-        <label className="block p-2.5 bg-slate-900 border border-slate-700 rounded-xl cursor-pointer text-slate-200 truncate text-center font-semibold">
+        <label className="block p-2.5 bg-slate-900 border border-slate-700 rounded-xl cursor-pointer text-slate-200 truncate text-center font-semibold hover:border-cyan-500/60 transition-all">
           <span>Send PDF / Image</span>
           <input
             type="file"
@@ -1774,8 +1786,19 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
             className="hidden"
             onChange={async (e) => {
               const files = Array.from(e.target.files || []);
-              const keyFolder = hasValidReqCode ? reqCode : hasValidId ? String(Number(rawId)) : '';
-              if (!files.length || !keyFolder || !sb?.storage) return;
+              const keyFolder = reqCode || rawId;
+
+              if (!files.length) return;
+              if (!sb?.storage) {
+                alert('Supabase storage client available nahiye.');
+                e.target.value = '';
+                return;
+              }
+              if (!keyFolder) {
+                alert('Application id / req_code missing aahe.');
+                e.target.value = '';
+                return;
+              }
 
               const remainingSlots = MAX_ADMIN_DOCS - deliveryDocs.length;
               if (remainingSlots <= 0) {
@@ -1825,10 +1848,12 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
           ) : (
             deliveryDocs.map((doc, dIdx) => (
               <div
-                key={dIdx}
+                key={`${doc.url}-${dIdx}`}
                 className="p-2 bg-slate-900 border border-slate-800 rounded-xl flex items-center justify-between gap-2"
               >
-                <span className="font-mono text-slate-200 truncate">{doc?.name || `Document ${dIdx + 1}`}</span>
+                <span className="font-mono text-slate-200 truncate">
+                  {doc?.name || `Document ${dIdx + 1}`}
+                </span>
                 <div className="flex gap-1.5 shrink-0">
                   <a
                     href={doc?.url || '#'}
