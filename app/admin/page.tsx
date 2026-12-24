@@ -158,14 +158,46 @@ function AdminConsole() {
               .filter(Boolean);
           };
 
+          const normalizeDocListWithStorage = (raw: any): any[] => {
+            const baseList = normalizeDocList(raw);
+            return baseList.map((d: any) => {
+              if (d.url) return d;
+              const storagePath = d.path || d.file_path || d.storagePath || '';
+              if (storagePath && (supabase as any)?.storage) {
+                const { data } = (supabase as any).storage.from('documents').getPublicUrl(storagePath);
+                if (data?.publicUrl) {
+                  return { ...d, url: data.publicUrl };
+                }
+              }
+              return d;
+            });
+          };
+
           let extractedDocs: any[] = [];
-          for (const candidate of [item.documents, item.docs, det.documents, det.docs, det.files]) {
-            const parsed = normalizeDocList(candidate);
+          for (const candidate of [
+            item.documents,
+            item.docs,
+            item.files,
+            item.attachments,
+            det.documents,
+            det.docs,
+            det.files,
+            det.attachments
+          ]) {
+            const parsed = normalizeDocListWithStorage(candidate);
             if (parsed.length > 0) {
               extractedDocs = parsed;
               break;
             }
           }
+
+          const rawAdditional =
+            item.additional_docs ??
+            item.additionalDocs ??
+            det.additional_docs ??
+            det.additionalDocs ??
+            [];
+          const extractedAdditionalDocs = normalizeDocListWithStorage(rawAdditional);
 
           // Fees Calculation (Govt fee 0 hou naye mhanun)
           const sFeeVal = Number(item.service_fee !== undefined && item.service_fee !== null ? item.service_fee : (item.airavat_fee ?? (det.serviceFee ?? 100)));
@@ -197,7 +229,8 @@ function AdminConsole() {
             paymentProof: item.payment_proof || det.paymentProof || '',
             docs: extractedDocs,
             documents: extractedDocs,
-            additionalDocs: normalizeDocList(item.additionalDocs || det.additionalDocs || []),
+            additionalDocs: extractedAdditionalDocs,
+            additional_docs: extractedAdditionalDocs,
             status: (!item.status || item.status === 'Pending Verification' || item.status === 'Submitted') ? 'Pending' : item.status,
             rejectionReason: item.rejection_reason || '',
             date: item.created_at ? new Date(item.created_at).toLocaleString('en-IN') : '-',
