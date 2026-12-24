@@ -1597,181 +1597,202 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                 </div>
               )}
             </div>
-            <div className="p-3.5 bg-slate-950/80 border border-cyan-900/50 rounded-2xl space-y-2.5 text-xs">
-  {(() => {
-    const appAny: any = selectedApp;
-    const sb: any = supabase;
-    const deliveryDocs: { name: string; url: string }[] = Array.isArray(appAny?.admin_delivery_docs)
-      ? appAny.admin_delivery_docs
-      : [];
-    const deliveryVideo: string = appAny?.admin_delivery_video || '';
+           <div className="p-3.5 bg-slate-950/80 border border-cyan-900/50 rounded-2xl space-y-2.5 text-xs">
+              {(() => {
+                const appAny: any = selectedApp;
+                const sb: any = supabase;
+                const deliveryDocs: { name: string; url: string }[] = Array.isArray(appAny?.admin_delivery_docs)
+                  ? appAny.admin_delivery_docs
+                  : [];
+                const deliveryVideo: string = appAny?.admin_delivery_video || '';
 
-    const syncAppState = async (patch: Record<string, any>) => {
-      if (!appAny?.id) return;
-      const { error } = await sb.from('applications').update(patch).eq('id', appAny.id);
-      if (error) {
-        alert('DB Update Failed: ' + error.message);
-        return false;
-      }
-      if (typeof setSelectedApp === 'function') {
-        setSelectedApp((prev: any) => (prev ? { ...prev, ...patch } : prev));
-      }
-      if (typeof setApplications === 'function') {
-        setApplications((prev: any[]) =>
-          Array.isArray(prev) ? prev.map((a) => (a.id === appAny.id ? { ...a, ...patch } : a)) : prev
-        );
-      }
-      return true;
-    };
+                const syncAppState = async (patch: Record<string, any>) => {
+                  const rawId = appAny?.id;
+                  const reqCode = appAny?.req_code || appAny?.requestCode;
+                  if (!rawId && !reqCode) return false;
 
-    return (
-      <>
-        <div className="text-[10px] text-cyan-300 uppercase font-mono font-bold">
-          Admin Form Delivery (PDF / Image / Video)
-        </div>
+                  const isNumericId =
+                    typeof rawId === 'number' ||
+                    (typeof rawId === 'string' && /^\d+$/.test(rawId.trim()));
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <label className="p-2 bg-slate-900 border border-slate-700 rounded-xl cursor-pointer text-slate-200 truncate text-center font-semibold">
-            <span>Send PDF / Image</span>
-            <input
-              type="file"
-              multiple
-              accept=".pdf,image/*"
-              className="hidden"
-              onChange={async (e) => {
-                const files = Array.from(e.target.files || []);
-                if (!files.length || !appAny?.id || !sb?.storage) return;
+                  const baseQuery = sb.from('applications').update(patch);
+                  const { error } = isNumericId
+                    ? await baseQuery.eq('id', Number(rawId))
+                    : await baseQuery.eq('req_code', reqCode || String(rawId));
 
-                const uploaded: { name: string; url: string }[] = [];
-                for (const f of files) {
-                  const path = `admin-delivery/${appAny.id}/${Date.now()}-${f.name}`;
-                  const { error: upErr } = await sb.storage
-                    .from('documents')
-                    .upload(path, f, { upsert: true });
-                  if (upErr) {
-                    alert(`Upload failed (${f.name}): ${upErr.message}`);
-                    continue;
+                  if (error) {
+                    alert('DB Update Failed: ' + error.message);
+                    return false;
                   }
-                  const { data } = sb.storage.from('documents').getPublicUrl(path);
-                  if (data?.publicUrl) {
-                    uploaded.push({ name: f.name, url: data.publicUrl });
+
+                  if (typeof setSelectedApp === 'function') {
+                    setSelectedApp((prev: any) => (prev ? { ...prev, ...patch } : prev));
                   }
-                }
+                  if (typeof setApplications === 'function') {
+                    setApplications((prev: any[]) =>
+                      Array.isArray(prev)
+                        ? prev.map((a) => {
+                            const match = isNumericId
+                              ? Number(a?.id) === Number(rawId)
+                              : (a?.req_code || a?.requestCode) === (reqCode || String(rawId));
+                            return match ? { ...a, ...patch } : a;
+                          })
+                        : prev
+                    );
+                  }
+                  return true;
+                };
 
-                if (uploaded.length > 0) {
-                  const nextDocs = [...deliveryDocs, ...uploaded];
-                  const ok = await syncAppState({ admin_delivery_docs: nextDocs });
-                  if (ok) alert('Documents sent successfully!');
-                }
-                e.target.value = '';
-              }}
-            />
-          </label>
+                return (
+                  <>
+                    <div className="text-[10px] text-cyan-300 uppercase font-mono font-bold">
+                      Admin Form Delivery (PDF / Image / Video)
+                    </div>
 
-          <label className="p-2 bg-slate-900 border border-slate-700 rounded-xl cursor-pointer text-slate-200 truncate text-center font-semibold">
-            <span>Send Video</span>
-            <input
-              type="file"
-              accept="video/*"
-              className="hidden"
-              onChange={async (e) => {
-                const f = e.target.files?.[0];
-                if (!f || !appAny?.id || !sb?.storage) return;
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <label className="p-2 bg-slate-900 border border-slate-700 rounded-xl cursor-pointer text-slate-200 truncate text-center font-semibold">
+                        <span>Send PDF / Image</span>
+                        <input
+                          type="file"
+                          multiple
+                          accept=".pdf,image/*"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const files = Array.from(e.target.files || []);
+                            const keyFolder = appAny?.req_code || appAny?.id;
+                            if (!files.length || !keyFolder || !sb?.storage) return;
 
-                const path = `admin-delivery/${appAny.id}/video-${Date.now()}-${f.name}`;
-                const { error: upErr } = await sb.storage
-                  .from('documents')
-                  .upload(path, f, { upsert: true });
-                if (upErr) {
-                  alert(`Video upload failed: ${upErr.message}`);
-                  e.target.value = '';
-                  return;
-                }
-                const { data } = sb.storage.from('documents').getPublicUrl(path);
-                if (data?.publicUrl) {
-                  const ok = await syncAppState({ admin_delivery_video: data.publicUrl });
-                  if (ok) alert('Video sent successfully!');
-                }
-                e.target.value = '';
-              }}
-            />
-          </label>
-        </div>
+                            const uploaded: { name: string; url: string }[] = [];
+                            for (const f of files) {
+                              const path = `admin-delivery/${keyFolder}/${Date.now()}-${f.name}`;
+                              const { error: upErr } = await sb.storage
+                                .from('documents')
+                                .upload(path, f, { upsert: true });
+                              if (upErr) {
+                                alert(`Upload failed (${f.name}): ${upErr.message}`);
+                                continue;
+                              }
+                              const { data } = sb.storage.from('documents').getPublicUrl(path);
+                              if (data?.publicUrl) {
+                                uploaded.push({ name: f.name, url: data.publicUrl });
+                              }
+                            }
 
-        <div className="space-y-1.5">
-          <div className="text-[10px] text-slate-400 uppercase font-mono">
-            Sent Documents ({deliveryDocs.length})
-          </div>
-          {deliveryDocs.length === 0 ? (
-            <p className="text-[11px] text-slate-500 italic">No documents sent by admin yet.</p>
-          ) : (
-            deliveryDocs.map((doc, dIdx) => (
-              <div
-                key={dIdx}
-                className="p-2 bg-slate-900 border border-slate-800 rounded-xl flex items-center justify-between gap-2"
-              >
-                <span className="font-mono text-slate-200 truncate">{doc?.name || `Document ${dIdx + 1}`}</span>
-                <div className="flex gap-1.5 shrink-0">
-                  <a
-                    href={doc?.url || '#'}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="px-2 py-1 bg-cyan-500/15 text-cyan-300 rounded-lg font-bold"
-                  >
-                    View Document
-                  </a>
-                  <a
-                    href={doc?.url || '#'}
-                    download={doc?.name || `doc-${dIdx + 1}`}
-                    className="px-2 py-1 bg-emerald-500/15 text-emerald-300 rounded-lg font-bold"
-                  >
-                    Download
-                  </a>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const confirmed = window.confirm(
-                        `Are you sure you want to delete "${doc?.name || 'this document'}"?`
-                      );
-                      if (!confirmed) return;
-                      const nextDocs = deliveryDocs.filter((_, i) => i !== dIdx);
-                      await syncAppState({ admin_delivery_docs: nextDocs });
-                    }}
-                    className="px-2 py-1 bg-rose-500/20 text-rose-300 border border-rose-500/40 rounded-lg font-bold cursor-pointer"
-                  >
-                    ✕ Delete
-                  </button>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
+                            if (uploaded.length > 0) {
+                              const nextDocs = [...deliveryDocs, ...uploaded];
+                              const ok = await syncAppState({ admin_delivery_docs: nextDocs });
+                              if (ok) alert('Documents sent successfully!');
+                            }
+                            e.target.value = '';
+                          }}
+                        />
+                      </label>
 
-        {deliveryVideo && (
-          <div className="space-y-1.5 pt-1">
-            <video src={deliveryVideo} controls className="w-full rounded-xl border border-slate-800 max-h-48" />
-            <div className="flex items-center justify-between gap-2">
-              <a href={deliveryVideo} download="admin-delivery.mp4" className="text-emerald-300 underline font-bold">
-                Download Video
-              </a>
-              <button
-                type="button"
-                onClick={async () => {
-                  const confirmed = window.confirm('Are you sure you want to delete this video?');
-                  if (!confirmed) return;
-                  await syncAppState({ admin_delivery_video: null });
-                }}
-                className="px-2 py-1 bg-rose-500/20 text-rose-300 border border-rose-500/40 rounded-lg font-bold cursor-pointer"
-              >
-                ✕ Delete Video
-              </button>
+                      <label className="p-2 bg-slate-900 border border-slate-700 rounded-xl cursor-pointer text-slate-200 truncate text-center font-semibold">
+                        <span>Send Video</span>
+                        <input
+                          type="file"
+                          accept="video/*"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const f = e.target.files?.[0];
+                            const keyFolder = appAny?.req_code || appAny?.id;
+                            if (!f || !keyFolder || !sb?.storage) return;
+
+                            const path = `admin-delivery/${keyFolder}/video-${Date.now()}-${f.name}`;
+                            const { error: upErr } = await sb.storage
+                              .from('documents')
+                              .upload(path, f, { upsert: true });
+                            if (upErr) {
+                              alert(`Video upload failed: ${upErr.message}`);
+                              e.target.value = '';
+                              return;
+                            }
+                            const { data } = sb.storage.from('documents').getPublicUrl(path);
+                            if (data?.publicUrl) {
+                              const ok = await syncAppState({ admin_delivery_video: data.publicUrl });
+                              if (ok) alert('Video sent successfully!');
+                            }
+                            e.target.value = '';
+                          }}
+                        />
+                      </label>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="text-[10px] text-slate-400 uppercase font-mono">
+                        Sent Documents ({deliveryDocs.length})
+                      </div>
+                      {deliveryDocs.length === 0 ? (
+                        <p className="text-[11px] text-slate-500 italic">No documents sent by admin yet.</p>
+                      ) : (
+                        deliveryDocs.map((doc, dIdx) => (
+                          <div
+                            key={dIdx}
+                            className="p-2 bg-slate-900 border border-slate-800 rounded-xl flex items-center justify-between gap-2"
+                          >
+                            <span className="font-mono text-slate-200 truncate">{doc?.name || `Document ${dIdx + 1}`}</span>
+                            <div className="flex gap-1.5 shrink-0">
+                              <a
+                                href={doc?.url || '#'}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="px-2 py-1 bg-cyan-500/15 text-cyan-300 rounded-lg font-bold"
+                              >
+                                View Document
+                              </a>
+                              <a
+                                href={doc?.url || '#'}
+                                download={doc?.name || `doc-${dIdx + 1}`}
+                                className="px-2 py-1 bg-emerald-500/15 text-emerald-300 rounded-lg font-bold"
+                              >
+                                Download
+                              </a>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const confirmed = window.confirm(
+                                    `Are you sure you want to delete "${doc?.name || 'this document'}"?`
+                                  );
+                                  if (!confirmed) return;
+                                  const nextDocs = deliveryDocs.filter((_, i) => i !== dIdx);
+                                  await syncAppState({ admin_delivery_docs: nextDocs });
+                                }}
+                                className="px-2 py-1 bg-rose-500/20 text-rose-300 border border-rose-500/40 rounded-lg font-bold cursor-pointer"
+                              >
+                                ✕ Delete
+                              </button>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+
+                    {deliveryVideo && (
+                      <div className="space-y-1.5 pt-1">
+                        <video src={deliveryVideo} controls className="w-full rounded-xl border border-slate-800 max-h-48" />
+                        <div className="flex items-center justify-between gap-2">
+                          <a href={deliveryVideo} download="admin-delivery.mp4" className="text-emerald-300 underline font-bold">
+                            Download Video
+                          </a>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const confirmed = window.confirm('Are you sure you want to delete this video?');
+                              if (!confirmed) return;
+                              await syncAppState({ admin_delivery_video: null });
+                            }}
+                            className="px-2 py-1 bg-rose-500/20 text-rose-300 border border-rose-500/40 rounded-lg font-bold cursor-pointer"
+                          >
+                            ✕ Delete Video
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
             </div>
-          </div>
-        )}
-      </>
-    );
-  })()}
-</div>
 
             {/* Status Control with Confirmation & Reject Reason Capture */}
             <div className="space-y-2 pt-2">
