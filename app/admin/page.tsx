@@ -309,13 +309,24 @@ useEffect(() => {
 
   const [rejectModalAppId, setRejectModalAppId] = useState<string | null>(null);
   const [customRejectReason, setCustomRejectReason] = useState<string>('');
+  const [rejectRefundChoice, setRejectRefundChoice] = useState<'yes' | 'no' | null>(null);
+  const [rejectStep, setRejectStep] = useState<'refund' | 'reason'>('refund');
+  const [completedStep, setCompletedStep] = useState<'confirm' | 'done'>('confirm');
   const [statusConfirmModal, setStatusConfirmModal] = useState<{
     appId: string;
     newStatus: 'In Progress' | 'Completed';
     applicantName: string;
   } | null>(null);
 
-const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['status'], reason: string = '') => {
+  const parseAppFee = (appObj: any): number =>
+    Number(String(appObj?.totalFee ?? appObj?.total_fee ?? '0').replace(/[^0-9.]/g, '')) || 0;
+
+const updateStatusWithReason = async (
+  id: any,
+  newStatus: ApplicationItem['status'],
+  reason: string = '',
+  meta?: { isRefunded?: boolean; refundAmount?: number }
+) => {
     const targetId = String(id || '');
     if (!targetId) return;
 
@@ -373,9 +384,18 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
       const targetApp: any = applications.find((a: any) => String(a.id) === targetId || String(a.dbId) === targetId);
       const exactDbId = targetApp?.dbId || (pureNum ? Number(pureNum) : null);
 
+      const targetAppObj: any = applications.find(
+        (a: any) => String(a.id) === targetId || String(a.dbId) === targetId
+      );
+      const feeVal = parseAppFee(targetAppObj);
+      const isRefunded = newStatus === 'Rejected' ? Boolean(meta?.isRefunded) : false;
+      const refundAmount = isRefunded ? (meta?.refundAmount ?? feeVal) : 0;
+
       const updateData: any = {
         status: newStatus,
-        updated_at: new Date().toISOString()
+        updated_at: new Date().toISOString(),
+        is_refunded: isRefunded,
+        refund_amount: refundAmount
       };
       if (newStatus === 'Rejected') {
         updateData.rejection_reason = reason;
@@ -857,8 +877,14 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
             const progressApps = allApps.filter((a) => a?.status === 'In Progress');
             const doneApps = allApps.filter((a) => a?.status === 'Completed');
 
+            const pendingAmount = pendingApps.reduce((s, a) => s + parseFee(a), 0);
+            const progressAmount = progressApps.reduce((s, a) => s + parseFee(a), 0);
+            const completedAmount = doneApps.reduce((s, a) => s + parseFee(a), 0);
+            const rejectedAmount = refundedApps.reduce((s, a) => s + parseFee(a), 0);
+            const refundedAmount = allApps
+              .filter((a) => Boolean(a?.is_refunded ?? a?.isRefunded))
+              .reduce((s, a) => s + (Number(a?.refund_amount ?? a?.refundAmount) || parseFee(a)), 0);
             const netCollection = activeApps.reduce((s, a) => s + parseFee(a), 0);
-            const refundedAmount = refundedApps.reduce((s, a) => s + parseFee(a), 0);
 
             const perUserMap: Record<string, { email: string; forms: number; net: number; refund: number; pending: number; progress: number; done: number; rejected: number }> = {};
             allApps.forEach((a) => {
@@ -892,33 +918,36 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                  <div className="p-5 rounded-3xl bg-gradient-to-br from-emerald-500/20 via-slate-900 to-cyan-500/15 border border-emerald-400/40 shadow-xl transition-transform hover:scale-[1.02]">
-                    <span className="text-[11px] font-mono uppercase text-emerald-300">Total Collection (Net)</span>
-                    <div className="text-3xl font-black text-white font-mono mt-1">₹{netCollection.toLocaleString('en-IN')}</div>
-                    <span className="text-[11px] text-slate-300">Rejected sodun ({activeApps.length} forms)</span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                  <div className="p-5 rounded-3xl bg-slate-900 border border-amber-400/40">
+                    <span className="text-[11px] font-mono uppercase text-amber-300">Pending Amount</span>
+                    <div className="text-3xl font-black text-amber-300 font-mono mt-1">₹{isClientMounted ? pendingAmount.toLocaleString('en-IN') : '0'}</div>
+                    <span className="text-[11px] text-slate-300">{pendingApps.length} pending forms</span>
                   </div>
-
-                  <div className="p-5 rounded-3xl bg-gradient-to-br from-rose-500/25 via-slate-900 to-amber-500/15 border border-rose-400/40 shadow-xl transition-transform hover:scale-[1.02]">
-                    <span className="text-[11px] font-mono uppercase text-rose-300">Refunded / Rejected</span>
-                    <div className="text-3xl font-black text-rose-300 font-mono mt-1">
-                      ₹{isClientMounted ? refundedAmount.toLocaleString('en-IN') : '0'}
-                    </div>
+                  <div className="p-5 rounded-3xl bg-slate-900 border border-sky-400/40">
+                    <span className="text-[11px] font-mono uppercase text-sky-300">In Progress Amount</span>
+                    <div className="text-3xl font-black text-sky-300 font-mono mt-1">₹{isClientMounted ? progressAmount.toLocaleString('en-IN') : '0'}</div>
+                    <span className="text-[11px] text-slate-300">{progressApps.length} in-progress forms</span>
+                  </div>
+                  <div className="p-5 rounded-3xl bg-slate-900 border border-emerald-400/40">
+                    <span className="text-[11px] font-mono uppercase text-emerald-300">Completed Amount</span>
+                    <div className="text-3xl font-black text-emerald-300 font-mono mt-1">₹{isClientMounted ? completedAmount.toLocaleString('en-IN') : '0'}</div>
+                    <span className="text-[11px] text-slate-300">{doneApps.length} completed forms</span>
+                  </div>
+                  <div className="p-5 rounded-3xl bg-slate-900 border border-rose-400/40">
+                    <span className="text-[11px] font-mono uppercase text-rose-300">Rejected Amount</span>
+                    <div className="text-3xl font-black text-rose-300 font-mono mt-1">₹{isClientMounted ? rejectedAmount.toLocaleString('en-IN') : '0'}</div>
                     <span className="text-[11px] text-slate-300">{refundedApps.length} rejected forms</span>
                   </div>
-
-                  <div className="p-5 rounded-3xl bg-gradient-to-br from-amber-500/20 via-slate-900 to-blue-500/15 border border-amber-400/40 shadow-xl transition-transform hover:scale-[1.02]">
-                    <span className="text-[11px] font-mono uppercase text-amber-300">Pending / In Progress</span>
-                    <div className="text-3xl font-black text-white font-mono mt-1">
-                      {pendingApps.length} / {progressApps.length}
-                    </div>
-                    <span className="text-[11px] text-slate-300">Live queue counts</span>
+                  <div className="p-5 rounded-3xl bg-slate-900 border border-orange-400/40">
+                    <span className="text-[11px] font-mono uppercase text-orange-300">Refunded Amount</span>
+                    <div className="text-3xl font-black text-orange-300 font-mono mt-1">₹{isClientMounted ? refundedAmount.toLocaleString('en-IN') : '0'}</div>
+                    <span className="text-[11px] text-slate-300">Refund Yes kelele forms</span>
                   </div>
-
-                  <div className="p-5 rounded-3xl bg-gradient-to-br from-fuchsia-500/20 via-slate-900 to-emerald-500/15 border border-fuchsia-400/40 shadow-xl transition-transform hover:scale-[1.02]">
-                    <span className="text-[11px] font-mono uppercase text-fuchsia-300">Completed (Done)</span>
-                    <div className="text-3xl font-black text-emerald-300 font-mono mt-1">{doneApps.length}</div>
-                    <span className="text-[11px] text-slate-300">Approved applications</span>
+                  <div className="p-5 rounded-3xl bg-slate-900 border border-cyan-400/40">
+                    <span className="text-[11px] font-mono uppercase text-cyan-300">Total Collection (Net)</span>
+                    <div className="text-3xl font-black text-white font-mono mt-1">₹{isClientMounted ? netCollection.toLocaleString('en-IN') : '0'}</div>
+                    <span className="text-[11px] text-slate-300">Rejected sodun ({activeApps.length} forms)</span>
                   </div>
                 </div>
 
@@ -2197,7 +2226,12 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                 </button>
                 <button
                   type="button"
-                  onClick={() => setRejectModalAppId(selectedApp.id)}
+                  onClick={() => {
+                    setRejectRefundChoice(null);
+                    setRejectStep('refund');
+                    setCustomRejectReason('');
+                    setRejectModalAppId(selectedApp.id);
+                  }}
                   className={`py-2.5 rounded-xl text-xs font-bold transition-all duration-300 cursor-pointer shadow-lg transform active:scale-95 ${
                     selectedApp.status === 'Rejected'
                       ? 'bg-rose-600 text-white ring-2 ring-rose-400 shadow-rose-500/30'
@@ -2291,8 +2325,16 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                 type="button"
                 onClick={async () => {
                   const { appId, newStatus } = statusConfirmModal;
+                  if (newStatus === 'Completed' && completedStep === 'confirm') {
+                    setCompletedStep('done');
+                    return;
+                  }
+                  setCompletedStep('confirm');
                   setStatusConfirmModal(null);
-                  await updateStatusWithReason(appId, newStatus);
+                  await updateStatusWithReason(appId, newStatus, '', {
+                    isRefunded: false,
+                    refundAmount: 0
+                  });
                 }}
                 className={`flex-1 py-2.5 text-white text-xs font-bold rounded-xl shadow cursor-pointer transition-all ${
                   statusConfirmModal.newStatus === 'Completed'
@@ -2300,7 +2342,9 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                     : 'bg-blue-600 hover:bg-blue-500'
                 }`}
               >
-                Yes, Confirm ({statusConfirmModal.newStatus})
+                {statusConfirmModal.newStatus === 'Completed' && completedStep === 'confirm'
+                  ? 'Next: Final Confirm (Completed)'
+                  : `Yes, Confirm (${statusConfirmModal.newStatus})`}
               </button>
               <button
                 type="button"
@@ -2318,41 +2362,78 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
       {rejectModalAppId && (
         <div className="fixed inset-0 z-[150] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-slate-900 border border-rose-900/50 p-6 rounded-3xl max-w-md w-full space-y-4 shadow-2xl">
-            <h3 className="text-sm font-bold text-rose-400 flex items-center gap-2">
-              <span>⚠️</span> Specify Rejection Reason
-            </h3>
-            <p className="text-xs text-slate-400">This reason will be visible directly in red on the customer&apos;s dashboard.</p>
-            <textarea
-              rows={3}
-              value={customRejectReason}
-              onChange={(e) => setCustomRejectReason(e.target.value)}
-              placeholder="e.g., Aadhaar card is blurry / Signature mismatch / Re-upload 10th marksheet..."
-              className="w-full p-3 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white outline-none focus:border-rose-500"
-            ></textarea>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={async () => {
-                  const targetId = rejectModalAppId;
-                  const reason = customRejectReason.trim() || 'Documents are incomplete or invalid.';
-                  setRejectModalAppId(null);
-                  setCustomRejectReason('');
-                  if (targetId) {
-                    await updateStatusWithReason(targetId, 'Rejected', reason);
-                  }
-                }}
-                className="flex-1 py-2.5 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold rounded-xl shadow cursor-pointer transition-all"
-              >
-                Confirm Reject
-              </button>
-              <button
-                type="button"
-                onClick={() => setRejectModalAppId(null)}
-                className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl cursor-pointer"
-              >
-                Cancel
-              </button>
-            </div>
+            {rejectStep === 'refund' ? (
+              <>
+                <h3 className="text-sm font-bold text-amber-300">Refund Confirmation</h3>
+                <p className="text-xs text-slate-300">Ya form che paise refund kele aahet ka?</p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => { setRejectRefundChoice('yes'); setRejectStep('reason'); }}
+                    className="flex-1 py-2.5 bg-emerald-600 text-white text-xs font-bold rounded-xl cursor-pointer"
+                  >
+                    Yes
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setRejectRefundChoice('no'); setRejectStep('reason'); }}
+                    className="flex-1 py-2.5 bg-slate-700 text-white text-xs font-bold rounded-xl cursor-pointer"
+                  >
+                    No
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => { setRejectModalAppId(null); setRejectRefundChoice(null); setRejectStep('refund'); }}
+                  className="w-full py-2 bg-slate-800 text-slate-300 text-xs font-bold rounded-xl cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </>
+            ) : (
+              <>
+                <h3 className="text-sm font-bold text-rose-400">Specify Rejection Reason</h3>
+                <p className="text-xs text-slate-400">Refund: {rejectRefundChoice === 'yes' ? 'Yes' : 'No'}</p>
+                <textarea
+                  rows={3}
+                  value={customRejectReason}
+                  onChange={(e) => setCustomRejectReason(e.target.value)}
+                  placeholder="e.g., Document is blurry / Signature mismatch..."
+                  className="w-full p-3 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white outline-none focus:border-rose-500"
+                />
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const targetId = rejectModalAppId;
+                      const reason = customRejectReason.trim() || 'Documents are incomplete or invalid.';
+                      const appObj: any = applications.find((a: any) => String(a.id) === String(targetId) || String(a.dbId) === String(targetId));
+                      const isRef = rejectRefundChoice === 'yes';
+                      setRejectModalAppId(null);
+                      setRejectRefundChoice(null);
+                      setRejectStep('refund');
+                      setCustomRejectReason('');
+                      if (targetId) {
+                        await updateStatusWithReason(targetId, 'Rejected', reason, {
+                          isRefunded: isRef,
+                          refundAmount: isRef ? parseAppFee(appObj) : 0
+                        });
+                      }
+                    }}
+                    className="flex-1 py-2.5 bg-rose-600 text-white text-xs font-bold rounded-xl cursor-pointer"
+                  >
+                    Confirm Reject
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setRejectModalAppId(null); setRejectRefundChoice(null); setRejectStep('refund'); }}
+                    className="px-4 py-2.5 bg-slate-800 text-slate-300 text-xs font-bold rounded-xl cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -2497,6 +2578,17 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                           }`}
                         >
                           {selectedCustomerModal._showFullProfile ? '✕ Hide Profile' : '✦ Open Profile'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedCustomerModal((prev: any) =>
+                              prev ? { ...prev, _profileSlideOpen: true, _profileMode: 'customer' } : prev
+                            )
+                          }
+                          className="px-2.5 py-1 rounded-lg text-[10px] font-black bg-emerald-400 text-slate-950 cursor-pointer"
+                        >
+                          15-Point Slide
                         </button>
                       </div>
                     )}
