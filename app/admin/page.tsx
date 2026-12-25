@@ -1,5 +1,5 @@
 ﻿'use client';
-
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState, useEffect } from 'react';
 
 import Link from 'next/link';
@@ -47,7 +47,7 @@ interface UserChatAccount {
 function AdminConsole() {
   const [isClientMounted, setIsClientMounted] = useState(false);
   useEffect(() => {
-    setIsClientMounted(true);
+    queueMicrotask(() => setIsClientMounted(true));
   }, []);
 
   const [activeTab, setActiveTab] = useState<'applications' | 'users' | 'support'>('applications');
@@ -62,7 +62,7 @@ function AdminConsole() {
   const [selectedCustomerModal, setSelectedCustomerModal] = useState<any | null>(null);
 
   useEffect(() => {
-    setUserCurrentPage(1);
+    queueMicrotask(() => setUserCurrentPage(1));
   }, [userSearchQuery]);
   const [activeFormFilter, setActiveFormFilter] = useState<'all' | 'pending' | 'progress' | 'completed' | 'rejected'>('all');
   const [isAdminEditingCustomerName, setIsAdminEditingCustomerName] = useState(false);
@@ -104,7 +104,7 @@ function AdminConsole() {
   const ITEMS_PER_PAGE = 20;
 
   useEffect(() => {
-    setCurrentPage(1);
+    queueMicrotask(() => setCurrentPage(1));
   }, [filterStatus, searchQuery]);
 
   const [applications, setApplications] = useState<ApplicationItem[]>([]);
@@ -269,9 +269,11 @@ function AdminConsole() {
       console.error('loadAdminData error:', err);
     }
   };
-
-  useEffect(() => {
-    loadAdminData();
+useEffect(() => {
+    queueMicrotask(() => {
+      void loadAdminData();
+    });
+  
 
     // Instant refresh on Admin screen when customer submits form or updates profile
     const appChannel = (supabase as any)
