@@ -991,44 +991,91 @@ const updateStatusWithReason = async (
                   </div>
                 </div>
 
-                <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-xl overflow-x-auto">
-                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                    <h3 className="text-sm font-black text-cyan-300 uppercase">User-Wise Live Collection & Status</h3>
-                    <span className="text-[10px] font-mono text-emerald-300">● Auto-Synced with Supabase</span>
-                  </div>
-                  <table className="w-full text-left text-xs">
-                    <thead className="text-[10px] font-mono uppercase text-slate-400 border-b border-slate-800">
-                      <tr>
-                        <th className="py-2.5 px-3">User Email</th>
-                        <th className="py-2.5 px-3">Forms</th>
-                        <th className="py-2.5 px-3">Pending</th>
-                        <th className="py-2.5 px-3">Progress</th>
-                        <th className="py-2.5 px-3">Done</th>
-                        <th className="py-2.5 px-3">Rejected</th>
-                        <th className="py-2.5 px-3">Net Fee</th>
-                        <th className="py-2.5 px-3">Refunded</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-800/70 font-mono">
-                      {Object.values(perUserMap).map((row) => (
-                        <tr key={row.email} className="hover:bg-slate-800/40 transition-colors">
-                          <td className="py-2.5 px-3 text-cyan-300">{row.email}</td>
-                          <td className="py-2.5 px-3 text-white font-bold">{row.forms}</td>
-                          <td className="py-2.5 px-3 text-amber-300">{row.pending}</td>
-                          <td className="py-2.5 px-3 text-sky-300">{row.progress}</td>
-                          <td className="py-2.5 px-3 text-emerald-300">{row.done}</td>
-                          <td className="py-2.5 px-3 text-rose-300">{row.rejected}</td>
-                          <td className="py-2.5 px-3 text-emerald-400 font-bold">
-                            ₹{isClientMounted ? row.net.toLocaleString('en-IN') : '0'}
-                          </td>
-                          <td className="py-2.5 px-3 text-rose-400 font-bold">
-                            ₹{isClientMounted ? row.refund.toLocaleString('en-IN') : '0'}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                {(() => {
+                  const userCollectionRows = Object.values(perUserMap || {});
+                  const pageSize = typeof USERS_PER_PAGE === 'number' && USERS_PER_PAGE > 0 ? USERS_PER_PAGE : 20;
+                  const totalCollectionPages = Math.max(1, Math.ceil(userCollectionRows.length / pageSize));
+                  const safeCollectionPage = Math.min(Math.max(1, Number(userCurrentPage) || 1), totalCollectionPages);
+                  const startIdx = (safeCollectionPage - 1) * pageSize;
+                  const paginatedCollectionRows = userCollectionRows.slice(startIdx, startIdx + pageSize);
+
+                  return (
+                    <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-3 overflow-x-auto">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h3 className="text-sm font-black text-cyan-300 uppercase">User-Wise Live Collection & Status</h3>
+                          <span className="text-[10px] font-mono text-slate-400">
+                            Showing {userCollectionRows.length === 0 ? 0 : startIdx + 1} -{' '}
+                            {Math.min(startIdx + pageSize, userCollectionRows.length)} of{' '}
+                            {userCollectionRows.length} accounts
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 text-xs">
+                          <span className="text-[10px] font-mono text-emerald-300 hidden sm:inline">
+                            ● Auto-Synced with Supabase
+                          </span>
+                          <button
+                            type="button"
+                            disabled={safeCollectionPage === 1}
+                            onClick={() =>
+                              setUserCurrentPage((prev: any) => Math.max(1, (Number(prev) || 1) - 1))
+                            }
+                            className="px-3 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 font-bold border border-slate-700 cursor-pointer"
+                          >
+                            ← Previous
+                          </button>
+                          <span className="px-3 py-1 rounded-xl bg-slate-950 border border-slate-700 text-cyan-400 font-mono font-bold">
+                            Page {safeCollectionPage} / {totalCollectionPages}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={safeCollectionPage === totalCollectionPages}
+                            onClick={() =>
+                              setUserCurrentPage((prev: any) =>
+                                Math.min(totalCollectionPages, (Number(prev) || 1) + 1)
+                              )
+                            }
+                            className="px-3 py-1 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-black cursor-pointer"
+                          >
+                            Next →
+                          </button>
+                        </div>
+                      </div>
+                      <table className="w-full text-left text-xs">
+                        <thead className="text-[10px] font-mono uppercase text-slate-400 border-b border-slate-800">
+                          <tr>
+                            <th className="py-2.5 px-3">User Email</th>
+                            <th className="py-2.5 px-3">Forms</th>
+                            <th className="py-2.5 px-3">Pending</th>
+                            <th className="py-2.5 px-3">Progress</th>
+                            <th className="py-2.5 px-3">Done</th>
+                            <th className="py-2.5 px-3">Rejected</th>
+                            <th className="py-2.5 px-3">Net Fee</th>
+                            <th className="py-2.5 px-3">Refunded</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-800/70 font-mono">
+                          {paginatedCollectionRows.map((row: any) => (
+                            <tr key={row.email} className="hover:bg-slate-800/40 transition-colors">
+                              <td className="py-2.5 px-3 text-cyan-300">{row.email}</td>
+                              <td className="py-2.5 px-3 text-white font-bold">{row.forms}</td>
+                              <td className="py-2.5 px-3 text-amber-300">{row.pending}</td>
+                              <td className="py-2.5 px-3 text-sky-300">{row.progress}</td>
+                              <td className="py-2.5 px-3 text-emerald-300">{row.done}</td>
+                              <td className="py-2.5 px-3 text-rose-300">{row.rejected}</td>
+                              <td className="py-2.5 px-3 text-emerald-400 font-bold">
+                                ₹{isClientMounted ? Number(row.net || 0).toLocaleString('en-IN') : '0'}
+                              </td>
+                              <td className="py-2.5 px-3 text-rose-400 font-bold">
+                                ₹{isClientMounted ? Number(row.refund || 0).toLocaleString('en-IN') : '0'}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  );
+                })()}
               </div>
             );
           })() : activeTab === 'users' ? (
