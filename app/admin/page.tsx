@@ -904,6 +904,60 @@ const updateStatusWithReason = async (
                 : '0'}
             </span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setUserCurrentPage(1);
+              setActiveTab('refunds' as any);
+            }}
+            className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-xs font-bold border transition-all duration-300 cursor-pointer hover:scale-[1.02] ${
+              (activeTab as any) === 'refunds'
+                ? 'bg-gradient-to-r from-rose-500/30 via-amber-500/25 to-fuchsia-500/30 border-rose-400 text-white shadow-[0_0_24px_rgba(244,63,94,0.35)]'
+                : 'bg-slate-900/60 border-slate-800 text-slate-300 hover:text-white hover:border-rose-500/40'
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              <span className="transition-transform duration-300 group-hover:-translate-x-0.5">↩️</span>
+              <span>Refund Requests</span>
+            </div>
+            <span className="bg-rose-500/20 text-rose-300 border border-rose-500/30 px-2 py-0.5 rounded-full text-[10px] font-mono">
+              {isClientMounted
+                ? (Array.isArray(applications) ? applications : []).filter(
+                    (a: any) =>
+                      Boolean(
+                        a?.refund_requested ??
+                          a?.refundRequested ??
+                          a?.details?.refundRequested ??
+                          a?.refund_status
+                      )
+                  ).length
+                : 0}
+            </span>
+          </button><button
+            type="button"
+            onClick={() => {
+              setUserCurrentPage(1);
+              setActiveTab('refunds' as any);
+            }}
+            className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-xs font-bold border transition-all cursor-pointer ${
+              (activeTab as any) === 'refunds'
+                ? 'bg-gradient-to-r from-rose-500/30 via-amber-500/25 to-fuchsia-500/30 border-rose-400 text-white shadow-[0_0_24px_rgba(244,63,94,0.35)]'
+                : 'bg-slate-900/60 border-slate-800 text-slate-300 hover:text-white hover:border-rose-500/40'
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              <span>↩️</span>
+              <span>Refund Requests</span>
+            </div>
+            <span className="bg-rose-500/20 text-rose-300 border border-rose-500/30 px-2 py-0.5 rounded-full text-[10px] font-mono">
+              {isClientMounted
+                ? (Array.isArray(applications) ? applications : []).filter(
+                    (a: any) => Boolean(a?.refund_requested ?? a?.refundRequested ?? a?.details?.refundRequested)
+                  ).length
+                : 0}
+            </span>
+          </button>
         </aside>
 
         <main className="flex-1 min-h-0 overflow-y-auto pr-1">
@@ -1078,7 +1132,76 @@ const updateStatusWithReason = async (
                 })()}
               </div>
             );
-          })() : activeTab === 'users' ? (
+          })()
+          
+           : (activeTab as any) === 'refunds' ? (
+            <div className="space-y-5">
+              <div className="p-6 rounded-3xl bg-gradient-to-r from-rose-950 to-amber-950 border border-rose-400/40 flex items-center justify-between">
+                <h2 className="text-xl font-black text-white">Refund Requests</h2>
+                <div className="flex items-center gap-2 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setUserCurrentPage((p) => Math.max(1, (Number(p) || 1) - 1))}
+                    className="px-3 py-1.5 rounded-xl bg-slate-900 text-white font-bold cursor-pointer"
+                  >
+                    Prev
+                  </button>
+                  <span className="px-3 py-1.5 rounded-xl bg-slate-950 text-amber-300 font-mono">
+                    Slide {Math.max(1, Number(userCurrentPage) || 1)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setUserCurrentPage((p) => (Number(p) || 1) + 1)}
+                    className="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-black cursor-pointer"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+
+              <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 overflow-x-auto">
+                <table className="w-full text-left text-xs font-mono">
+                  <thead className="text-slate-400 border-b border-slate-800">
+                    <tr>
+                      <th className="py-3 px-3">App ID</th>
+                      <th className="py-3 px-3">Applicant</th>
+                      <th className="py-3 px-3">Service</th>
+                      <th className="py-3 px-3">Fee</th>
+                      <th className="py-3 px-3">UTR</th>
+                      <th className="py-3 px-3">Status</th>
+                      <th className="py-3 px-3 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800">
+                    {(Array.isArray(applications) ? applications : [])
+                      .filter((a: any) =>
+                        Boolean(a?.refund_requested ?? a?.refundRequested ?? a?.details?.refundRequested ?? a?.refund_status)
+                      )
+                      .slice(((Math.max(1, Number(userCurrentPage) || 1)) - 1) * 7, (Math.max(1, Number(userCurrentPage) || 1)) * 7)
+                      .map((item: any) => (
+                        <tr key={item.id}>
+                          <td className="py-3 px-3 text-cyan-300">{item.id}</td>
+                          <td className="py-3 px-3 text-white">{item.applicantName}</td>
+                          <td className="py-3 px-3 text-slate-200">{item.serviceName}</td>
+                          <td className="py-3 px-3 text-emerald-400">{item.totalFee}</td>
+                          <td className="py-3 px-3 text-amber-300">{item.utr}</td>
+                          <td className="py-3 px-3 text-rose-300">{item.refund_status || item.status}</td>
+                          <td className="py-3 px-3 text-right">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedApp({ ...item, _isRefundInspect: true } as any)}
+                              className="px-3 py-1 rounded-lg bg-cyan-400 text-slate-950 font-black cursor-pointer"
+                            >
+                              Inspect
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ) : activeTab === 'users' ? (
             <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
               {/* Header */}
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -1922,6 +2045,63 @@ const updateStatusWithReason = async (
                     <span>Download Receipt</span>
                   </button>
                 </div>
+                {(selectedApp as any)?._isRefundInspect && (
+              <div className="p-4 rounded-2xl bg-gradient-to-br from-rose-950/70 via-slate-900 to-amber-950/60 border border-rose-400/40 space-y-3 text-xs">
+                <div className="text-[10px] font-mono uppercase text-amber-300 font-bold">
+                  Customer Refund Scanner & UPI
+                </div>
+                <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+                  <div className="text-slate-400">
+                    UPI / Refund Number:{' '}
+                    <span className="font-mono text-cyan-300 font-bold">
+                      {(selectedApp as any)?.details?.refundUpi ||
+                        (selectedApp as any)?.refund_upi ||
+                        (selectedApp as any)?.mobile ||
+                        '-'}
+                    </span>
+                  </div>
+                  {(selectedApp as any)?.details?.refundQrUrl || (selectedApp as any)?.refund_qr_url ? (
+                    <img
+                      src={(selectedApp as any)?.details?.refundQrUrl || (selectedApp as any)?.refund_qr_url}
+                      alt="Refund QR"
+                      className="w-44 h-44 object-contain rounded-xl border border-slate-800 bg-white p-1"
+                    />
+                  ) : (
+                    <div className="text-[11px] text-slate-500 italic">
+                      Scanner QR uploaded nahiye; varil UPI/number var payment kara.
+                    </div>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCompletedStep('confirm');
+                      setStatusConfirmModal({
+                        appId: selectedApp.id,
+                        newStatus: 'Completed',
+                        applicantName: selectedApp.applicantName,
+                      });
+                    }}
+                    className="py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-400 text-slate-950 font-black cursor-pointer hover:brightness-110 transition-all"
+                  >
+                    ✓ Refund
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRejectRefundChoice('no');
+                      setRejectStep('reason');
+                      setCustomRejectReason('');
+                      setRejectModalAppId(selectedApp.id);
+                    }}
+                    className="py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-fuchsia-600 text-white font-black cursor-pointer hover:brightness-110 transition-all"
+                  >
+                    ✕ Not Refund
+                  </button>
+                </div>
+              </div>
+            )}
               </>
             )}
 
@@ -2397,13 +2577,19 @@ const updateStatusWithReason = async (
               )}
             </div>
             <div className="flex gap-2">
-              <a
-                href={docPreviewModal.url}
-                download={docPreviewModal.name}
-                className="flex-1 py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-black rounded-xl text-center shadow-md cursor-pointer transition-all"
-              >
-                Download Document
-              </a>
+              {docPreviewModal.url ? (
+                <a
+                  href={docPreviewModal.url}
+                  download={docPreviewModal.name}
+                  className="flex-1 py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-black rounded-xl text-center shadow-md cursor-pointer transition-all"
+                >
+                  Download Document
+                </a>
+              ) : (
+                <span className="flex-1 py-2 bg-slate-800/70 text-slate-500 text-xs font-bold rounded-xl text-center">
+                  No File URL
+                </span>
+              )}
               <button
                 type="button"
                 onClick={() => setDocPreviewModal(null)}
@@ -3005,22 +3191,29 @@ const updateStatusWithReason = async (
                                 onClick={async () => {
                                   const targetEmail = String(curEmail || '').trim().toLowerCase();
                                   const d: any = selectedCustomerModal?._profileDraft || {};
-                                  const payload: Record<string, any> = {
-                                    admin_father_name: d.father_name ?? selectedCustomerModal?.admin_father_name ?? selectedCustomerModal?.father_name ?? '',
-                                    admin_mother_name: d.mother_name ?? selectedCustomerModal?.admin_mother_name ?? selectedCustomerModal?.mother_name ?? '',
-                                    admin_dob: d.dob ?? selectedCustomerModal?.admin_dob ?? selectedCustomerModal?.dob ?? '',
-                                    admin_gender: d.gender ?? selectedCustomerModal?.admin_gender ?? displayGender ?? '',
-                                    admin_alt_mobile: d.alt_mobile ?? selectedCustomerModal?.admin_alt_mobile ?? selectedCustomerModal?.alt_mobile ?? '',
-                                    admin_pan_no: d.pan_no ?? selectedCustomerModal?.admin_pan_no ?? selectedCustomerModal?.pan_no ?? '',
-                                    admin_category: d.category ?? selectedCustomerModal?.admin_category ?? displayCategory ?? '',
-                                    admin_caste_name: d.caste_name ?? selectedCustomerModal?.admin_caste_name ?? selectedCustomerModal?.caste_name ?? '',
-                                    admin_annual_income: d.annual_income ?? selectedCustomerModal?.admin_annual_income ?? selectedCustomerModal?.annual_income ?? '',
-                                    admin_address: d.address ?? selectedCustomerModal?.admin_address ?? selectedCustomerModal?.address ?? '',
-                                    admin_taluka: d.taluka ?? selectedCustomerModal?.admin_taluka ?? selectedCustomerModal?.taluka ?? '',
-                                    admin_district: d.district ?? selectedCustomerModal?.admin_district ?? selectedCustomerModal?.district ?? '',
-                                    admin_pincode: d.pincode ?? selectedCustomerModal?.admin_pincode ?? selectedCustomerModal?.pincode ?? '',
-                                    admin_state: d.state ?? selectedCustomerModal?.admin_state ?? selectedCustomerModal?.state ?? 'Maharashtra',
-                                  };
+                                  const resolvedMobile =
+  d.mobile ?? selectedCustomerModal?.mobile ?? selectedCustomerModal?.admin_mobile ?? '';
+
+const payload: Record<string, any> = {
+  email: curEmail,
+  mobile: resolvedMobile,
+  admin_mobile: resolvedMobile,
+  admin_father_name: d.father_name ?? '',
+  admin_mother_name: d.mother_name ?? '',
+  admin_dob: d.dob ?? '',
+  admin_gender: d.gender ?? '',
+  admin_alt_mobile: d.alt_mobile ?? '',
+  admin_pan_no: d.pan_no ?? '',
+  admin_category: d.category ?? '',
+  admin_caste_name: d.caste_name ?? '',
+  admin_annual_income: d.annual_income ?? '',
+  admin_address: d.address ?? '',
+  admin_taluka: d.taluka ?? '',
+  admin_district: d.district ?? '',
+  admin_pincode: d.pincode ?? '',
+  admin_state: d.state ?? 'Maharashtra',
+  updated_at: new Date().toISOString(),
+};
 
                                   if (targetEmail && typeof window !== 'undefined') {
                                     try {
@@ -3091,6 +3284,7 @@ const updateStatusWithReason = async (
                               onClick={() => {
                                 const isAdm = selectedCustomerModal?._profileMode === 'admin';
                                 const initialDraft = {
+                                  mobile: isAdm ? (selectedCustomerModal?.admin_mobile ?? selectedCustomerModal?.mobile ?? '') : (selectedCustomerModal?.mobile ?? ''),
                                   father_name: isAdm ? (selectedCustomerModal?.admin_father_name ?? selectedCustomerModal?.father_name ?? '') : (selectedCustomerModal?.father_name ?? ''),
                                   mother_name: isAdm ? (selectedCustomerModal?.admin_mother_name ?? selectedCustomerModal?.mother_name ?? '') : (selectedCustomerModal?.mother_name ?? ''),
                                   dob: isAdm ? (selectedCustomerModal?.admin_dob ?? selectedCustomerModal?.dob ?? '') : (selectedCustomerModal?.dob ?? ''),
