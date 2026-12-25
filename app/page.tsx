@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 import { useState, useEffect, useCallback } from 'react';
 import { AVAILABLE_DOCS, AIRAVAT_STUDENT_SERVICES, AIRAVAT_CITIZEN_SERVICES, AIRAVAT_ALL_20_SERVICES } from './servicesdata';
 import { useRouter } from 'next/navigation';
@@ -4709,14 +4709,14 @@ if (currentStatus === 'Payment Successful' || currentStatus === 'Submitted') {
         progress_percent: 25,
         admin_notes: 'Automatic Razorpay payment verified & pending admin review',
         notes: '',
-        documents: normalizedDocs,
-        docs: normalizedDocs,
-        uploaded_docs: normalizedDocs,
+        documents: (Array.isArray(selectedDocs) && selectedDocs.length > 0 ? selectedDocs : (Array.isArray(attachedFilesList) ? attachedFilesList : normalizedDocs)),
+        docs: (Array.isArray(selectedDocs) && selectedDocs.length > 0 ? selectedDocs : (Array.isArray(attachedFilesList) ? attachedFilesList : normalizedDocs)),
+        uploaded_docs: (Array.isArray(selectedDocs) && selectedDocs.length > 0 ? selectedDocs : (Array.isArray(attachedFilesList) ? attachedFilesList : normalizedDocs)),
         details: {
           ...finalApp,
-          documents: normalizedDocs,
-          docs: normalizedDocs,
-          uploaded_docs: normalizedDocs,
+          documents: (Array.isArray(selectedDocs) && selectedDocs.length > 0 ? selectedDocs : (Array.isArray(attachedFilesList) ? attachedFilesList : normalizedDocs)),
+          docs: (Array.isArray(selectedDocs) && selectedDocs.length > 0 ? selectedDocs : (Array.isArray(attachedFilesList) ? attachedFilesList : normalizedDocs)),
+          uploaded_docs: (Array.isArray(selectedDocs) && selectedDocs.length > 0 ? selectedDocs : (Array.isArray(attachedFilesList) ? attachedFilesList : normalizedDocs)),
         },
 created_at: new Date().toISOString(),
       };
