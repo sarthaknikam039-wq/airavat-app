@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 import { useState, useEffect, useCallback } from 'react';
 import { AVAILABLE_DOCS, AIRAVAT_STUDENT_SERVICES, AIRAVAT_CITIZEN_SERVICES, AIRAVAT_ALL_20_SERVICES } from './servicesdata';
 import { useRouter } from 'next/navigation';
@@ -2299,7 +2299,46 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
       setAuthLoading(false);
     }
   };
+const sendDocsToAdminRow = async (row: any, reqCode: string, docsInput: any[]) => {
+    try {
+      const list = Array.isArray(docsInput) ? docsInput : [];
+      const payloadDocs = list
+        .map((item: any, idx: number) =>
+          typeof item === 'string'
+            ? { name: `Document_${idx + 1}`, url: item, source: 'vault' }
+            : {
+                name: item?.name || item?.fileName || item?.file_name || `Document_${idx + 1}`,
+                url: item?.url || item?.secure_url || item?.file_url || item?.data_url || '',
+                source: item?.source === 'gallery' ? 'gallery' : 'vault',
+                size: item?.size ?? null,
+                type: item?.type ?? null,
+              }
+        )
+        .filter((d: any) => Boolean(d.name));
 
+      if (!payloadDocs.length) return;
+
+      const q = (supabase as any).from('applications').update({
+        docs: payloadDocs,
+        documents: payloadDocs,
+        uploaded_docs: payloadDocs,
+        details: {
+          ...(row?.details || {}),
+          docs: payloadDocs,
+          documents: payloadDocs,
+          uploaded_docs: payloadDocs,
+        },
+      });
+
+      if (row?.id) {
+        await q.eq('id', row.id);
+      } else if (reqCode) {
+        await q.eq('req_code', reqCode);
+      }
+    } catch (err) {
+      console.error('SEND_DOCS_TO_ADMIN_ERROR:', err);
+    }
+  };
   const handleDirectApply = async (serviceName: string, extraMeta?: { utr?: string; reqCode?: string }) => {
     if (!sessionUser?.email) return alert('आधी लॉगिन करा!');
     setSubmitting(true);
@@ -4738,7 +4777,14 @@ created_at: new Date().toISOString(),
           ? insertedData[0]
           : { ...finalApp, ...appRecord, id: Date.now() };
 
+      await sendDocsToAdminRow(
+        savedRecord,
+        reqId,
+        selectedDocs?.length ? selectedDocs : attachedFilesList
+      );
+
       if (typeof setOrders === 'function') setOrders((prevOrders: any[]) => [savedRecord, ...(prevOrders || [])]);
+      
       if (typeof setSelectedOrder === 'function') setSelectedOrder(savedRecord);
 
       if (typeof window !== 'undefined') {
