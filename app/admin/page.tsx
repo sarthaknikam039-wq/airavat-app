@@ -451,6 +451,11 @@ const updateStatusWithReason = async (
             .update({ status: newStatus, updated_at: new Date().toISOString() })
             .eq('id', exactDbId);
           dbError = errFallback;
+        } else {
+          if (typeof window !== 'undefined') {
+            localStorage.setItem(`REFUND_${targetId}`, isRefunded ? 'yes' : 'no');
+            localStorage.setItem(`REFUND_AMT_${targetId}`, String(refundAmount));
+          }
         }
       } else {
         const { error: err2 } = await (supabase as any)
@@ -2645,7 +2650,7 @@ const updateStatusWithReason = async (
                               : 'bg-gradient-to-r from-cyan-500 via-sky-500 to-indigo-500 text-slate-950 border-cyan-300/60 hover:brightness-110'
                           }`}
                         >
-                          {selectedCustomerModal._showFullProfile ? '✕ Hide Profile' : '✦ Open Profile'}
+                          Profile
                         </button>
                         <button
                           type="button"
@@ -2737,6 +2742,32 @@ const updateStatusWithReason = async (
                   <span>Rejected</span>
                   <span className="px-1.5 py-0.5 rounded-md bg-slate-950/40 text-[10px]">{rejectedApps.length}</span>
                 </button>
+              </div>
+              <div className="px-6 py-3 bg-slate-950/80 border-b border-slate-800 shrink-0">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-cyan-950/90 via-indigo-950/90 to-fuchsia-950/90 border border-cyan-500/40">
+                  <div>
+                    <h4 className="text-xs font-black text-cyan-200 uppercase">Citizen Profile Slide (15 Points)</h4>
+                    <span className="text-[10px] text-emerald-300 font-mono">
+                      {userApps.length} Forms • P:{pendingApps.length} / IP:{progressApps.length} / D:{doneApps.length} / R:{rejectedApps.length}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedCustomerModal((prev: any) => (prev ? { ...prev, _profileSlideOpen: true, _profileMode: 'customer' } : prev))}
+                      className="px-3.5 py-2 rounded-xl text-xs font-black bg-cyan-400 text-slate-950 cursor-pointer"
+                    >
+                      Customer Profile
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedCustomerModal((prev: any) => (prev ? { ...prev, _profileSlideOpen: true, _profileMode: 'admin' } : prev))}
+                      className="px-3.5 py-2 rounded-xl text-xs font-black bg-fuchsia-400 text-slate-950 cursor-pointer"
+                    >
+                      Admin Profile
+                    </button>
+                  </div>
+                </div>
               </div>
               {/* Scrollable Content: 1. Customer Applications -> 2. New 15-Point English Profile */}
               <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-6 space-y-6 text-xs">
