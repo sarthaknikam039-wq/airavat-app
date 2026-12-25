@@ -2314,6 +2314,7 @@ const applicationDocs =
     : Array.isArray(attachedFilesList)
     ? attachedFilesList
     : [];
+console.log('DEBUG applicationDocs:', applicationDocs);
       const basePayload: any = {
         req_code: generatedReqCode,
         applicant_name: custName.trim() || sessionUser?.user_metadata?.full_name || sessionUser?.email?.split('@')[0] || 'Applicant',
@@ -4652,6 +4653,21 @@ if (currentStatus === 'Payment Successful' || currentStatus === 'Submitted') {
         selectedServicePreview?.title?.[lang] ||
         selectedServicePreview?.name ||
         'Service';
+        const fallbackDocs = rawDocs
+        .map((doc: any, idx: number) => {
+          if (typeof doc === 'string') {
+            return { name: `Document_${idx + 1}`, url: doc, source: 'vault' };
+          }
+          const url = doc?.url || doc?.data_url || doc?.file_url || doc?.secure_url || '';
+          return {
+            name: doc?.name || doc?.fileName || doc?.file_name || `Document_${idx + 1}`,
+            url,
+            source: doc?.source === 'gallery' ? 'gallery' : 'vault',
+          };
+        })
+        .filter((d: any) => Boolean(d.name));
+
+      const finalDocsForDb = normalizedDocs.length > 0 ? normalizedDocs : fallbackDocs;
 
       const finalApp = {
         id: reqId,
@@ -4693,15 +4709,15 @@ if (currentStatus === 'Payment Successful' || currentStatus === 'Submitted') {
         progress_percent: 25,
         admin_notes: 'Automatic Razorpay payment verified & pending admin review',
         notes: '',
+        documents: normalizedDocs,
+        docs: normalizedDocs,
+        uploaded_docs: normalizedDocs,
         details: {
-  ...finalApp,
-  documents: normalizedDocs,
-  docs: normalizedDocs,
-  uploaded_docs: normalizedDocs,
-},
-documents: normalizedDocs,
-docs: normalizedDocs,
-uploaded_docs: normalizedDocs,
+          ...finalApp,
+          documents: normalizedDocs,
+          docs: normalizedDocs,
+          uploaded_docs: normalizedDocs,
+        },
 created_at: new Date().toISOString(),
       };
 
