@@ -4727,14 +4727,14 @@ if (currentStatus === 'Payment Successful' || currentStatus === 'Submitted') {
         progress_percent: 25,
         admin_notes: 'Automatic Razorpay payment verified & pending admin review',
         notes: '',
-        documents: (Array.isArray(selectedDocs) && selectedDocs.length > 0 ? selectedDocs : (Array.isArray(attachedFilesList) ? attachedFilesList : normalizedDocs)),
-        docs: (Array.isArray(selectedDocs) && selectedDocs.length > 0 ? selectedDocs : (Array.isArray(attachedFilesList) ? attachedFilesList : normalizedDocs)),
-        uploaded_docs: (Array.isArray(selectedDocs) && selectedDocs.length > 0 ? selectedDocs : (Array.isArray(attachedFilesList) ? attachedFilesList : normalizedDocs)),
+        documents: finalDocsForDb,
+        docs: finalDocsForDb,
+        uploaded_docs: finalDocsForDb,
         details: {
           ...finalApp,
-          documents: (Array.isArray(selectedDocs) && selectedDocs.length > 0 ? selectedDocs : (Array.isArray(attachedFilesList) ? attachedFilesList : normalizedDocs)),
-          docs: (Array.isArray(selectedDocs) && selectedDocs.length > 0 ? selectedDocs : (Array.isArray(attachedFilesList) ? attachedFilesList : normalizedDocs)),
-          uploaded_docs: (Array.isArray(selectedDocs) && selectedDocs.length > 0 ? selectedDocs : (Array.isArray(attachedFilesList) ? attachedFilesList : normalizedDocs)),
+          documents: finalDocsForDb,
+          docs: finalDocsForDb,
+          uploaded_docs: finalDocsForDb,
         },
 created_at: new Date().toISOString(),
       };
@@ -4759,7 +4759,7 @@ created_at: new Date().toISOString(),
       await sendDocsToAdminRow(
         savedRecord,
         reqId,
-        selectedDocs?.length ? selectedDocs : attachedFilesList
+        finalDocsForDb
       );
 
       if (typeof setOrders === 'function') setOrders((prevOrders: any[]) => [savedRecord, ...(prevOrders || [])]);
@@ -5052,13 +5052,28 @@ updateStatusBarColor('default');
                   if (current.length < 20) {
                     const exists = current.some((item: any) => (typeof item === 'string' ? item : item.name) === dName);
                     if (!exists) {
-                      setSelectedDocs([...current, { name: dName, url: previewingVaultDoc.data_url || '', type: previewingVaultDoc.type || 'vault' }]);
+                     const docUrl = previewingVaultDoc.data_url || previewingVaultDoc.url || '';
+                    setSelectedDocs([
+                      ...current,
+                      { name: dName, url: docUrl, data_url: docUrl, type: previewingVaultDoc.type || 'vault', source: 'vault' },
+                    ]);
                     }
                   }
+                  const docUrl = previewingVaultDoc?.data_url || previewingVaultDoc?.url || '';
+                  setSelectedDocs([
+                    ...current,
+                    {
+                      name: dName,
+                      url: docUrl,
+                      data_url: docUrl,
+                      type: previewingVaultDoc?.type || 'vault',
+                      source: 'vault',
+                    },
+                  ]);
                   setAttachedFilesList((prev) => {
                     const already = prev.some((item) => item.name === dName);
                     if (already) return prev;
-                    return [...prev, { name: dName, url: previewingVaultDoc.data_url, source: 'vault' }];
+                    return [...prev, { name: dName, url: docUrl, source: 'vault' }];
                   });
                   setPreviewingVaultDoc(null);
                   setShowVaultPicker(false);
