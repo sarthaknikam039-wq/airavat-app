@@ -1207,9 +1207,18 @@ const updateStatusWithReason = async (
                                 console.error('Error fetching profile:', e);
                               }
 
+                              let localAdminProf: any = {};
+                              if (typeof window !== 'undefined' && targetEmail) {
+                                try {
+                                  localAdminProf = JSON.parse(localStorage.getItem(`AIRAVAT_ADMIN_PROFILE_${targetEmail}`) || '{}');
+                                } catch {
+                                  localAdminProf = {};
+                                }
+                              }
                               setSelectedCustomerModal({
                                 ...usr,
                                 email: targetEmail,
+                                ...localAdminProf,
                                 ...profileData
                               });
                               setAdminCustomerNameInput(profileData.full_name || usr.name || '');
@@ -2932,6 +2941,7 @@ const updateStatusWithReason = async (
                               <button
                                 type="button"
                                 onClick={async () => {
+                                  const targetEmail = String(curEmail || '').trim().toLowerCase();
                                   const d: any = selectedCustomerModal?._profileDraft || {};
                                   const payload: Record<string, any> = {
                                     admin_father_name: d.father_name ?? selectedCustomerModal?.admin_father_name ?? selectedCustomerModal?.father_name ?? '',
@@ -2949,22 +2959,41 @@ const updateStatusWithReason = async (
                                     admin_pincode: d.pincode ?? selectedCustomerModal?.admin_pincode ?? selectedCustomerModal?.pincode ?? '',
                                     admin_state: d.state ?? selectedCustomerModal?.admin_state ?? selectedCustomerModal?.state ?? 'Maharashtra',
                                   };
-                                  if (curEmail) {
+
+                                  if (targetEmail && typeof window !== 'undefined') {
                                     try {
-                                      await (supabase as any)
-                                        .from('profiles')
-                                        .upsert({ email: curEmail, ...payload, updated_at: new Date().toISOString() }, { onConflict: 'email' });
+                                      window.localStorage.setItem(
+                                        `AIRAVAT_ADMIN_PROFILE_${targetEmail}`,
+                                        JSON.stringify(payload)
+                                      );
                                     } catch {
-                                      // Ignore if optional admin_* columns are not created yet
+                                      // Ignore storage quota errors
                                     }
                                   }
+
+                                  if (targetEmail) {
+                                    try {
+                                      const { error } = await (supabase as any)
+                                        .from('profiles')
+                                        .upsert(
+                                          { email: targetEmail, ...payload, updated_at: new Date().toISOString() },
+                                          { onConflict: 'email' }
+                                        );
+                                      if (error) {
+                                        console.error('Admin profile upsert failed:', error);
+                                      }
+                                    } catch (err) {
+                                      console.error('Admin profile upsert error:', err);
+                                    }
+                                  }
+
                                   setSelectedCustomerModal((prev: any) =>
                                     prev ? { ...prev, ...payload, _isEditing15Profile: false, _profileDraft: null } : prev
                                   );
                                   setDbProfiles((prev: any[]) =>
                                     Array.isArray(prev)
                                       ? prev.map((p: any) =>
-                                          String(p?.email || '').trim().toLowerCase() === curEmail ? { ...p, ...payload } : p
+                                          String(p?.email || '').trim().toLowerCase() === targetEmail ? { ...p, ...payload } : p
                                         )
                                       : prev
                                   );
