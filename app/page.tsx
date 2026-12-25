@@ -2309,7 +2309,27 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
         total_fee: `₹${totalNumeric}`,
         utr: extraMeta?.utr || utrNumber.trim() || '-',
         payment_proof: paymentProofImage || '',
-        documents: selectedDocs || [],
+        docs: (Array.isArray(selectedDocs) ? selectedDocs : []).map((doc: any, idx: number) => ({
+          name: doc?.name || doc?.file_name || `Document_${idx + 1}`,
+          url: doc?.url || doc?.secure_url || doc?.file_url || '',
+          source: doc?.source === 'gallery' ? 'gallery' : 'vault',
+          size: doc?.size ?? null,
+          type: doc?.type ?? null,
+        })),
+        documents: (Array.isArray(selectedDocs) ? selectedDocs : []).map((doc: any, idx: number) => ({
+          name: doc?.name || doc?.file_name || `Document_${idx + 1}`,
+          url: doc?.url || doc?.secure_url || doc?.file_url || '',
+          source: doc?.source === 'gallery' ? 'gallery' : 'vault',
+          size: doc?.size ?? null,
+          type: doc?.type ?? null,
+        })),
+        uploaded_docs: (Array.isArray(selectedDocs) ? selectedDocs : []).map((doc: any, idx: number) => ({
+          name: doc?.name || doc?.file_name || `Document_${idx + 1}`,
+          url: doc?.url || doc?.secure_url || doc?.file_url || '',
+          source: doc?.source === 'gallery' ? 'gallery' : 'vault',
+          size: doc?.size ?? null,
+          type: doc?.type ?? null,
+        })),
         status: 'Submitted',
         progress_percent: 20,
         details: {
@@ -2319,7 +2339,27 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
           serviceFee: currentAiravatFee,
           totalAmount: totalNumeric,
           paymentProof: paymentProofImage || '',
-          documents: selectedDocs || []
+          docs: (Array.isArray(selectedDocs) ? selectedDocs : []).map((doc: any, idx: number) => ({
+            name: doc?.name || doc?.file_name || `Document_${idx + 1}`,
+            url: doc?.url || doc?.secure_url || doc?.file_url || '',
+            source: doc?.source === 'gallery' ? 'gallery' : 'vault',
+            size: doc?.size ?? null,
+            type: doc?.type ?? null,
+          })),
+          documents: (Array.isArray(selectedDocs) ? selectedDocs : []).map((doc: any, idx: number) => ({
+            name: doc?.name || doc?.file_name || `Document_${idx + 1}`,
+            url: doc?.url || doc?.secure_url || doc?.file_url || '',
+            source: doc?.source === 'gallery' ? 'gallery' : 'vault',
+            size: doc?.size ?? null,
+            type: doc?.type ?? null,
+          })),
+          uploaded_docs: (Array.isArray(selectedDocs) ? selectedDocs : []).map((doc: any, idx: number) => ({
+            name: doc?.name || doc?.file_name || `Document_${idx + 1}`,
+            url: doc?.url || doc?.secure_url || doc?.file_url || '',
+            source: doc?.source === 'gallery' ? 'gallery' : 'vault',
+            size: doc?.size ?? null,
+            type: doc?.type ?? null,
+          })),
         }
       };
 
