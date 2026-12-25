@@ -2354,6 +2354,20 @@ const applicationDocs =
     ? attachedFilesList
     : [];
 console.log('DEBUG applicationDocs:', applicationDocs);
+      const normalizedDocs = applicationDocs.map((doc: any, idx: number) => ({
+        name: doc?.name || doc?.fileName || doc?.file_name || `Document_${idx + 1}`,
+        url:
+          doc?.url ||
+          doc?.secure_url ||
+          doc?.file_url ||
+          doc?.data_url ||
+          doc?.preview ||
+          '',
+        source: doc?.source === 'gallery' ? 'gallery' : 'vault',
+        size: doc?.size ?? null,
+        type: doc?.type ?? null,
+      }));
+
       const basePayload: any = {
         req_code: generatedReqCode,
         applicant_name: custName.trim() || sessionUser?.user_metadata?.full_name || sessionUser?.email?.split('@')[0] || 'Applicant',
@@ -2367,27 +2381,9 @@ console.log('DEBUG applicationDocs:', applicationDocs);
         total_fee: `₹${totalNumeric}`,
         utr: extraMeta?.utr || utrNumber.trim() || '-',
         payment_proof: paymentProofImage || '',
-        docs: applicationDocs.map((doc: any, idx: number) => ({
-          name: doc?.name || doc?.file_name || `Document_${idx + 1}`,
-          url: doc?.url || doc?.secure_url || doc?.file_url || '',
-          source: doc?.source === 'gallery' ? 'gallery' : 'vault',
-          size: doc?.size ?? null,
-          type: doc?.type ?? null,
-        })),
-        documents: applicationDocs.map((doc: any, idx: number) => ({
-          name: doc?.name || doc?.file_name || `Document_${idx + 1}`,
-          url: doc?.url || doc?.secure_url || doc?.file_url || '',
-          source: doc?.source === 'gallery' ? 'gallery' : 'vault',
-          size: doc?.size ?? null,
-          type: doc?.type ?? null,
-        })),
-        uploaded_docs: applicationDocs.map((doc: any, idx: number) => ({
-          name: doc?.name || doc?.file_name || `Document_${idx + 1}`,
-          url: doc?.url || doc?.secure_url || doc?.file_url || '',
-          source: doc?.source === 'gallery' ? 'gallery' : 'vault',
-          size: doc?.size ?? null,
-          type: doc?.type ?? null,
-        })),
+        docs: normalizedDocs,
+        documents: normalizedDocs,
+        uploaded_docs: normalizedDocs,
         status: 'Submitted',
         progress_percent: 20,
         details: {
@@ -2397,27 +2393,9 @@ console.log('DEBUG applicationDocs:', applicationDocs);
           serviceFee: currentAiravatFee,
           totalAmount: totalNumeric,
           paymentProof: paymentProofImage || '',
-          docs: applicationDocs.map((doc: any, idx: number) => ({
-            name: doc?.name || doc?.file_name || `Document_${idx + 1}`,
-            url: doc?.url || doc?.secure_url || doc?.file_url || '',
-            source: doc?.source === 'gallery' ? 'gallery' : 'vault',
-            size: doc?.size ?? null,
-            type: doc?.type ?? null,
-          })),
-          documents: applicationDocs.map((doc: any, idx: number) => ({
-            name: doc?.name || doc?.file_name || `Document_${idx + 1}`,
-            url: doc?.url || doc?.secure_url || doc?.file_url || '',
-            source: doc?.source === 'gallery' ? 'gallery' : 'vault',
-            size: doc?.size ?? null,
-            type: doc?.type ?? null,
-          })),
-          uploaded_docs: applicationDocs.map((doc: any, idx: number) => ({
-            name: doc?.name || doc?.file_name || `Document_${idx + 1}`,
-            url: doc?.url || doc?.secure_url || doc?.file_url || '',
-            source: doc?.source === 'gallery' ? 'gallery' : 'vault',
-            size: doc?.size ?? null,
-            type: doc?.type ?? null,
-          })),
+          docs: normalizedDocs,
+          documents: normalizedDocs,
+          uploaded_docs: normalizedDocs,
         }
       };
 
@@ -2428,6 +2406,7 @@ console.log('DEBUG applicationDocs:', applicationDocs);
 
       if (error) throw error;
       if (data && data[0]) {
+        await sendDocsToAdminRow(data[0], generatedReqCode, normalizedDocs);
         setSelectedOrder(data[0]);
         if (typeof loadOrders === 'function') {
           await loadOrders();
