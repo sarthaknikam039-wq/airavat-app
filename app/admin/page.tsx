@@ -756,7 +756,7 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
         </div>
       </nav>
 
-      <div className="flex-1 flex min-h-0 max-w-7xl w-full mx-auto p-6 gap-6 overflow-hidden">
+      <div className="flex-1 flex min-h-0 max-w-[1600px] w-full mx-auto p-6 gap-6 overflow-hidden">
         <aside className="w-64 space-y-2 shrink-0">
           <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl mb-4">
             <span className="text-[11px] text-slate-400 font-mono uppercase block">Active Portal</span>
@@ -820,38 +820,147 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
               {isClientMounted ? chatEmailsList.length : 0}
             </span>
           </button>
-          {(() => {
-            const allApps: any[] = Array.isArray(applications) ? applications : [];
-            const totalForms = allApps.length;
-            const pendingCount = allApps.filter((a) => a?.status === 'Pending').length;
-            const progressCount = allApps.filter((a) => a?.status === 'In Progress').length;
-            const doneCount = allApps.filter((a) => a?.status === 'Completed').length;
-            const rejectedCount = allApps.filter((a) => a?.status === 'Rejected').length;
-            const totalCollection = allApps
-              .filter((a) => a?.status !== 'Rejected')
-              .reduce((sum, a) => sum + (Number(String(a?.totalFee ?? a?.total_fee ?? '0').replace(/[^0-9.]/g, '')) || 0), 0);
-
-            return (
-              <div className="mt-3 p-3.5 rounded-2xl bg-gradient-to-br from-emerald-950/80 via-slate-900 to-cyan-950/70 border border-emerald-500/35 space-y-2 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-black text-emerald-300 uppercase">Total Collection</span>
-                  <span className="text-[10px] font-mono text-cyan-300">Live Sync</span>
-                </div>
-                <div className="text-lg font-black text-white font-mono">₹{isClientMounted ? totalCollection.toLocaleString('en-IN') : '0'}</div>
-                <div className="grid grid-cols-2 gap-1.5 text-[10px] font-mono">
-                  <div className="px-2 py-1 rounded-lg bg-slate-950/70 flex justify-between"><span>Forms</span><b>{isClientMounted ? totalForms : 0}</b></div>
-                  <div className="px-2 py-1 rounded-lg bg-slate-950/70 flex justify-between"><span className="text-amber-300">Pending</span><b>{isClientMounted ? pendingCount : 0}</b></div>
-                  <div className="px-2 py-1 rounded-lg bg-slate-950/70 flex justify-between"><span className="text-sky-300">Progress</span><b>{isClientMounted ? progressCount : 0}</b></div>
-                  <div className="px-2 py-1 rounded-lg bg-slate-950/70 flex justify-between"><span className="text-emerald-300">Done</span><b>{isClientMounted ? doneCount : 0}</b></div>
-                  <div className="col-span-2 px-2 py-1 rounded-lg bg-slate-950/70 flex justify-between"><span className="text-rose-300">Rejected</span><b>{isClientMounted ? rejectedCount : 0}</b></div>
-                </div>
-              </div>
-            );
-          })()}
+          <button
+            type="button"
+            onClick={() => setActiveTab('collection' as any)}
+            className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-xs font-bold border transition-all cursor-pointer ${
+              (activeTab as any) === 'collection'
+                ? 'bg-gradient-to-r from-emerald-500/25 via-cyan-500/20 to-fuchsia-500/25 border-emerald-400 text-white shadow-[0_0_24px_rgba(16,185,129,0.35)]'
+                : 'bg-slate-900/60 border-slate-800 text-slate-300 hover:text-white hover:border-cyan-500/40'
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              <span>💰</span>
+              <span>Total Collection</span>
+            </div>
+            <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full text-[10px] font-mono">
+              ₹{isClientMounted
+                ? (Array.isArray(applications) ? applications : [])
+                    .filter((a: any) => a?.status !== 'Rejected')
+                    .reduce((s: number, a: any) => s + (Number(String(a?.totalFee ?? a?.total_fee ?? '0').replace(/[^0-9.]/g, '')) || 0), 0)
+                    .toLocaleString('en-IN')
+                : '0'}
+            </span>
+          </button>
         </aside>
 
         <main className="flex-1 min-h-0 overflow-y-auto pr-1">
-          {activeTab === 'users' ? (
+          {(activeTab as any) === 'collection' ? (() => {
+            const allApps: any[] = Array.isArray(applications) ? applications : [];
+            const parseFee = (a: any) => Number(String(a?.totalFee ?? a?.total_fee ?? '0').replace(/[^0-9.]/g, '')) || 0;
+
+            const activeApps = allApps.filter((a) => a?.status !== 'Rejected');
+            const refundedApps = allApps.filter((a) => a?.status === 'Rejected');
+            const pendingApps = allApps.filter((a) => a?.status === 'Pending');
+            const progressApps = allApps.filter((a) => a?.status === 'In Progress');
+            const doneApps = allApps.filter((a) => a?.status === 'Completed');
+
+            const netCollection = activeApps.reduce((s, a) => s + parseFee(a), 0);
+            const refundedAmount = refundedApps.reduce((s, a) => s + parseFee(a), 0);
+
+            const perUserMap: Record<string, { email: string; forms: number; net: number; refund: number; pending: number; progress: number; done: number; rejected: number }> = {};
+            allApps.forEach((a) => {
+              const em = String(a?.email || a?.user_email || a?.applicant_email || 'guest@airavat.in').trim().toLowerCase();
+              if (!perUserMap[em]) {
+                perUserMap[em] = { email: em, forms: 0, net: 0, refund: 0, pending: 0, progress: 0, done: 0, rejected: 0 };
+              }
+              const fee = parseFee(a);
+              perUserMap[em].forms += 1;
+              if (a?.status === 'Rejected') {
+                perUserMap[em].rejected += 1;
+                perUserMap[em].refund += fee;
+              } else {
+                perUserMap[em].net += fee;
+                if (a?.status === 'Pending') perUserMap[em].pending += 1;
+                if (a?.status === 'In Progress') perUserMap[em].progress += 1;
+                if (a?.status === 'Completed') perUserMap[em].done += 1;
+              }
+            });
+
+            return (
+              <div className="space-y-6">
+                <div className="p-6 rounded-3xl bg-gradient-to-r from-cyan-950/90 via-indigo-950/90 to-fuchsia-950/90 border border-cyan-400/40 shadow-2xl flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <span className="text-[11px] font-mono uppercase text-emerald-300">● Live Supabase Sync</span>
+                    <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">Total Collection & Refund Analytics</h2>
+                    <p className="text-xs text-slate-300">Aata paryanta aalele forms, net collection, ani refund kelele paise</p>
+                  </div>
+                  <div className="px-4 py-2 rounded-2xl bg-slate-950/70 border border-emerald-400/40 text-emerald-300 font-mono text-xs font-bold">
+                    Total Forms: {allApps.length}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                  <div className="p-5 rounded-3xl bg-gradient-to-br from-emerald-500/20 via-slate-900 to-cyan-500/15 border border-emerald-400/40 shadow-xl transition-transform hover:scale-[1.02]">
+                    <span className="text-[11px] font-mono uppercase text-emerald-300">Total Collection (Net)</span>
+                    <div className="text-3xl font-black text-white font-mono mt-1">₹{netCollection.toLocaleString('en-IN')}</div>
+                    <span className="text-[11px] text-slate-300">Rejected sodun ({activeApps.length} forms)</span>
+                  </div>
+
+                  <div className="p-5 rounded-3xl bg-gradient-to-br from-rose-500/25 via-slate-900 to-amber-500/15 border border-rose-400/40 shadow-xl transition-transform hover:scale-[1.02]">
+                    <span className="text-[11px] font-mono uppercase text-rose-300">Refunded / Rejected</span>
+                    <div className="text-3xl font-black text-rose-300 font-mono mt-1">
+                      ₹{isClientMounted ? refundedAmount.toLocaleString('en-IN') : '0'}
+                    </div>
+                    <span className="text-[11px] text-slate-300">{refundedApps.length} rejected forms</span>
+                  </div>
+
+                  <div className="p-5 rounded-3xl bg-gradient-to-br from-amber-500/20 via-slate-900 to-blue-500/15 border border-amber-400/40 shadow-xl transition-transform hover:scale-[1.02]">
+                    <span className="text-[11px] font-mono uppercase text-amber-300">Pending / In Progress</span>
+                    <div className="text-3xl font-black text-white font-mono mt-1">
+                      {pendingApps.length} / {progressApps.length}
+                    </div>
+                    <span className="text-[11px] text-slate-300">Live queue counts</span>
+                  </div>
+
+                  <div className="p-5 rounded-3xl bg-gradient-to-br from-fuchsia-500/20 via-slate-900 to-emerald-500/15 border border-fuchsia-400/40 shadow-xl transition-transform hover:scale-[1.02]">
+                    <span className="text-[11px] font-mono uppercase text-fuchsia-300">Completed (Done)</span>
+                    <div className="text-3xl font-black text-emerald-300 font-mono mt-1">{doneApps.length}</div>
+                    <span className="text-[11px] text-slate-300">Approved applications</span>
+                  </div>
+                </div>
+
+                <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-xl overflow-x-auto">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <h3 className="text-sm font-black text-cyan-300 uppercase">User-Wise Live Collection & Status</h3>
+                    <span className="text-[10px] font-mono text-emerald-300">● Auto-Synced with Supabase</span>
+                  </div>
+                  <table className="w-full text-left text-xs">
+                    <thead className="text-[10px] font-mono uppercase text-slate-400 border-b border-slate-800">
+                      <tr>
+                        <th className="py-2.5 px-3">User Email</th>
+                        <th className="py-2.5 px-3">Forms</th>
+                        <th className="py-2.5 px-3">Pending</th>
+                        <th className="py-2.5 px-3">Progress</th>
+                        <th className="py-2.5 px-3">Done</th>
+                        <th className="py-2.5 px-3">Rejected</th>
+                        <th className="py-2.5 px-3">Net Fee</th>
+                        <th className="py-2.5 px-3">Refunded</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800/70 font-mono">
+                      {Object.values(perUserMap).map((row) => (
+                        <tr key={row.email} className="hover:bg-slate-800/40 transition-colors">
+                          <td className="py-2.5 px-3 text-cyan-300">{row.email}</td>
+                          <td className="py-2.5 px-3 text-white font-bold">{row.forms}</td>
+                          <td className="py-2.5 px-3 text-amber-300">{row.pending}</td>
+                          <td className="py-2.5 px-3 text-sky-300">{row.progress}</td>
+                          <td className="py-2.5 px-3 text-emerald-300">{row.done}</td>
+                          <td className="py-2.5 px-3 text-rose-300">{row.rejected}</td>
+                          <td className="py-2.5 px-3 text-emerald-400 font-bold">
+                            ₹{isClientMounted ? row.net.toLocaleString('en-IN') : '0'}
+                          </td>
+                          <td className="py-2.5 px-3 text-rose-400 font-bold">
+                            ₹{isClientMounted ? row.refund.toLocaleString('en-IN') : '0'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            );
+          })() : activeTab === 'users' ? (
             <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
               {/* Header */}
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">

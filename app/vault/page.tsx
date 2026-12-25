@@ -117,11 +117,13 @@ export default function DocumentVaultPage() {
     };
 
     const active = (localStorage.getItem("airavat_lang") || "en") as "mr" | "hi" | "en";
-    if (active === "mr" || active === "hi" || active === "en") {
-      setLang(active);
-    }
     applyVaultTheme();
-    setIsLangReady(true);
+    queueMicrotask(() => {
+      if (active === "mr" || active === "hi" || active === "en") {
+        setLang(active);
+      }
+      setIsLangReady(true);
+    });
 
     const handleStorage = () => {
       const updated = (localStorage.getItem("airavat_lang") || "en") as "mr" | "hi" | "en";
@@ -165,9 +167,9 @@ export default function DocumentVaultPage() {
     try {
       const savedLang = localStorage.getItem("airavat_lang") as Lang;
       if (savedLang === "mr" || savedLang === "hi" || savedLang === "en") {
-        setLang(savedLang);
+        queueMicrotask(() => setLang(savedLang));
       }
-    } catch (e) {}
+    } catch {}
   }, []);
 
   const handleLangChange = (newLang: Lang) => {
@@ -293,10 +295,10 @@ export default function DocumentVaultPage() {
       if (cached) {
         const parsed = JSON.parse(cached);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          setDocuments(parsed);
+          queueMicrotask(() => setDocuments(parsed));
         }
       }
-    } catch (e) {}
+    } catch {}
   }, []);
 
   const [previewDoc, setPreviewDoc] = useState<VaultDoc | null>(null);

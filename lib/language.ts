@@ -112,7 +112,7 @@ export function useLanguage() {
   useEffect(() => {
     const saved = localStorage.getItem("airavat_lang") as Language;
     if (saved && (saved === "mr" || saved === "hi" || saved === "en")) {
-      setLang(saved);
+      queueMicrotask(() => setLang(saved));
     }
   }, []);
 
