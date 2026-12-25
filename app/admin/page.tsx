@@ -820,6 +820,34 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
               {isClientMounted ? chatEmailsList.length : 0}
             </span>
           </button>
+          {(() => {
+            const allApps: any[] = Array.isArray(applications) ? applications : [];
+            const totalForms = allApps.length;
+            const pendingCount = allApps.filter((a) => a?.status === 'Pending').length;
+            const progressCount = allApps.filter((a) => a?.status === 'In Progress').length;
+            const doneCount = allApps.filter((a) => a?.status === 'Completed').length;
+            const rejectedCount = allApps.filter((a) => a?.status === 'Rejected').length;
+            const totalCollection = allApps
+              .filter((a) => a?.status !== 'Rejected')
+              .reduce((sum, a) => sum + (Number(String(a?.totalFee ?? a?.total_fee ?? '0').replace(/[^0-9.]/g, '')) || 0), 0);
+
+            return (
+              <div className="mt-3 p-3.5 rounded-2xl bg-gradient-to-br from-emerald-950/80 via-slate-900 to-cyan-950/70 border border-emerald-500/35 space-y-2 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-black text-emerald-300 uppercase">Total Collection</span>
+                  <span className="text-[10px] font-mono text-cyan-300">Live Sync</span>
+                </div>
+                <div className="text-lg font-black text-white font-mono">₹{isClientMounted ? totalCollection.toLocaleString('en-IN') : '0'}</div>
+                <div className="grid grid-cols-2 gap-1.5 text-[10px] font-mono">
+                  <div className="px-2 py-1 rounded-lg bg-slate-950/70 flex justify-between"><span>Forms</span><b>{isClientMounted ? totalForms : 0}</b></div>
+                  <div className="px-2 py-1 rounded-lg bg-slate-950/70 flex justify-between"><span className="text-amber-300">Pending</span><b>{isClientMounted ? pendingCount : 0}</b></div>
+                  <div className="px-2 py-1 rounded-lg bg-slate-950/70 flex justify-between"><span className="text-sky-300">Progress</span><b>{isClientMounted ? progressCount : 0}</b></div>
+                  <div className="px-2 py-1 rounded-lg bg-slate-950/70 flex justify-between"><span className="text-emerald-300">Done</span><b>{isClientMounted ? doneCount : 0}</b></div>
+                  <div className="col-span-2 px-2 py-1 rounded-lg bg-slate-950/70 flex justify-between"><span className="text-rose-300">Rejected</span><b>{isClientMounted ? rejectedCount : 0}</b></div>
+                </div>
+              </div>
+            );
+          })()}
         </aside>
 
         <main className="flex-1 min-h-0 overflow-y-auto pr-1">
@@ -2490,51 +2518,28 @@ const updateStatusWithReason = async (id: any, newStatus: ApplicationItem['statu
                   )}
                 </div>
 
-                {/* 2. Open Profile Trigger -> Opens Separate Slide-Over Drawer */}
-                <div className="pt-4 border-t border-slate-800/80">
-                  <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-cyan-950/90 via-indigo-950/90 to-fuchsia-950/90 border border-cyan-500/40 shadow-lg">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-10 h-10 rounded-xl overflow-hidden border border-cyan-400/50 bg-slate-900 flex items-center justify-center shrink-0">
-                        {selectedCustomerModal?.avatar_url ? (
-                          <img src={selectedCustomerModal.avatar_url} alt={displayFullName} className="w-full h-full object-cover" />
-                        ) : (
-                          <span className="text-sm font-black text-cyan-300">
-                            {String(displayFullName || 'U').charAt(0).toUpperCase()}
-                          </span>
-                        )}
-                      </div>
-                      <div>
-                        <h4 className="text-xs font-black text-cyan-200 uppercase tracking-wider">
-                          Citizen Profile Slide (15 Points)
-                        </h4>
-                        <span className="text-[10px] text-emerald-300 font-mono">● Separate Drawer View</span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setSelectedCustomerModal((prev: any) =>
-                            prev ? { ...prev, _profileSlideOpen: true, _profileMode: 'customer' } : prev
-                          )
-                        }
-                        className="px-3.5 py-2 rounded-xl text-xs font-black cursor-pointer transition-all bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-400 text-slate-950 border border-cyan-200/70 hover:brightness-110 shadow-md"
-                      >
-                        Customer Profile
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setSelectedCustomerModal((prev: any) =>
-                            prev ? { ...prev, _profileSlideOpen: true, _profileMode: 'admin' } : prev
-                          )
-                        }
-                        className="px-3.5 py-2 rounded-xl text-xs font-black cursor-pointer transition-all bg-gradient-to-r from-fuchsia-400 via-amber-300 to-emerald-400 text-slate-950 border border-amber-200/70 hover:brightness-110 shadow-md"
-                      >
-                        Admin Profile
-                      </button>
-                    </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-cyan-950/90 via-indigo-950/90 to-fuchsia-950/90 border border-cyan-500/40">
+                  <div>
+                    <h4 className="text-xs font-black text-cyan-200 uppercase">Citizen Profile Slide (15 Points)</h4>
+                    <span className="text-[10px] text-emerald-300 font-mono">
+                      {userApps.length} Forms • P:{pendingApps.length} / IP:{progressApps.length} / D:{doneApps.length} / R:{rejectedApps.length}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedCustomerModal((prev: any) => (prev ? { ...prev, _profileSlideOpen: true, _profileMode: 'customer' } : prev))}
+                      className="px-3.5 py-2 rounded-xl text-xs font-black bg-cyan-400 text-slate-950 cursor-pointer"
+                    >
+                      Customer Profile
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedCustomerModal((prev: any) => (prev ? { ...prev, _profileSlideOpen: true, _profileMode: 'admin' } : prev))}
+                      className="px-3.5 py-2 rounded-xl text-xs font-black bg-fuchsia-400 text-slate-950 cursor-pointer"
+                    >
+                      Admin Profile
+                    </button>
                   </div>
                 </div>
 
