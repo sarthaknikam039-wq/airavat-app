@@ -10,10 +10,20 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 // Cloudinary मध्ये फोटो/PDF अपलोड करून लाईव्ह लिंक मिळवणारा फंक्शन
-const uploadToSupabaseStorage = async (fileOrBase64: File | string, bucketName: string, folder: string = 'receipts') => {
+const uploadToSupabaseStorage = async (
+  fileOrBase64: File | string,
+  bucketName: string,
+  folder: string = 'receipts'
+) => {
   try {
     const formData = new FormData();
-    formData.append('file', fileOrBase64);
+
+    if (fileOrBase64 instanceof File) {
+      formData.append('file', fileOrBase64, fileOrBase64.name);
+    } else {
+      formData.append('file', fileOrBase64);
+    }
+
     formData.append('upload_preset', 'airavat_docs');
     formData.append('folder', folder || 'airavat');
 
@@ -27,13 +37,15 @@ const uploadToSupabaseStorage = async (fileOrBase64: File | string, bucketName: 
 
     const data = await response.json();
 
-    if (!response.ok) {
-      throw new Error(data.error?.message || 'Cloudinary upload failed');
+    if (!response.ok || !data.secure_url) {
+      throw new Error(
+        data.error?.message || 'Cloudinary upload failed'
+      );
     }
 
     return data.secure_url;
   } catch (err) {
-    console.error('Upload failed:', err);
+    console.error('CLOUDINARY_UPLOAD_ERROR:', err);
     return null;
   }
 };
@@ -2050,6 +2062,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
   };
 
   const handleStartApplication = (srv: any) => {
+    setSelectedDocs([]);
     setSelectedServicePreview(srv);
     setFormStep(1);
     setFeeFlowStep('gender');
@@ -2295,7 +2308,12 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
       const currentGovtFee = typeof getDynamicGovtFee === 'function' ? getDynamicGovtFee() : (selectedService?.baseGovtFee ?? selectedService?.govtFee ?? 0);
       const currentAiravatFee = activeAiravatFee || 100;
       const totalNumeric = Number(currentGovtFee) + Number(currentAiravatFee);
-
+const applicationDocs =
+  Array.isArray(selectedDocs) && selectedDocs.length > 0
+    ? selectedDocs
+    : Array.isArray(attachedFilesList)
+    ? attachedFilesList
+    : [];
       const basePayload: any = {
         req_code: generatedReqCode,
         applicant_name: custName.trim() || sessionUser?.user_metadata?.full_name || sessionUser?.email?.split('@')[0] || 'Applicant',
@@ -2309,21 +2327,21 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
         total_fee: `₹${totalNumeric}`,
         utr: extraMeta?.utr || utrNumber.trim() || '-',
         payment_proof: paymentProofImage || '',
-        docs: (Array.isArray(selectedDocs) ? selectedDocs : []).map((doc: any, idx: number) => ({
+        docs: applicationDocs.map((doc: any, idx: number) => ({
           name: doc?.name || doc?.file_name || `Document_${idx + 1}`,
           url: doc?.url || doc?.secure_url || doc?.file_url || '',
           source: doc?.source === 'gallery' ? 'gallery' : 'vault',
           size: doc?.size ?? null,
           type: doc?.type ?? null,
         })),
-        documents: (Array.isArray(selectedDocs) ? selectedDocs : []).map((doc: any, idx: number) => ({
+        documents: applicationDocs.map((doc: any, idx: number) => ({
           name: doc?.name || doc?.file_name || `Document_${idx + 1}`,
           url: doc?.url || doc?.secure_url || doc?.file_url || '',
           source: doc?.source === 'gallery' ? 'gallery' : 'vault',
           size: doc?.size ?? null,
           type: doc?.type ?? null,
         })),
-        uploaded_docs: (Array.isArray(selectedDocs) ? selectedDocs : []).map((doc: any, idx: number) => ({
+        uploaded_docs: applicationDocs.map((doc: any, idx: number) => ({
           name: doc?.name || doc?.file_name || `Document_${idx + 1}`,
           url: doc?.url || doc?.secure_url || doc?.file_url || '',
           source: doc?.source === 'gallery' ? 'gallery' : 'vault',
@@ -2339,21 +2357,21 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
           serviceFee: currentAiravatFee,
           totalAmount: totalNumeric,
           paymentProof: paymentProofImage || '',
-          docs: (Array.isArray(selectedDocs) ? selectedDocs : []).map((doc: any, idx: number) => ({
+          docs: applicationDocs.map((doc: any, idx: number) => ({
             name: doc?.name || doc?.file_name || `Document_${idx + 1}`,
             url: doc?.url || doc?.secure_url || doc?.file_url || '',
             source: doc?.source === 'gallery' ? 'gallery' : 'vault',
             size: doc?.size ?? null,
             type: doc?.type ?? null,
           })),
-          documents: (Array.isArray(selectedDocs) ? selectedDocs : []).map((doc: any, idx: number) => ({
+          documents: applicationDocs.map((doc: any, idx: number) => ({
             name: doc?.name || doc?.file_name || `Document_${idx + 1}`,
             url: doc?.url || doc?.secure_url || doc?.file_url || '',
             source: doc?.source === 'gallery' ? 'gallery' : 'vault',
             size: doc?.size ?? null,
             type: doc?.type ?? null,
           })),
-          uploaded_docs: (Array.isArray(selectedDocs) ? selectedDocs : []).map((doc: any, idx: number) => ({
+          uploaded_docs: applicationDocs.map((doc: any, idx: number) => ({
             name: doc?.name || doc?.file_name || `Document_${idx + 1}`,
             url: doc?.url || doc?.secure_url || doc?.file_url || '',
             source: doc?.source === 'gallery' ? 'gallery' : 'vault',
@@ -4675,10 +4693,16 @@ if (currentStatus === 'Payment Successful' || currentStatus === 'Submitted') {
         progress_percent: 25,
         admin_notes: 'Automatic Razorpay payment verified & pending admin review',
         notes: '',
-        details: finalApp,
-        documents: normalizedDocs,
-        docs: normalizedDocs,
-        created_at: new Date().toISOString(),
+        details: {
+  ...finalApp,
+  documents: normalizedDocs,
+  docs: normalizedDocs,
+  uploaded_docs: normalizedDocs,
+},
+documents: normalizedDocs,
+docs: normalizedDocs,
+uploaded_docs: normalizedDocs,
+created_at: new Date().toISOString(),
       };
 
       const { data: insertedData, error: insertError } = (await withLimit(
