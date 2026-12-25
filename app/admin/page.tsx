@@ -934,29 +934,6 @@ const updateStatusWithReason = async (
                   ).length
                 : 0}
             </span>
-          </button><button
-            type="button"
-            onClick={() => {
-              setUserCurrentPage(1);
-              setActiveTab('refunds' as any);
-            }}
-            className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-xs font-bold border transition-all cursor-pointer ${
-              (activeTab as any) === 'refunds'
-                ? 'bg-gradient-to-r from-rose-500/30 via-amber-500/25 to-fuchsia-500/30 border-rose-400 text-white shadow-[0_0_24px_rgba(244,63,94,0.35)]'
-                : 'bg-slate-900/60 border-slate-800 text-slate-300 hover:text-white hover:border-rose-500/40'
-            }`}
-          >
-            <div className="flex items-center gap-2.5">
-              <span>↩️</span>
-              <span>Refund Requests</span>
-            </div>
-            <span className="bg-rose-500/20 text-rose-300 border border-rose-500/30 px-2 py-0.5 rounded-full text-[10px] font-mono">
-              {isClientMounted
-                ? (Array.isArray(applications) ? applications : []).filter(
-                    (a: any) => Boolean(a?.refund_requested ?? a?.refundRequested ?? a?.details?.refundRequested)
-                  ).length
-                : 0}
-            </span>
           </button>
         </aside>
 
