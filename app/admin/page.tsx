@@ -1207,20 +1207,35 @@ const updateStatusWithReason = async (
                                 console.error('Error fetching profile:', e);
                               }
 
-                              let localAdminProf: any = {};
+                              let localAdminProf: Record<string, any> = {};
                               if (typeof window !== 'undefined' && targetEmail) {
                                 try {
-                                  localAdminProf = JSON.parse(localStorage.getItem(`AIRAVAT_ADMIN_PROFILE_${targetEmail}`) || '{}');
+                                  localAdminProf = JSON.parse(
+                                    window.localStorage.getItem(`AIRAVAT_ADMIN_PROFILE_${targetEmail}`) || '{}'
+                                  );
                                 } catch {
                                   localAdminProf = {};
                                 }
                               }
-                              setSelectedCustomerModal({
+
+                              const mergedProfile: Record<string, any> = {
                                 ...usr,
                                 email: targetEmail,
                                 ...localAdminProf,
-                                ...profileData
+                                ...profileData,
+                              };
+
+                              Object.keys(localAdminProf || {}).forEach((k) => {
+                                if (k.startsWith('admin_')) {
+                                  const dbVal = profileData?.[k];
+                                  const localVal = localAdminProf?.[k];
+                                  if ((dbVal === undefined || dbVal === null || String(dbVal).trim() === '') && localVal) {
+                                    mergedProfile[k] = localVal;
+                                  }
+                                }
                               });
+
+                              setSelectedCustomerModal(mergedProfile);
                               setAdminCustomerNameInput(profileData.full_name || usr.name || '');
                               setIsAdminEditingCustomerName(false);
                               setActiveFormFilter('all');
@@ -2973,17 +2988,26 @@ const updateStatusWithReason = async (
 
                                   if (targetEmail) {
                                     try {
-                                      const { error } = await (supabase as any)
-                                        .from('profiles')
-                                        .upsert(
-                                          { email: targetEmail, ...payload, updated_at: new Date().toISOString() },
-                                          { onConflict: 'email' }
-                                        );
-                                      if (error) {
-                                        console.error('Admin profile upsert failed:', error);
+                                      const sb: any = supabase;
+                                      const rowId = selectedCustomerModal?.id;
+                                      const updateBody = { ...payload, updated_at: new Date().toISOString() };
+
+                                      const { data: updatedRows, error: updErr } = rowId
+                                        ? await sb.from('profiles').update(updateBody).eq('id', rowId).select('id')
+                                        : await sb.from('profiles').update(updateBody).ilike('email', targetEmail).select('id');
+
+                                      if (updErr || !Array.isArray(updatedRows) || updatedRows.length === 0) {
+                                        const upsertRow: Record<string, any> = { email: targetEmail, ...updateBody };
+                                        if (rowId) upsertRow.id = rowId;
+                                        const { error: upsErr } = await sb
+                                          .from('profiles')
+                                          .upsert(upsertRow, { onConflict: 'email' });
+                                        if (upsErr) {
+                                          console.error('Admin profile save error:', upsErr);
+                                        }
                                       }
                                     } catch (err) {
-                                      console.error('Admin profile upsert error:', err);
+                                      console.error('Admin profile save exception:', err);
                                     }
                                   }
 
