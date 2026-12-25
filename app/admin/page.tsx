@@ -233,6 +233,20 @@ function AdminConsole() {
             additional_docs: extractedAdditionalDocs,
             status: (!item.status || item.status === 'Pending Verification' || item.status === 'Submitted') ? 'Pending' : item.status,
             rejectionReason: item.rejection_reason || '',
+            isRefunded: (() => {
+              if (item.is_refunded !== undefined && item.is_refunded !== null) return Boolean(item.is_refunded);
+              if (typeof window !== 'undefined') {
+                return localStorage.getItem(`REFUND_${displayId}`) === 'yes';
+              }
+              return false;
+            })(),
+            refundAmount: (() => {
+              if (Number(item.refund_amount) > 0) return Number(item.refund_amount);
+              if (typeof window !== 'undefined') {
+                return Number(localStorage.getItem(`REFUND_AMT_${displayId}`) || 0);
+              }
+              return 0;
+            })(),
             date: item.created_at ? new Date(item.created_at).toLocaleString('en-IN') : '-',
             createdAt: item.created_at || new Date().toISOString(),
             details: det
@@ -388,8 +402,29 @@ const updateStatusWithReason = async (
         (a: any) => String(a.id) === targetId || String(a.dbId) === targetId
       );
       const feeVal = parseAppFee(targetAppObj);
-      const isRefunded = newStatus === 'Rejected' ? Boolean(meta?.isRefunded) : false;
+      const isRefunded = Boolean(meta?.isRefunded);
       const refundAmount = isRefunded ? (meta?.refundAmount ?? feeVal) : 0;
+
+      if (typeof window !== 'undefined') {
+        localStorage.setItem(`REFUND_${targetId}`, isRefunded ? 'yes' : 'no');
+        localStorage.setItem(`REFUND_AMT_${targetId}`, String(refundAmount));
+      }
+
+      setApplications((prev: any[]) =>
+        prev.map((a: any) =>
+          String(a.id) === targetId || String(a.dbId) === targetId
+            ? {
+                ...a,
+                status: newStatus,
+                rejectionReason: newStatus === 'Rejected' ? reason : undefined,
+                isRefunded,
+                is_refunded: isRefunded,
+                refundAmount,
+                refund_amount: refundAmount
+              }
+            : a
+        ) as any
+      );
 
       const updateData: any = {
         status: newStatus,
@@ -919,35 +954,35 @@ const updateStatusWithReason = async (
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-                  <div className="p-5 rounded-3xl bg-slate-900 border border-amber-400/40">
-                    <span className="text-[11px] font-mono uppercase text-amber-300">Pending Amount</span>
+                  <div className="p-5 rounded-3xl bg-gradient-to-br from-amber-500/25 via-slate-900 to-yellow-600/20 border border-amber-400/50 shadow-[0_0_24px_rgba(245,158,11,0.18)] transition-transform hover:scale-[1.02]">
+                    <span className="text-[11px] font-mono uppercase text-amber-300 font-bold">Pending Amount</span>
                     <div className="text-3xl font-black text-amber-300 font-mono mt-1">₹{isClientMounted ? pendingAmount.toLocaleString('en-IN') : '0'}</div>
-                    <span className="text-[11px] text-slate-300">{pendingApps.length} pending forms</span>
+                    <span className="text-[11px] text-amber-100/80">{pendingApps.length} pending forms</span>
                   </div>
-                  <div className="p-5 rounded-3xl bg-slate-900 border border-sky-400/40">
-                    <span className="text-[11px] font-mono uppercase text-sky-300">In Progress Amount</span>
+                  <div className="p-5 rounded-3xl bg-gradient-to-br from-sky-500/25 via-slate-900 to-blue-600/25 border border-sky-400/50 shadow-[0_0_24px_rgba(14,165,233,0.18)] transition-transform hover:scale-[1.02]">
+                    <span className="text-[11px] font-mono uppercase text-sky-300 font-bold">In Progress Amount</span>
                     <div className="text-3xl font-black text-sky-300 font-mono mt-1">₹{isClientMounted ? progressAmount.toLocaleString('en-IN') : '0'}</div>
-                    <span className="text-[11px] text-slate-300">{progressApps.length} in-progress forms</span>
+                    <span className="text-[11px] text-sky-100/80">{progressApps.length} in-progress forms</span>
                   </div>
-                  <div className="p-5 rounded-3xl bg-slate-900 border border-emerald-400/40">
-                    <span className="text-[11px] font-mono uppercase text-emerald-300">Completed Amount</span>
+                  <div className="p-5 rounded-3xl bg-gradient-to-br from-emerald-500/25 via-slate-900 to-teal-600/25 border border-emerald-400/50 shadow-[0_0_24px_rgba(16,185,129,0.2)] transition-transform hover:scale-[1.02]">
+                    <span className="text-[11px] font-mono uppercase text-emerald-300 font-bold">Completed Amount</span>
                     <div className="text-3xl font-black text-emerald-300 font-mono mt-1">₹{isClientMounted ? completedAmount.toLocaleString('en-IN') : '0'}</div>
-                    <span className="text-[11px] text-slate-300">{doneApps.length} completed forms</span>
+                    <span className="text-[11px] text-emerald-100/80">{doneApps.length} completed forms</span>
                   </div>
-                  <div className="p-5 rounded-3xl bg-slate-900 border border-rose-400/40">
-                    <span className="text-[11px] font-mono uppercase text-rose-300">Rejected Amount</span>
+                  <div className="p-5 rounded-3xl bg-gradient-to-br from-rose-500/25 via-slate-900 to-pink-600/20 border border-rose-400/50 shadow-[0_0_24px_rgba(244,63,94,0.2)] transition-transform hover:scale-[1.02]">
+                    <span className="text-[11px] font-mono uppercase text-rose-300 font-bold">Rejected Amount</span>
                     <div className="text-3xl font-black text-rose-300 font-mono mt-1">₹{isClientMounted ? rejectedAmount.toLocaleString('en-IN') : '0'}</div>
-                    <span className="text-[11px] text-slate-300">{refundedApps.length} rejected forms</span>
+                    <span className="text-[11px] text-rose-100/80">{refundedApps.length} rejected forms</span>
                   </div>
-                  <div className="p-5 rounded-3xl bg-slate-900 border border-orange-400/40">
-                    <span className="text-[11px] font-mono uppercase text-orange-300">Refunded Amount</span>
+                  <div className="p-5 rounded-3xl bg-gradient-to-br from-orange-500/30 via-slate-900 to-rose-600/25 border border-orange-400/60 shadow-[0_0_26px_rgba(249,115,22,0.25)] transition-transform hover:scale-[1.02]">
+                    <span className="text-[11px] font-mono uppercase text-orange-300 font-bold">Refunded Amount (Live)</span>
                     <div className="text-3xl font-black text-orange-300 font-mono mt-1">₹{isClientMounted ? refundedAmount.toLocaleString('en-IN') : '0'}</div>
-                    <span className="text-[11px] text-slate-300">Refund Yes kelele forms</span>
+                    <span className="text-[11px] text-orange-100/80">Reject + Completed Refund Yes total</span>
                   </div>
-                  <div className="p-5 rounded-3xl bg-slate-900 border border-cyan-400/40">
-                    <span className="text-[11px] font-mono uppercase text-cyan-300">Total Collection (Net)</span>
+                  <div className="p-5 rounded-3xl bg-gradient-to-br from-cyan-500/25 via-indigo-950/70 to-fuchsia-600/25 border border-cyan-400/50 shadow-[0_0_26px_rgba(6,182,212,0.22)] transition-transform hover:scale-[1.02]">
+                    <span className="text-[11px] font-mono uppercase text-cyan-300 font-bold">Total Collection (Net)</span>
                     <div className="text-3xl font-black text-white font-mono mt-1">₹{isClientMounted ? netCollection.toLocaleString('en-IN') : '0'}</div>
-                    <span className="text-[11px] text-slate-300">Rejected sodun ({activeApps.length} forms)</span>
+                    <span className="text-[11px] text-cyan-100/80">Rejected sodun ({activeApps.length} forms)</span>
                   </div>
                 </div>
 
@@ -2321,31 +2356,64 @@ const updateStatusWithReason = async (
               ? This will immediately update on the customer&apos;s dashboard.
             </p>
             <div className="flex gap-2 pt-1">
-              <button
-                type="button"
-                onClick={async () => {
-                  const { appId, newStatus } = statusConfirmModal;
-                  if (newStatus === 'Completed' && completedStep === 'confirm') {
-                    setCompletedStep('done');
-                    return;
-                  }
-                  setCompletedStep('confirm');
-                  setStatusConfirmModal(null);
-                  await updateStatusWithReason(appId, newStatus, '', {
-                    isRefunded: false,
-                    refundAmount: 0
-                  });
-                }}
-                className={`flex-1 py-2.5 text-white text-xs font-bold rounded-xl shadow cursor-pointer transition-all ${
-                  statusConfirmModal.newStatus === 'Completed'
-                    ? 'bg-emerald-600 hover:bg-emerald-500'
-                    : 'bg-blue-600 hover:bg-blue-500'
-                }`}
-              >
-                {statusConfirmModal.newStatus === 'Completed' && completedStep === 'confirm'
-                  ? 'Next: Final Confirm (Completed)'
-                  : `Yes, Confirm (${statusConfirmModal.newStatus})`}
-              </button>
+              {statusConfirmModal.newStatus === 'Completed' && completedStep === 'confirm' ? (
+                <div className="flex-1 space-y-2">
+                  <p className="text-xs text-amber-300 font-bold text-center">
+                    Ya form che paise refund kele aahet ka?
+                  </p>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const { appId } = statusConfirmModal;
+                        const appObj: any = applications.find(
+                          (a: any) => String(a.id) === String(appId) || String(a.dbId) === String(appId)
+                        );
+                        setCompletedStep('confirm');
+                        setStatusConfirmModal(null);
+                        await updateStatusWithReason(appId, 'Completed', '', {
+                          isRefunded: true,
+                          refundAmount: parseAppFee(appObj)
+                        });
+                      }}
+                      className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl cursor-pointer"
+                    >
+                      Yes (Refunded)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const { appId } = statusConfirmModal;
+                        setCompletedStep('confirm');
+                        setStatusConfirmModal(null);
+                        await updateStatusWithReason(appId, 'Completed', '', {
+                          isRefunded: false,
+                          refundAmount: 0
+                        });
+                      }}
+                      className="flex-1 py-2.5 bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold rounded-xl cursor-pointer"
+                    >
+                      No
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const { appId, newStatus } = statusConfirmModal;
+                    setCompletedStep('confirm');
+                    setStatusConfirmModal(null);
+                    await updateStatusWithReason(appId, newStatus, '', {
+                      isRefunded: false,
+                      refundAmount: 0
+                    });
+                  }}
+                  className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl shadow cursor-pointer transition-all"
+                >
+                  Yes, Confirm ({statusConfirmModal.newStatus})
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setStatusConfirmModal(null)}
@@ -2721,30 +2789,30 @@ const updateStatusWithReason = async (
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-cyan-950/90 via-indigo-950/90 to-fuchsia-950/90 border border-cyan-500/40">
-                  <div>
-                    <h4 className="text-xs font-black text-cyan-200 uppercase">Citizen Profile Slide (15 Points)</h4>
-                    <span className="text-[10px] text-emerald-300 font-mono">
-                      {userApps.length} Forms • P:{pendingApps.length} / IP:{progressApps.length} / D:{doneApps.length} / R:{rejectedApps.length}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedCustomerModal((prev: any) => (prev ? { ...prev, _profileSlideOpen: true, _profileMode: 'customer' } : prev))}
-                      className="px-3.5 py-2 rounded-xl text-xs font-black bg-cyan-400 text-slate-950 cursor-pointer"
-                    >
-                      Customer Profile
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedCustomerModal((prev: any) => (prev ? { ...prev, _profileSlideOpen: true, _profileMode: 'admin' } : prev))}
-                      className="px-3.5 py-2 rounded-xl text-xs font-black bg-fuchsia-400 text-slate-950 cursor-pointer"
-                    >
-                      Admin Profile
-                    </button>
-                  </div>
+                <div className="px-6 py-2.5 bg-gradient-to-r from-cyan-950/90 via-indigo-950/90 to-fuchsia-950/90 border-b border-cyan-500/40 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <div>
+                  <h4 className="text-xs font-black text-cyan-200 uppercase">Citizen Profile Slide (15 Points)</h4>
+                  <span className="text-[10px] text-emerald-300 font-mono">
+                    {userApps.length} Forms • P:{pendingApps.length} / IP:{progressApps.length} / D:{doneApps.length} / R:{rejectedApps.length}
+                  </span>
                 </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCustomerModal((prev: any) => (prev ? { ...prev, _profileSlideOpen: true, _profileMode: 'customer' } : prev))}
+                    className="px-3.5 py-1.5 rounded-xl text-xs font-black bg-cyan-400 hover:bg-cyan-300 text-slate-950 cursor-pointer"
+                  >
+                    Customer Profile
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCustomerModal((prev: any) => (prev ? { ...prev, _profileSlideOpen: true, _profileMode: 'admin' } : prev))}
+                    className="px-3.5 py-1.5 rounded-xl text-xs font-black bg-fuchsia-400 hover:bg-fuchsia-300 text-slate-950 cursor-pointer"
+                  >
+                    Admin Profile
+                  </button>
+                </div>
+              </div>
 
                 {selectedCustomerModal?._profileSlideOpen ? (
                   <div
