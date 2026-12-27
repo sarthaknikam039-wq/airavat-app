@@ -1007,6 +1007,7 @@ setSelectedOrder((prev: any) => {
         payment_proof: curProof,
         documents: finalDocList,
         docs: finalDocList,
+        uploaded_docs: finalDocList,
         status: 'Submitted',
         details: {
           ...newApp,
@@ -1018,7 +1019,8 @@ setSelectedOrder((prev: any) => {
           totalAmount: calcTotal,
           paymentProof: curProof,
           documents: finalDocList,
-          docs: finalDocList
+          docs: finalDocList,
+          uploaded_docs: finalDocList
         },
         created_at: new Date().toISOString()
       };
@@ -5048,28 +5050,23 @@ updateStatusBarColor('default');
                 type="button"
                 onClick={() => {
                   const dName = previewingVaultDoc.name || previewingVaultDoc.type;
+                  const docUrl = previewingVaultDoc?.data_url || previewingVaultDoc?.url || '';
                   const current = Array.isArray(selectedDocs) ? selectedDocs : [];
                   if (current.length < 20) {
                     const exists = current.some((item: any) => (typeof item === 'string' ? item : item.name) === dName);
                     if (!exists) {
-                     const docUrl = previewingVaultDoc.data_url || previewingVaultDoc.url || '';
-                    setSelectedDocs([
-                      ...current,
-                      { name: dName, url: docUrl, data_url: docUrl, type: previewingVaultDoc.type || 'vault', source: 'vault' },
-                    ]);
+                      setSelectedDocs([
+                        ...current,
+                        {
+                          name: dName,
+                          url: docUrl,
+                          data_url: docUrl,
+                          type: previewingVaultDoc?.type || 'vault',
+                          source: 'vault',
+                        },
+                      ]);
                     }
                   }
-                  const docUrl = previewingVaultDoc?.data_url || previewingVaultDoc?.url || '';
-                  setSelectedDocs([
-                    ...current,
-                    {
-                      name: dName,
-                      url: docUrl,
-                      data_url: docUrl,
-                      type: previewingVaultDoc?.type || 'vault',
-                      source: 'vault',
-                    },
-                  ]);
                   setAttachedFilesList((prev) => {
                     const already = prev.some((item) => item.name === dName);
                     if (already) return prev;
