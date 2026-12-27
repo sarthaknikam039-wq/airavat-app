@@ -4608,86 +4608,52 @@ if (currentStatus === 'Payment Successful' || currentStatus === 'Submitted') {
           ? attachedFilesList
           : [];
 
-      const uploadedDocs = await Promise.all(
-        rawDocs.map(async (doc: any) => {
-          if (typeof doc === 'string') {
-            if (doc.startsWith('http')) return { name: 'Document', url: doc };
-            if (doc.startsWith('data:')) {
-              try {
-                const cloudUrl = await withLimit(
-                  uploadToSupabaseStorage(doc, 'documents', 'airavat_docs'),
-                  'Doc upload'
-                );
-                return cloudUrl && String(cloudUrl).startsWith('http')
-                  ? { name: 'Document', url: cloudUrl, data_url: cloudUrl }
-                  : null;
-              } catch {
-                return null;
-              }
-            }
-            return null;
-          }
+      const getDocUrl = (doc: any) =>
+  !doc ? '' : typeof doc === 'string' ? doc : doc.url || doc.data_url || doc.file_url || doc.public_url || doc.secure_url || '';
 
-          const fileSource = doc?.file || doc?.url || doc?.data_url;
-          const docName = doc?.name || doc?.fileName || 'Document';
+const uploadedDocs = await Promise.all(
+  rawDocs.map(async (doc: any) => {
+    const docName = typeof doc === 'string' ? 'Document' : doc?.name || doc?.fileName || doc?.file_name || 'Document';
+    const fileSource = typeof doc === 'string' ? doc : doc?.file || getDocUrl(doc);
+    if (typeof fileSource === 'string' && fileSource.startsWith('http')) {
+      return { name: docName, url: fileSource, data_url: fileSource, source: doc?.source || 'vault' };
+    }
+    if (fileSource) {
+      try {
+        const cloudUrl = await withLimit(uploadToSupabaseStorage(fileSource, 'documents', 'airavat_docs'), 'Doc upload');
+        if (cloudUrl && String(cloudUrl).startsWith('http')) {
+          return { ...(typeof doc === 'object' ? doc : {}), name: docName, url: String(cloudUrl), data_url: String(cloudUrl), file: undefined };
+        }
+      } catch {}
+    }
+    const fallbackUrl = typeof doc === 'string' ? doc : getDocUrl(doc);
+    return fallbackUrl ? { name: docName, url: String(fallbackUrl), data_url: String(fallbackUrl), source: doc?.source || 'vault' } : null;
+  })
+);
 
-          if (fileSource && String(fileSource).startsWith('http')) {
-            return { name: docName, url: String(fileSource), data_url: String(fileSource) };
-          }
-
-          if (fileSource) {
-            try {
-              const cloudUrl = await withLimit(
-                uploadToSupabaseStorage(fileSource, 'documents', 'airavat_docs'),
-                'Doc upload'
-              );
-              if (cloudUrl && String(cloudUrl).startsWith('http')) {
-                return { ...doc, name: docName, url: cloudUrl, data_url: cloudUrl, file: undefined };
-              }
-            } catch {
-              return null;
-            }
-          }
-          return null;
-        })
-      );
-
-      const normalizedDocs = uploadedDocs.filter(
-        (d: any) => d && typeof d.url === 'string' && d.url.startsWith('http')
-      );
-
-      const applicantName =
-        custName?.trim() ||
-        (typeof window !== 'undefined'
-          ? localStorage.getItem(
-              `airavat_fullName_${sessionUser?.email || localStorage.getItem('airavat_user_email') || ''}`
-            )
-          : '') ||
-        customUserName ||
-        sessionUser?.email?.split('@')[0] ||
-        'Citizen';
-
-      const srvKey = String(selectedServicePreview?.id || 'default');
-      const serviceTitle =
-        selectedServicePreview?.[lang]?.name ||
-        selectedServicePreview?.title?.[lang] ||
-        selectedServicePreview?.name ||
-        'Service';
-        const fallbackDocs = rawDocs
-        .map((doc: any, idx: number) => {
-          if (typeof doc === 'string') {
-            return { name: `Document_${idx + 1}`, url: doc, source: 'vault' };
-          }
-          const url = doc?.url || doc?.data_url || doc?.file_url || doc?.secure_url || '';
-          return {
-            name: doc?.name || doc?.fileName || doc?.file_name || `Document_${idx + 1}`,
-            url,
-            source: doc?.source === 'gallery' ? 'gallery' : 'vault',
-          };
-        })
+const normalizedDocs = uploadedDocs.filter((d: any) => d && typeof d.url === 'string' && d.url.length > 0);
+const finalDocsForDb =
+  normalizedDocs.length > 0
+    ? normalizedDocs
+    : rawDocs
+        .map((doc: any, idx: number) => ({
+          name: typeof doc === 'string' ? `Document_${idx + 1}` : doc?.name || doc?.fileName || `Document_${idx + 1}`,
+          url: getDocUrl(doc),
+          source: doc?.source === 'gallery' ? 'gallery' : 'vault',
+        }))
         .filter((d: any) => Boolean(d.name));
+        const applicantName =
+  custName?.trim() ||
+  customUserName ||
+  sessionUser?.email?.split('@')[0] ||
+  'Citizen';
 
-      const finalDocsForDb = normalizedDocs.length > 0 ? normalizedDocs : fallbackDocs;
+const srvKey = String(selectedServicePreview?.id || 'default');
+const serviceTitle =
+  selectedServicePreview?.[lang]?.name ||
+  selectedServicePreview?.title?.[lang] ||
+  selectedServicePreview?.name ||
+  'Service';
 
       const finalApp = {
         id: reqId,
@@ -4703,8 +4669,8 @@ if (currentStatus === 'Payment Successful' || currentStatus === 'Submitted') {
         razorpayOrderId: rzpOrderId,
         razorpayPaymentId: rzpPaymentId,
         paymentstatus: 'Pending',
-        paymentProof: normalizedDocs[0]?.url || '',
-        documents: normalizedDocs,
+       paymentProof: finalDocsForDb[0]?.url || '',
+        documents: finalDocsForDb,
         docs: normalizedDocs,
         additionalDocs: normalizedDocs,
         status: 'Pending',
