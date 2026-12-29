@@ -179,24 +179,56 @@ export default function DeleteAccountPage() {
         setLoading(false);
         return;
       }
-const cleanEmail = email.trim().toLowerCase();
-      try {
-        const allChats = JSON.parse(localStorage.getItem('AIRAVAT_SUPPORT_CHATS') || '{}');
-        if (allChats && typeof allChats === 'object') {
-          Object.keys(allChats).forEach((k) => {
-            if (k.trim().toLowerCase() === cleanEmail) {
-              delete allChats[k];
-            }
-          });
-          localStorage.setItem('AIRAVAT_SUPPORT_CHATS', JSON.stringify(allChats));
-        }
-      } catch (e) {}
-      localStorage.removeItem('AIRAVAT_SUPPORT_CHATS');
-      localStorage.removeItem('airavat_user_email');
-      localStorage.removeItem('AIRAVAT_CURRENT_USER');
-      localStorage.clear();
-      sessionStorage.clear();
-      setStep('done');
+     const cleanEmail = email.trim().toLowerCase();
+
+// फक्त याच Customer चा local chat cache delete करा
+try {
+  const allChats = JSON.parse(
+    localStorage.getItem('AIRAVAT_SUPPORT_CHATS') || '{}'
+  );
+
+  if (
+    allChats &&
+    typeof allChats === 'object' &&
+    !Array.isArray(allChats)
+  ) {
+    Object.keys(allChats).forEach((k) => {
+      if (k.trim().toLowerCase() === cleanEmail) {
+        delete allChats[k];
+      }
+    });
+
+    localStorage.setItem(
+      'AIRAVAT_SUPPORT_CHATS',
+      JSON.stringify(allChats)
+    );
+  }
+} catch (e) {
+  console.error('Customer chat cache cleanup failed:', e);
+}
+
+// फक्त deleted account चे login details काढा
+try {
+  const activeEmail = (
+    localStorage.getItem('airavat_user_email') || ''
+  ).trim().toLowerCase();
+
+  if (activeEmail === cleanEmail) {
+    localStorage.removeItem('airavat_user_email');
+    localStorage.removeItem('AIRAVAT_CURRENT_USER');
+  }
+} catch (e) {
+  console.error('Customer local login cleanup failed:', e);
+}
+
+// Supabase browser session बंद करा
+try {
+  await supabase.auth.signOut();
+} catch (e) {
+  console.error('Supabase sign out failed:', e);
+}
+
+setStep('done');
     } catch (err: any) {
       setErrorMsg(err?.message || 'Something went wrong.');
     } finally {
