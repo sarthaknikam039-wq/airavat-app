@@ -120,13 +120,23 @@ export async function POST(req: Request) {
 
     if (supportCustomerError) throw supportCustomerError;
 
-    // 7. Customer messages delete करा
-    const { error: messagesError } = await adminClient
+        // 7. Customer आणि Admin दोघांचे chat messages delete करा
+
+    // Customer ने पाठवलेले messages
+    const { error: customerMessagesError } = await adminClient
       .from('messages')
       .delete()
       .eq('sender_email', cleanEmail);
 
-    if (messagesError) throw messagesError;
+    if (customerMessagesError) throw customerMessagesError;
+
+    // Admin ने त्या customer ला पाठवलेले messages
+    const { error: adminMessagesError } = await adminClient
+      .from('messages')
+      .delete()
+      .eq('receiver_email', cleanEmail);
+
+    if (adminMessagesError) throw adminMessagesError;
 
     // 8. Customer chat profile delete करा
     const { error: chatUsersError } = await adminClient
