@@ -834,48 +834,101 @@ setSelectedOrder((prev: any) => {
     });
   };
 
-  const handleGalleryUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const fileList = e.target.files;
-    if (!fileList || fileList.length === 0) return;
+  
+const handleGalleryUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const fileList = e.target.files;
+  if (!fileList || fileList.length === 0) return;
 
-    // Up to 10MB direct auto-compression allowed (No reject alert!)
-    for (let i = 0; i < fileList.length; i++) {
-      if (fileList[i].size > 10 * 1024 * 1024) {
-        alert(`"${fileList[i].name}" 10MB pekshe mothee aahe. Krupaya lahan file nivada.`);
-        e.target.value = '';
-        return;
+  const files = Array.from(fileList);
+
+  for (let i = 0; i < files.length; i++) {
+    if (files[i].size > 10 * 1024 * 1024) {
+      alert(`"${files[i].name}" 10MB पेक्षा मोठी आहे. कृपया लहान file निवडा.`);
+      e.target.value = '';
+      return;
+    }
+  }
+
+  const selectedNow = Array.isArray(selectedDocs) ? [...selectedDocs] : [];
+  const attachedNow = Array.isArray(attachedFilesList) ? [...attachedFilesList] : [];
+
+  try {
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+
+      const duplicate = selectedNow.some(
+        (item: any) =>
+          (typeof item === 'string' ? item : item?.name) === f.name
+      );
+
+      if (duplicate) continue;
+
+      if (selectedNow.length >= 20) {
+        alert('कमाल २० कागदपत्रे अनुमत आहेत (Vault + Gallery मिळून)!');
+        break;
+      }
+
+      let uploadSource: File | string = f;
+
+      if (f.type.startsWith('image/')) {
+        uploadSource = await compressImageFile(f);
+      }
+
+      const cloudUrl = await uploadToSupabaseStorage(
+        uploadSource,
+        'documents',
+        'airavat_docs'
+      );
+
+      if (!cloudUrl || !String(cloudUrl).startsWith('http')) {
+        alert(`"${f.name}" upload झाले नाही. कृपया पुन्हा प्रयत्न करा.`);
+        continue;
+      }
+
+      const savedDoc = {
+        name: f.name,
+        url: String(cloudUrl),
+        data_url: String(cloudUrl),
+        type: f.type,
+        size: f.size,
+        source: 'gallery'
+      };
+
+      selectedNow.push(savedDoc);
+
+      if (!attachedNow.some((item: any) => item.name === f.name)) {
+        attachedNow.push({
+          name: f.name,
+          url: String(cloudUrl),
+          source: 'gallery'
+        });
+      }
+
+      // प्रत्येक यशस्वी upload नंतर लगेच URL सुरक्षित ठेवा.
+      try {
+        const serviceKey = String(selectedServicePreview?.id || 'default');
+        localStorage.setItem(
+          `airavat_selected_docs_${serviceKey}`,
+          JSON.stringify(selectedNow)
+        );
+      } catch (storageError) {
+        console.error('DOCUMENT_LOCAL_SAVE_ERROR:', storageError);
       }
     }
 
-    // Process files one by one & enforce TOTAL 20 limit (Vault + Gallery combined)
-    for (let i = 0; i < fileList.length; i++) {
-      const f = fileList[i];
-      const compressedUrl = await compressImageFile(f);
-      
-      setSelectedDocs((curr: any) => {
-        const list = Array.isArray(curr) ? curr : [];
-        if (list.length >= 20) {
-          alert('कमाल २० कागदपत्रे अनुमत आहेत (Vault + Gallery मिळून)!');
-          return list;
-        }
-        const duplicate = list.some((item: any) => (typeof item === 'string' ? item : item.name) === f.name);
-        if (duplicate) return list;
-        return [...list, { name: f.name, url: compressedUrl, type: f.type, source: 'gallery' }];
-      });
+    setSelectedDocs(selectedNow);
+    setAttachedFilesList(attachedNow);
 
-      setAttachedFilesList((curr: any) => {
-        const list = Array.isArray(curr) ? curr : [];
-        if (list.length >= 20) return list;
-        const duplicate = list.some((item: any) => item.name === f.name);
-        if (duplicate) return list;
-        return [...list, { name: f.name, url: compressedUrl, source: 'gallery' }];
-      });
-    }
-    // Input value तुरंत रीसेट ताकि अगली बार दूसरा/तीसरा डॉक्यूमेंट चुनने पर ब्लॉक न हो
+  } catch (err: any) {
+    console.error('GALLERY_UPLOAD_ERROR:', err);
+    alert('Document upload करताना समस्या आली: ' + (err?.message || 'Unknown error'));
+  } finally {
     if (e.target) {
       e.target.value = '';
     }
-  };
+  }
+};
+
 
   const downloadHtmlReceipt = (appData: any) => {
     if (!appData) return;
@@ -1565,6 +1618,22 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
   const [custName, setCustName] = useState('');
   const [custMobile, setCustMobile] = useState('');
   const [selectedDocs, setSelectedDocs] = useState<any[]>([]);
+
+useEffect(() => {
+  if (typeof window === 'undefined' || !selectedServicePreview?.id) return;
+
+  try {
+    const serviceKey = String(selectedServicePreview.id);
+
+    localStorage.setItem(
+      `airavat_selected_docs_${serviceKey}`,
+      JSON.stringify(Array.isArray(selectedDocs) ? selectedDocs : [])
+    );
+  } catch (err) {
+    console.error('DOCUMENT_STORAGE_ERROR:', err);
+  }
+}, [selectedDocs, selectedServicePreview?.id]);
+
   const [formStep, setFormStep] = useState<number>(1);
   const setStep = setFormStep;
 
@@ -1689,10 +1758,37 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
     const reopenFormStep4 = () => {
       if (!pendingSrvId) return;
       const found = AIRAVAT_ALL_20_SERVICES.find((s: any) => String(s.id) === String(pendingSrvId));
-      if (found) {
-        setSelectedServicePreview(found);
-        setFormStep(4);
-      }
+      
+if (found) {
+  const serviceKey = String(found.id);
+  let savedDocs: any[] = [];
+
+  try {
+    const savedRaw = localStorage.getItem(
+      `airavat_selected_docs_${serviceKey}`
+    );
+
+    const parsedDocs = JSON.parse(savedRaw || '[]');
+
+    savedDocs = Array.isArray(parsedDocs) ? parsedDocs : [];
+  } catch (err) {
+    console.error('DOCUMENT_RESTORE_ERROR:', err);
+  }
+
+  setSelectedDocs(savedDocs);
+
+  setAttachedFilesList(
+    savedDocs.map((doc: any) => ({
+      name: doc?.name || 'Document',
+      url: doc?.url || doc?.data_url || '',
+      source: doc?.source === 'gallery' ? 'gallery' : 'vault'
+    }))
+  );
+
+  setSelectedServicePreview(found);
+  setFormStep(4);
+}
+
     };
 
     if (pendingSrvId) {
@@ -4601,47 +4697,82 @@ if (currentStatus === 'Payment Successful' || currentStatus === 'Submitted') {
       const reqId = `ARV-2026-${Math.floor(100000 + Math.random() * 900000)}`;
       const now = new Date().toLocaleString('en-IN');
 
-      const rawDocs =
-        Array.isArray(selectedDocs) && selectedDocs.length > 0
-          ? selectedDocs
-          : Array.isArray(attachedFilesList) && attachedFilesList.length > 0
-          ? attachedFilesList
-          : [];
+      
+const rawDocs =
+  Array.isArray(selectedDocs) && selectedDocs.length > 0
+    ? selectedDocs
+    : Array.isArray(attachedFilesList) && attachedFilesList.length > 0
+    ? attachedFilesList
+    : [];
 
-      const getDocUrl = (doc: any) =>
-  !doc ? '' : typeof doc === 'string' ? doc : doc.url || doc.data_url || doc.file_url || doc.public_url || doc.secure_url || '';
+if (rawDocs.length > 20) {
+  alert('कमाल २० documents पाठवता येतील.');
+  setPaymentState('IDLE');
+  return;
+}
 
-const uploadedDocs = await Promise.all(
-  rawDocs.map(async (doc: any) => {
-    const docName = typeof doc === 'string' ? 'Document' : doc?.name || doc?.fileName || doc?.file_name || 'Document';
-    const fileSource = typeof doc === 'string' ? doc : doc?.file || getDocUrl(doc);
-    if (typeof fileSource === 'string' && fileSource.startsWith('http')) {
-      return { name: docName, url: fileSource, data_url: fileSource, source: doc?.source || 'vault' };
+const getDocUrl = (doc: any) =>
+  !doc
+    ? ''
+    : typeof doc === 'string'
+    ? doc
+    : doc.url ||
+      doc.data_url ||
+      doc.file_url ||
+      doc.public_url ||
+      doc.secure_url ||
+      '';
+
+const finalDocsForDb: any[] = [];
+
+for (let i = 0; i < rawDocs.length; i++) {
+  const doc = rawDocs[i];
+
+  const docName =
+    typeof doc === 'string'
+      ? `Document_${i + 1}`
+      : doc?.name ||
+        doc?.fileName ||
+        doc?.file_name ||
+        `Document_${i + 1}`;
+
+  const fileSource = getDocUrl(doc);
+
+  let finalUrl = fileSource;
+
+  if (!finalUrl || !String(finalUrl).startsWith('http')) {
+    if (!fileSource) {
+      alert(`Document "${docName}" ची file उपलब्ध नाही.`);
+      setPaymentState('IDLE');
+      return;
     }
-    if (fileSource) {
-      try {
-        const cloudUrl = await withLimit(uploadToSupabaseStorage(fileSource, 'documents', 'airavat_docs'), 'Doc upload');
-        if (cloudUrl && String(cloudUrl).startsWith('http')) {
-          return { ...(typeof doc === 'object' ? doc : {}), name: docName, url: String(cloudUrl), data_url: String(cloudUrl), file: undefined };
-        }
-      } catch {}
-    }
-    const fallbackUrl = typeof doc === 'string' ? doc : getDocUrl(doc);
-    return fallbackUrl ? { name: docName, url: String(fallbackUrl), data_url: String(fallbackUrl), source: doc?.source || 'vault' } : null;
-  })
-);
 
-const normalizedDocs = uploadedDocs.filter((d: any) => d && typeof d.url === 'string' && d.url.length > 0);
-const finalDocsForDb =
-  normalizedDocs.length > 0
-    ? normalizedDocs
-    : rawDocs
-        .map((doc: any, idx: number) => ({
-          name: typeof doc === 'string' ? `Document_${idx + 1}` : doc?.name || doc?.fileName || `Document_${idx + 1}`,
-          url: getDocUrl(doc),
-          source: doc?.source === 'gallery' ? 'gallery' : 'vault',
-        }))
-        .filter((d: any) => Boolean(d.name));
+    const cloudUrl = await uploadToSupabaseStorage(
+      fileSource,
+      'documents',
+      'airavat_docs'
+    );
+
+    if (!cloudUrl || !String(cloudUrl).startsWith('http')) {
+      alert(`Document "${docName}" upload झाले नाही. अर्ज पुन्हा submit करू नका. आधी upload तपासा.`);
+      setPaymentState('IDLE');
+      return;
+    }
+
+    finalUrl = String(cloudUrl);
+  }
+
+  finalDocsForDb.push({
+    ...(typeof doc === 'object' && doc !== null ? doc : {}),
+    name: docName,
+    url: String(finalUrl),
+    data_url: String(finalUrl),
+    source: doc?.source === 'gallery' ? 'gallery' : 'vault'
+  });
+}
+
+const normalizedDocs = finalDocsForDb;
+
         const applicantName =
   custName?.trim() ||
   customUserName ||
@@ -4744,6 +4875,7 @@ created_at: new Date().toISOString(),
         localStorage.removeItem(`airavat_paid_id_${srvKey}`);
         localStorage.removeItem(`airavat_paid_order_${srvKey}`);
         localStorage.removeItem('airavat_paid_id');
+        localStorage.removeItem(`airavat_selected_docs_${srvKey}`);
         localStorage.removeItem('airavat_paid_order');
         localStorage.removeItem('airavat_pending_order_id');
         localStorage.removeItem('airavat_pending_service_id');
