@@ -2106,71 +2106,114 @@ const updateStatusWithReason = async (
               </>
             )}
 
-            {/* Customer Primary Attached Documents */}
-            <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl space-y-2 text-xs">
-              <div className="flex justify-between items-center pb-1">
-                <span className="text-[10px] text-slate-400 uppercase font-mono block">Primary Application Documents (Original)</span>
-                <span className="text-[10px] bg-slate-800 text-cyan-400 font-mono px-2 py-0.5 rounded-full">{(selectedApp.docs || []).length} Files</span>
-              </div>
-              <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-                {(selectedApp.docs || []).map((docItem: any, idx: number) => {
-                  const dName = typeof docItem === 'string' ? docItem : (docItem?.name || 'Document ' + (idx + 1));
-                  return (
-                    <div key={idx} className="p-2.5 bg-slate-950 border border-slate-800/80 rounded-xl flex items-center justify-between">
-                      <span className="font-mono text-slate-300 truncate max-w-[200px]">📄 {dName}</span>
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleOpenDocument(docItem)}
-                          className="px-2.5 py-1 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 rounded-lg text-xs font-bold cursor-pointer transition-all"
-                        >
-                          View
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+            
+{/* Customer Primary Attached Documents - Collapsible Original Documents */}
+<details className="group p-4 bg-slate-900 border border-slate-800 rounded-2xl space-y-3 text-xs">
+  <summary className="flex items-center justify-between cursor-pointer list-none">
+    <span className="flex items-center gap-2 text-cyan-300 font-bold">
+      <span className="text-lg">📁</span>
+      <span>Original Application Documents</span>
+    </span>
+    <span className="flex items-center gap-2">
+      <span className="text-[10px] bg-slate-800 text-cyan-300 px-2 py-1 rounded-full">
+        {(selectedApp.docs || []).length} Files
+      </span>
+      <span className="text-slate-400 group-open:rotate-180 transition-transform">⌄</span>
+    </span>
+  </summary>
 
-            {/* Customer Additional Uploaded Documents */}
-            <div className="p-4 bg-slate-900 border border-cyan-900/40 rounded-2xl space-y-2 text-xs">
-              <div className="flex justify-between items-center pb-1">
-                <span className="text-[10px] text-cyan-400 uppercase font-mono font-bold flex items-center gap-1.5">
-                  <span>📎</span>
-                  <span>Customer Additional Documents</span>
-                </span>
-                <span className="text-[10px] bg-cyan-950 text-cyan-300 border border-cyan-800/60 font-mono px-2 py-0.5 rounded-full">                   {(selectedApp.additionalDocs || []).length} Files
-                </span>
-              </div>
-              {(selectedApp.additionalDocs || []).length === 0 ? (
-                <p className="text-[11px] text-slate-500 italic py-1">No additional documents uploaded yet by applicant.</p>
-              ) : (
-                <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
-                  {(selectedApp.additionalDocs || []).map((extraDoc: any, xIdx: number) => (
-                    <div key={xIdx} className="p-2.5 bg-slate-950 border border-slate-800 rounded-xl flex items-center justify-between">
-                      <span className="font-mono text-cyan-200 truncate max-w-[200px]">📌 {extraDoc.name}</span>
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleOpenDocument(extraDoc)}
-                          className="px-2.5 py-1 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 rounded-lg text-xs font-bold cursor-pointer transition-all"
-                        >
-                          View
-                        </button>
-                        <a
-                          href={extraDoc.url || '#'}
-                          download={extraDoc.name}
-                          className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-bold transition-all"
-                        >
-                          Download
-                        </a>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+  <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-3">
+    {(selectedApp.docs || []).map((docItem: any, idx: number) => {
+      const docUrl = typeof docItem === 'string'
+        ? docItem
+        : (docItem?.url || docItem?.data_url || '');
+
+      const isImage = /\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(docUrl) ||
+        String(docItem?.type || docItem?.mime_type || '').startsWith('image/');
+
+      return (
+        <button
+          key={idx}
+          type="button"
+          onClick={() => handleOpenDocument(docItem)}
+          className="aspect-square overflow-hidden rounded-xl border border-slate-700 bg-slate-950 hover:border-cyan-400 transition-all cursor-pointer"
+          title="Open original document"
+        >
+          {isImage && docUrl ? (
+            <img
+              src={docUrl}
+              alt={`Original document ${idx + 1}`}
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-cyan-300">
+              <span className="text-3xl">📄</span>
+              <span className="text-[10px]">Open file</span>
             </div>
+          )}
+        </button>
+      );
+    })}
+  </div>
+
+  {(selectedApp.docs || []).length === 0 && (
+    <p className="text-slate-500 py-2">No original documents available.</p>
+  )}
+</details>
+
+{/* Customer Additional Uploaded Documents */}
+<div className="p-4 bg-slate-900 border border-cyan-900/40 rounded-2xl space-y-3 text-xs">
+  <div className="flex items-center justify-between">
+    <span className="flex items-center gap-2 text-cyan-300 font-bold">
+      <span className="text-lg">📎</span>
+      <span>Customer Additional Documents</span>
+    </span>
+    <span className="text-[10px] bg-cyan-950 text-cyan-300 border border-cyan-800/60 px-2 py-1 rounded-full">
+      {(selectedApp.additionalDocs || []).length} Files
+    </span>
+  </div>
+
+  {(selectedApp.additionalDocs || []).length === 0 ? (
+    <p className="text-[11px] text-slate-500 py-2">
+      No additional documents uploaded yet.
+    </p>
+  ) : (
+    <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+      {(selectedApp.additionalDocs || []).map((extraDoc: any, xIdx: number) => {
+        const docUrl = typeof extraDoc === 'string'
+          ? extraDoc
+          : (extraDoc?.url || extraDoc?.data_url || '');
+
+        const isImage = /\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(docUrl) ||
+          String(extraDoc?.type || extraDoc?.mime_type || '').startsWith('image/');
+
+        return (
+          <button
+            key={xIdx}
+            type="button"
+            onClick={() => handleOpenDocument(extraDoc)}
+            className="aspect-square overflow-hidden rounded-xl border border-cyan-900 bg-slate-950 hover:border-cyan-400 transition-all cursor-pointer"
+            title="Open additional document"
+          >
+            {isImage && docUrl ? (
+              <img
+                src={docUrl}
+                alt={`Additional document ${xIdx + 1}`}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-cyan-300">
+                <span className="text-3xl">📄</span>
+                <span className="text-[10px]">Open file</span>
+              </div>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  )}
+</div>
+
            <div className="p-3.5 bg-slate-950/80 border border-cyan-900/50 rounded-2xl space-y-2.5 text-xs">
   {(() => {
     const MAX_ADMIN_DOCS = 100;

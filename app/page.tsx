@@ -935,9 +935,16 @@ const getAdditionalDocs = (order: any) => {
   return docs.filter((d: any) => d && (d.url || d.data_url));
 };
 
+
 const saveAdditionalDocs = async (nextDocs: any[]) => {
   if (!selectedOrder?.id) {
-    alert('Application ID सापडला नाही.');
+    alert(
+      lang === 'en'
+        ? 'Application ID not found.'
+        : lang === 'hi'
+        ? 'आवेदन ID नहीं मिली।'
+        : 'अर्जाची ID सापडली नाही.'
+    );
     return false;
   }
 
@@ -946,45 +953,100 @@ const saveAdditionalDocs = async (nextDocs: any[]) => {
       ? selectedOrder.details
       : {};
 
-  const { error } = await (supabase as any)
-    .from('applications')
-    .update({
+  // Use the real Supabase database ID, not the displayed ARV request ID.
+  const dbApplicationId = selectedOrder.dbId || selectedOrder.id;
+
+  try {
+    let updateQuery = (supabase as any)
+      .from('applications')
+      .update({
+        additional_docs: nextDocs,
+        details: {
+          ...currentDetails,
+          additional_docs: nextDocs,
+          additionalDocs: nextDocs,
+        },
+      });
+
+    if (selectedOrder.dbId) {
+      updateQuery = updateQuery.eq('id', dbApplicationId);
+    } else {
+      const requestCode =
+        selectedOrder.req_code ||
+        selectedOrder.requestCode ||
+        selectedOrder.id;
+
+      updateQuery = updateQuery.eq('req_code', requestCode);
+    }
+
+    const { data, error } = await updateQuery.select('id');
+
+    if (error) {
+      console.error('ADDITIONAL_DOC_SAVE_ERROR:', error);
+      alert(
+        lang === 'en'
+          ? 'Documents could not be saved. Please try again.'
+          : lang === 'hi'
+          ? 'दस्तावेज़ सेव नहीं हुए। कृपया फिर से प्रयास करें।'
+          : 'कागदपत्र सेव्ह झाले नाहीत. कृपया पुन्हा प्रयत्न करा.'
+      );
+      return false;
+    }
+
+    if (!Array.isArray(data) || data.length === 0) {
+      console.error('ADDITIONAL_DOC_SAVE_NO_ROW:', {
+        dbApplicationId,
+        selectedOrder,
+      });
+
+      alert(
+        lang === 'en'
+          ? 'Application record was not found. Documents were not saved.'
+          : lang === 'hi'
+          ? 'आवेदन रिकॉर्ड नहीं मिला। दस्तावेज़ सेव नहीं हुए।'
+          : 'अर्जाची नोंद सापडली नाही. कागदपत्रे सेव्ह झाली नाहीत.'
+      );
+      return false;
+    }
+
+    const updatedOrder = {
+      ...selectedOrder,
       additional_docs: nextDocs,
+      additionalDocs: nextDocs,
       details: {
         ...currentDetails,
         additional_docs: nextDocs,
         additionalDocs: nextDocs,
       },
-    })
-    .eq('id', selectedOrder.id);
+    };
 
-  if (error) {
-    console.error('ADDITIONAL_DOC_SAVE_ERROR:', error);
-    alert('कागदपत्र सेव्ह झाले नाही. कृपया पुन्हा प्रयत्न करा.');
+    setAdditionalDocs(nextDocs);
+    setSelectedOrder(updatedOrder);
+
+    setOrders((prev: any[]) =>
+      prev.map((o: any) =>
+        String(o.dbId || o.id) === String(dbApplicationId)
+          ? updatedOrder
+          : o
+      )
+    );
+
+    return true;
+  } catch (err: any) {
+    console.error('ADDITIONAL_DOC_SAVE_EXCEPTION:', err);
+
+    alert(
+      lang === 'en'
+        ? 'Documents could not be saved. Please try again.'
+        : lang === 'hi'
+        ? 'दस्तावेज़ सेव नहीं हुए। कृपया फिर से प्रयास करें।'
+        : 'कागदपत्र सेव्ह झाले नाहीत. कृपया पुन्हा प्रयत्न करा.'
+    );
+
     return false;
   }
-
-  const updatedOrder = {
-    ...selectedOrder,
-    additional_docs: nextDocs,
-    additionalDocs: nextDocs,
-    details: {
-      ...currentDetails,
-      additional_docs: nextDocs,
-      additionalDocs: nextDocs,
-    },
-  };
-
-  setAdditionalDocs(nextDocs);
-  setSelectedOrder(updatedOrder);
-  setOrders((prev: any[]) =>
-    prev.map((o: any) =>
-      String(o.id) === String(selectedOrder.id) ? updatedOrder : o
-    )
-  );
-
-  return true;
 };
+
 
 const handleAdditionalGalleryUpload = async (
   e: React.ChangeEvent<HTMLInputElement>
@@ -1526,6 +1588,11 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
   const [selectedCategoryKey, setSelectedCategoryKey] = useState<string>('open');
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+  // Original Application Documents Preview States
+  const [originalDocsOpen, setOriginalDocsOpen] = useState(false);
+  const [originalPreview, setOriginalPreview] = useState<any>(null);
+
   const [isGeneralRulesOpen, setIsGeneralRulesOpen] = useState(false);
   const [isLiveUpdatesOpen, setIsLiveUpdatesOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
@@ -3419,50 +3486,235 @@ console.log('DEBUG applicationDocs:', applicationDocs);
                             {utrNo && utrNo !== '—' ? '✓ Payment Successful' : 'Pending'}
                           </span>
                         </div>
-                        {(() => {
+                       
+{(() => {
   const docs = getAdditionalDocs(selectedOrder);
-  const originalDocs =
+
+  const originalDocsRaw =
     selectedOrder?.documents ||
     selectedOrder?.docs ||
     selectedOrder?.details?.documents ||
     [];
 
+  const originalDocs = Array.isArray(originalDocsRaw)
+    ? originalDocsRaw
+    : [];
+
   const vault = Array.isArray(vaultDocsForForm) ? vaultDocsForForm : [];
+
+  const activeLang: 'en' | 'hi' | 'mr' =
+    lang === 'en' || lang === 'hi' || lang === 'mr' ? lang : 'en';
+
+  const labels = {
+    en: {
+      original: 'Original Application Documents',
+      additional: 'Customer Additional Documents',
+      noOriginal: 'No original documents found.',
+      noAdditional: 'No additional documents uploaded.',
+      upload: 'Upload Additional Documents',
+      uploading: 'Uploading...',
+      uploadTitle: 'Upload Additional Documents',
+      vault: 'Upload from Vault',
+      gallery: 'Upload from Gallery',
+      cancel: 'Cancel',
+      vaultTitle: 'Select Documents from Vault',
+      noVault: 'No Vault documents found.',
+      back: 'Back',
+      close: 'Close',
+      delete: 'Delete',
+      preview: 'Document Preview',
+      file: 'PDF / FILE',
+      document: 'Document',
+      selected: 'Selected Documents',
+      removeConfirm: 'Delete this additional document?',
+    },
+    hi: {
+      original: 'मूल आवेदन दस्तावेज़',
+      additional: 'ग्राहक के अतिरिक्त दस्तावेज़',
+      noOriginal: 'कोई मूल दस्तावेज़ नहीं मिला।',
+      noAdditional: 'कोई अतिरिक्त दस्तावेज़ अपलोड नहीं किया गया।',
+      upload: 'अतिरिक्त दस्तावेज़ अपलोड करें',
+      uploading: 'अपलोड हो रहा है...',
+      uploadTitle: 'अतिरिक्त दस्तावेज़ अपलोड करें',
+      vault: 'Vault से अपलोड करें',
+      gallery: 'Gallery से अपलोड करें',
+      cancel: 'रद्द करें',
+      vaultTitle: 'Vault से दस्तावेज़ चुनें',
+      noVault: 'Vault में कोई दस्तावेज़ नहीं मिला।',
+      back: 'वापस',
+      close: 'बंद करें',
+      delete: 'हटाएं',
+      preview: 'दस्तावेज़ देखें',
+      file: 'PDF / फ़ाइल',
+      document: 'दस्तावेज़',
+      selected: 'चुने गए दस्तावेज़',
+      removeConfirm: 'क्या आप यह अतिरिक्त दस्तावेज़ हटाना चाहते हैं?',
+    },
+    mr: {
+      original: 'मूळ अर्जाची कागदपत्रे',
+      additional: 'ग्राहकाची अतिरिक्त कागदपत्रे',
+      noOriginal: 'मूळ कागदपत्रे उपलब्ध नाहीत.',
+      noAdditional: 'अतिरिक्त कागदपत्रे अपलोड केलेली नाहीत.',
+      upload: 'अतिरिक्त कागदपत्रे अपलोड करा',
+      uploading: 'अपलोड होत आहे...',
+      uploadTitle: 'अतिरिक्त कागदपत्रे अपलोड करा',
+      vault: 'Vault मधून अपलोड करा',
+      gallery: 'Gallery मधून अपलोड करा',
+      cancel: 'रद्द करा',
+      vaultTitle: 'Vault मधून कागदपत्रे निवडा',
+      noVault: 'Vault मध्ये कागदपत्रे उपलब्ध नाहीत.',
+      back: 'मागे',
+      close: 'बंद करा',
+      delete: 'डिलीट करा',
+      preview: 'कागदपत्र पहा',
+      file: 'PDF / फाइल',
+      document: 'कागदपत्र',
+      selected: 'निवडलेली कागदपत्रे',
+      removeConfirm: 'हे अतिरिक्त कागदपत्र डिलीट करायचे आहे का?',
+    },
+  }[activeLang];
+
+  const getDocUrl = (doc: any) =>
+    typeof doc === 'string' ? doc : doc?.url || doc?.data_url || '';
+
+  const getDocType = (doc: any, url: string) => {
+    const type = typeof doc === 'object' ? doc?.type || '' : '';
+
+    if (String(type).startsWith('image/')) return 'image';
+
+    if (
+      /\.(jpg|jpeg|png|gif|webp|bmp)(\?|$)/i.test(url) ||
+      url.startsWith('data:image/')
+    ) {
+      return 'image';
+    }
+
+    return 'file';
+  };
 
   return (
     <>
-      <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2">
-        <div className="font-bold text-cyan-300">
-          {lang === 'en' ? 'Original Application Documents' :
-           lang === 'hi' ? 'मूल आवेदन दस्तावेज़' : 'मूळ अर्जाची कागदपत्रे'}
-        </div>
+      {/* ORIGINAL APPLICATION DOCUMENTS */}
+      <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-3">
 
-        {Array.isArray(originalDocs) && originalDocs.length > 0 ? (
-          originalDocs.map((doc: any, i: number) => {
-            const url = typeof doc === 'string' ? doc : doc?.url || doc?.data_url;
-            const name = typeof doc === 'string' ? `Document ${i + 1}` : doc?.name || `Document ${i + 1}`;
+        <button
+          type="button"
+          onClick={() => setOriginalDocsOpen((prev: boolean) => !prev)}
+          className="w-full flex items-center justify-between gap-3 text-left"
+        >
+          <span className="flex items-center gap-2 font-bold text-cyan-300 text-xs">
+            <span className="w-8 h-8 rounded-lg bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center">
+              📁
+            </span>
 
-            return (
-              <div key={i} className="flex justify-between gap-2 text-xs bg-slate-900 p-2 rounded-lg">
-                <span className="text-slate-200 truncate">{name}</span>
-                {url && (
-                  <a href={url} target="_blank" rel="noreferrer"
-                    className="text-cyan-400 underline shrink-0">
-                    View
-                  </a>
-                )}
-              </div>
-            );
-          })
-        ) : (
-          <p className="text-slate-500 text-xs">No original documents found.</p>
+            {labels.original}
+
+            <span className="text-[10px] text-slate-400">
+              ({originalDocs.length})
+            </span>
+          </span>
+
+          <span className="w-7 h-7 rounded-lg bg-slate-800 flex items-center justify-center text-cyan-300">
+            {originalDocsOpen ? '−' : '+'}
+          </span>
+        </button>
+
+        {originalDocsOpen && (
+          <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-800">
+
+            {originalDocs.length === 0 ? (
+              <p className="col-span-full text-slate-500 text-xs py-3 text-center">
+                {labels.noOriginal}
+              </p>
+            ) : (
+              originalDocs.map((doc: any, i: number) => {
+                const url = getDocUrl(doc);
+                const type = getDocType(doc, url);
+
+                return (
+                  <button
+                    type="button"
+                    key={i}
+                    disabled={!url}
+                    onClick={() =>
+                      setOriginalPreview({ url, type })
+                    }
+                    className="aspect-square rounded-xl overflow-hidden border border-slate-700 bg-slate-900 flex items-center justify-center hover:border-cyan-400 transition-all active:scale-95 disabled:opacity-40"
+                  >
+                    {url && type === 'image' ? (
+                      <img
+                        src={url}
+                        alt=""
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex flex-col items-center justify-center gap-1">
+                        <span className="text-3xl">📄</span>
+                        <span className="text-[9px] text-cyan-300">
+                          {labels.file}
+                        </span>
+                      </div>
+                    )}
+                  </button>
+                );
+              })
+            )}
+
+          </div>
         )}
       </div>
 
+      {/* ORIGINAL DOCUMENT PREVIEW */}
+      {originalPreview && (
+        <div
+          className="fixed inset-0 z-[130] bg-black/90 flex items-center justify-center p-3"
+          onClick={() => setOriginalPreview(null)}
+        >
+          <div
+            className="w-full max-w-3xl bg-slate-900 border border-slate-700 rounded-2xl p-3 space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-white">
+                {labels.preview}
+              </h3>
+
+              <button
+                type="button"
+                onClick={() => setOriginalPreview(null)}
+                className="w-8 h-8 rounded-full bg-slate-800 text-white"
+              >
+                ✕
+              </button>
+            </div>
+
+            {originalPreview.type === 'image' ? (
+              <img
+                src={originalPreview.url}
+                alt=""
+                className="w-full max-h-[75vh] object-contain rounded-xl bg-black"
+              />
+            ) : (
+              <iframe
+                src={originalPreview.url}
+                title={labels.preview}
+                className="w-full h-[70vh] rounded-xl bg-white"
+              />
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* CUSTOMER ADDITIONAL DOCUMENTS */}
       <div className="p-3 rounded-xl bg-slate-950/70 border border-cyan-800/60 space-y-3">
-        <div className="flex justify-between items-center">
-          <span className="font-bold text-cyan-300">
-            Additional Documents ({docs.length}/10)
+
+        <div className="flex justify-between items-center gap-2">
+          <span className="font-bold text-cyan-300 text-xs flex items-center gap-2">
+            <span className="w-8 h-8 rounded-lg bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center">
+              📎
+            </span>
+
+            {labels.additional} ({docs.length}/10)
           </span>
         </div>
 
@@ -3472,50 +3724,70 @@ console.log('DEBUG applicationDocs:', applicationDocs);
           onClick={() => setShowAdditionalSource(true)}
           className="w-full py-2.5 rounded-xl bg-cyan-700 hover:bg-cyan-600 text-white font-bold text-xs disabled:opacity-50"
         >
-          {additionalUploading ? 'Uploading...' : '+ Upload Additional Document(s)'}
+          {additionalUploading ? labels.uploading : `+ ${labels.upload}`}
         </button>
 
         {docs.length === 0 ? (
-          <p className="text-xs text-slate-500">No additional documents uploaded.</p>
+          <p className="text-xs text-slate-500 text-center py-3">
+            {labels.noAdditional}
+          </p>
         ) : (
-          <div className="grid grid-cols-3 gap-2">
-            {docs.map((doc: any, i: number) => (
-              <button
-                type="button"
-                key={i}
-                onClick={() => setAdditionalPreview(doc)}
-                className="rounded-lg border border-slate-700 bg-slate-900 p-2 text-left"
-              >
-                {String(doc.type || '').startsWith('image/') ? (
-                  <img src={doc.url} alt={doc.name || 'Document'}
-                    className="w-full h-16 object-cover rounded" />
-                ) : (
-                  <div className="h-16 flex items-center justify-center text-2xl">📄</div>
-                )}
-                <span className="block text-[10px] text-slate-300 truncate mt-1">
-                  {doc.name || `Document ${i + 1}`}
-                </span>
-              </button>
-            ))}
+          <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+
+            {docs.map((doc: any, i: number) => {
+              const url = getDocUrl(doc);
+              const type = getDocType(doc, url);
+
+              return (
+                <button
+                  type="button"
+                  key={i}
+                  disabled={!url}
+                  onClick={() => setAdditionalPreview(doc)}
+                  className="aspect-square rounded-xl overflow-hidden border border-slate-700 bg-slate-900 flex items-center justify-center hover:border-cyan-400 transition-all active:scale-95 disabled:opacity-40"
+                >
+                  {url && type === 'image' ? (
+                    <img
+                      src={url}
+                      alt=""
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex flex-col items-center justify-center gap-1">
+                      <span className="text-3xl">📄</span>
+                      <span className="text-[9px] text-cyan-300">
+                        {labels.file}
+                      </span>
+                    </div>
+                  )}
+                </button>
+              );
+            })}
+
           </div>
         )}
       </div>
 
+      {/* ADDITIONAL DOCUMENT SOURCE MODAL */}
       {showAdditionalSource && (
         <div className="fixed inset-0 z-[100] bg-black/80 flex items-center justify-center p-4">
           <div className="w-full max-w-sm rounded-2xl bg-slate-900 border border-slate-700 p-5 space-y-3">
-            <h3 className="font-bold text-white">Upload Additional Documents</h3>
+
+            <h3 className="font-bold text-white">
+              {labels.uploadTitle}
+            </h3>
 
             <button
               type="button"
               onClick={() => setShowAdditionalVault(true)}
               className="w-full p-3 rounded-xl bg-slate-800 text-cyan-300 font-bold text-sm"
             >
-              Upload from Vault
+              {labels.vault}
             </button>
 
             <label className="block w-full p-3 rounded-xl bg-slate-800 text-center text-cyan-300 font-bold text-sm cursor-pointer">
-              Upload from Gallery
+              {labels.gallery}
+
               <input
                 type="file"
                 multiple
@@ -3531,19 +3803,26 @@ console.log('DEBUG applicationDocs:', applicationDocs);
               onClick={() => setShowAdditionalSource(false)}
               className="w-full p-2 text-slate-400 text-sm"
             >
-              Cancel
+              {labels.cancel}
             </button>
+
           </div>
         </div>
       )}
 
+      {/* VAULT DOCUMENT SELECT MODAL */}
       {showAdditionalVault && (
         <div className="fixed inset-0 z-[110] bg-black/80 flex items-center justify-center p-4">
           <div className="w-full max-w-sm max-h-[80vh] overflow-y-auto rounded-2xl bg-slate-900 border border-slate-700 p-5 space-y-3">
-            <h3 className="font-bold text-white">Select from Vault</h3>
+
+            <h3 className="font-bold text-white">
+              {labels.vaultTitle}
+            </h3>
 
             {vault.length === 0 ? (
-              <p className="text-slate-400 text-xs">No Vault documents found.</p>
+              <p className="text-slate-400 text-xs">
+                {labels.noVault}
+              </p>
             ) : (
               vault.map((doc: any, i: number) => (
                 <button
@@ -3553,49 +3832,76 @@ console.log('DEBUG applicationDocs:', applicationDocs);
                   onClick={() => handleAdditionalVaultUpload(doc)}
                   className="w-full text-left p-3 rounded-lg bg-slate-800 text-sm text-white"
                 >
-                  📄 {doc.name || doc.fileName || `Vault Document ${i + 1}`}
+                  📄 {doc.name || doc.fileName || `${labels.document} ${i + 1}`}
                 </button>
               ))
             )}
 
-            <button type="button" onClick={() => setShowAdditionalVault(false)}
-              className="w-full p-2 text-slate-400 text-sm">
-              Back
+            <button
+              type="button"
+              onClick={() => setShowAdditionalVault(false)}
+              className="w-full p-2 text-slate-400 text-sm"
+            >
+              {labels.back}
             </button>
+
           </div>
         </div>
       )}
 
+      {/* ADDITIONAL DOCUMENT PREVIEW */}
       {additionalPreview && (
         <div className="fixed inset-0 z-[120] bg-black/90 flex items-center justify-center p-4">
           <div className="w-full max-w-lg bg-slate-900 border border-slate-700 rounded-2xl p-4 space-y-3">
-            <h3 className="text-white font-bold truncate">{additionalPreview.name}</h3>
 
-            {String(additionalPreview.type || '').startsWith('image/') ? (
-              <img src={additionalPreview.url} alt={additionalPreview.name}
-                className="w-full max-h-[55vh] object-contain rounded-lg" />
+            {getDocType(
+              additionalPreview,
+              getDocUrl(additionalPreview)
+            ) === 'image' ? (
+              <img
+                src={getDocUrl(additionalPreview)}
+                alt=""
+                className="w-full max-h-[65vh] object-contain rounded-lg"
+              />
             ) : (
-              <iframe src={additionalPreview.url}
-                title={additionalPreview.name}
-                className="w-full h-[55vh] rounded-lg bg-white" />
+              <iframe
+                src={getDocUrl(additionalPreview)}
+                title={labels.preview}
+                className="w-full h-[65vh] rounded-lg bg-white"
+              />
             )}
 
             <div className="flex gap-2">
-              <button type="button" onClick={() => setAdditionalPreview(null)}
-                className="flex-1 p-2 rounded-lg bg-slate-700 text-white">
-                Back
+
+              <button
+                type="button"
+                onClick={() => setAdditionalPreview(null)}
+                className="flex-1 p-2 rounded-lg bg-slate-700 text-white"
+              >
+                {labels.close}
               </button>
-              <button type="button" onClick={() => handleDeleteAdditionalDoc(additionalPreview)}
-                className="flex-1 p-2 rounded-lg bg-rose-700 text-white">
-                Delete
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (window.confirm(labels.removeConfirm)) {
+                    handleDeleteAdditionalDoc(additionalPreview);
+                  }
+                }}
+                className="flex-1 p-2 rounded-lg bg-rose-700 text-white"
+              >
+                {labels.delete}
               </button>
+
             </div>
           </div>
         </div>
       )}
+
     </>
   );
 })()}
+
 
                         <div className="flex items-center justify-between gap-2 bg-slate-950/70 border border-slate-800/80 rounded-xl px-3.5 py-2.5">
                           <span className="text-slate-400 font-medium shrink-0">
@@ -5670,6 +5976,7 @@ updateStatusBarColor('default');
                   type="button"
                   onClick={() => {
                     setIsMenuOpen(false);
+                    
                     setIsSettingsOpen(true);
                   }}
                   className="w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl bg-slate-900/60 hover:bg-slate-800/80 border border-slate-800/80 hover:border-cyan-500/40 text-slate-200 text-sm font-semibold transition-all group cursor-pointer text-left"
