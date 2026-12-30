@@ -2492,37 +2492,41 @@ const updateStatusWithReason = async (
                 <span className="font-mono text-slate-200 truncate">
                   {doc?.name || `Document ${dIdx + 1}`}
                 </span>
-                <div className="flex gap-1.5 shrink-0">
-                  <a
-                    href={doc?.url || '#'}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="px-2 py-1 bg-cyan-500/15 text-cyan-300 rounded-lg font-bold"
-                  >
-                    View Document
-                  </a>
-                  <a
-                    href={doc?.url || '#'}
-                    download={doc?.name || `doc-${dIdx + 1}`}
-                    className="px-2 py-1 bg-emerald-500/15 text-emerald-300 rounded-lg font-bold"
-                  >
-                    Download
-                  </a>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const confirmed = window.confirm(
-                        `Are you sure you want to delete "${doc?.name || 'this document'}"?`
-                      );
-                      if (!confirmed) return;
-                      const nextDocs = deliveryDocs.filter((_, i) => i !== dIdx);
-                      await syncAppState(nextDocs);
-                    }}
-                    className="px-2 py-1 bg-rose-500/20 text-rose-300 border border-rose-500/40 rounded-lg font-bold cursor-pointer"
-                  >
-                    ✕ Delete
-                  </button>
-                </div>
+                
+<div className="flex flex-wrap gap-2 shrink-0">
+  <a
+    href={doc?.url || '#'}
+    target="_blank"
+    rel="noreferrer"
+    className="px-3 py-2 bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 rounded-xl font-bold text-[11px] shadow-md hover:bg-cyan-500/25 transition-all"
+  >
+    <span>👁️ View Document</span>
+  </a>
+
+  <a
+    href={doc?.url || '#'}
+    download={doc?.name || `doc-${dIdx + 1}`}
+    className="px-3 py-2 bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 rounded-xl font-bold text-[11px] shadow-md hover:bg-emerald-500/25 transition-all"
+  >
+    <span>⬇️ Download Document</span>
+  </a>
+
+  <button
+    type="button"
+    onClick={async () => {
+      const confirmed = window.confirm(
+        `Are you sure you want to delete "${doc?.name || 'this document'}"?`
+      );
+      if (!confirmed) return;
+      const nextDocs = deliveryDocs.filter((_, i) => i !== dIdx);
+      await syncAppState(nextDocs);
+    }}
+    className="px-3 py-2 bg-rose-500/15 border border-rose-400/40 text-rose-300 rounded-xl font-bold text-[11px] shadow-md cursor-pointer hover:bg-rose-500/25 transition-all"
+  >
+    ✕ Delete
+  </button>
+</div>
+
               </div>
             ))
           )}
