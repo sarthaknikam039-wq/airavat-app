@@ -4031,15 +4031,15 @@ console.log('DEBUG applicationDocs:', applicationDocs);
                                     className="flex items-center justify-between gap-2 bg-slate-900/80 px-2.5 py-1.5 rounded-lg"
                                   >
                                     
-                                    <div className="flex items-center justify-end gap-3 shrink-0 w-full">
+                                    <div className="flex items-center justify-end gap-2 shrink-0 w-full">
 
   <a
     href={doc.url}
     target="_blank"
     rel="noreferrer"
-    className="flex-1 min-w-0 min-h-[48px] inline-flex items-center justify-center gap-2 px-3 py-3 rounded-xl text-xs font-black text-white !bg-blue-700 border-2 border-blue-400 shadow-lg hover:!bg-blue-600 hover:border-blue-300 active:scale-95 transition-all duration-200"
+    className="flex-1 min-w-0 min-h-[40px] inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg text-[11px] font-bold text-white !bg-blue-500 border border-blue-300 shadow-md hover:!bg-blue-600 active:scale-95 transition-all duration-200"
   >
-    <span className="text-base">👁️</span>
+    <span className="text-sm">👁️</span>
     <span>{labels.view}</span>
   </a>
 
@@ -4066,9 +4066,9 @@ console.log('DEBUG applicationDocs:', applicationDocs);
         window.open(doc.url, '_blank', 'noopener,noreferrer');
       }
     }}
-    className="flex-1 min-w-0 min-h-[48px] inline-flex items-center justify-center gap-2 px-3 py-3 rounded-xl text-xs font-black text-white !bg-green-700 border-2 border-green-400 shadow-lg hover:!bg-green-600 hover:border-green-300 active:scale-95 transition-all duration-200 cursor-pointer"
+    className="flex-1 min-w-0 min-h-[40px] inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg text-[11px] font-bold text-white !bg-green-500 border border-green-300 shadow-md hover:!bg-green-600 active:scale-95 transition-all duration-200 cursor-pointer"
   >
-    <span className="text-base">📥</span>
+    <span className="text-sm">📥</span>
     <span>{labels.download}</span>
   </button>
 
