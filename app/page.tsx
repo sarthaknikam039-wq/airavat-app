@@ -4033,39 +4033,44 @@ console.log('DEBUG applicationDocs:', applicationDocs);
                                     <span className="truncate text-slate-200">
                                       {doc?.name || `${labels.doc} ${idx + 1}`}
                                     </span>
-                                    <div className="flex gap-2 shrink-0">
-                                      <a
-                                        href={doc.url}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="text-cyan-400 underline"
-                                      >
-                                        {labels.view}
-                                      </a>
-                                      <button
-                                        type="button"
-                                        onClick={async () => {
-                                          try {
-                                            const res = await fetch(doc.url);
-                                            if (!res.ok) throw new Error('Fetch failed');
-                                            const blob = await res.blob();
-                                            const blobUrl = URL.createObjectURL(blob);
-                                            const link = document.createElement('a');
-                                            link.href = blobUrl;
-                                            link.download = doc?.name || `document-${idx + 1}`;
-                                            document.body.appendChild(link);
-                                            link.click();
-                                            link.remove();
-                                            setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
-                                          } catch {
-                                            window.open(doc.url, '_blank', 'noopener,noreferrer');
-                                          }
-                                        }}
-                                        className="text-emerald-400 underline cursor-pointer"
-                                      >
-                                        {labels.download}
-                                      </button>
-                                    </div>
+                                    <div className="flex items-center gap-2 shrink-0">
+
+  <a
+    href={doc.url}
+    target="_blank"
+    rel="noreferrer"
+    className="group inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-[10px] font-extrabold text-cyan-300 bg-cyan-500/10 border border-cyan-400/40 shadow-lg shadow-cyan-950/30 hover:bg-cyan-500/20 hover:border-cyan-300 hover:text-white hover:scale-105 active:scale-95 transition-all duration-200"
+  >
+    <span className="text-sm">👁️</span>
+    <span>{labels.view}</span>
+  </a>
+
+  <button
+    type="button"
+    onClick={async () => {
+      try {
+        const res = await fetch(doc.url);
+        if (!res.ok) throw new Error('Fetch failed');
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = doc?.name || `document-${idx + 1}`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+      } catch {
+        window.open(doc.url, '_blank', 'noopener,noreferrer');
+      }
+    }}
+    className="group inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-[10px] font-extrabold text-emerald-300 bg-emerald-500/10 border border-emerald-400/40 shadow-lg shadow-emerald-950/30 hover:bg-emerald-500/20 hover:border-emerald-300 hover:text-white hover:scale-105 active:scale-95 transition-all duration-200"
+  >
+    <span className="text-sm">📥</span>
+    <span>{labels.download}</span>
+  </button>
+
+</div>
                                   </div>
                                 ))
                               )}
