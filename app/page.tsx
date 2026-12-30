@@ -4030,18 +4030,16 @@ console.log('DEBUG applicationDocs:', applicationDocs);
                                     key={idx}
                                     className="flex items-center justify-between gap-2 bg-slate-900/80 px-2.5 py-1.5 rounded-lg"
                                   >
-                                    <span className="truncate text-slate-200">
-                                      {doc?.name || `${labels.doc} ${idx + 1}`}
-                                    </span>
-                                    <div className="flex items-center gap-2 shrink-0">
+                                    
+                                    <div className="flex items-center justify-end gap-3 shrink-0 w-full">
 
   <a
     href={doc.url}
     target="_blank"
     rel="noreferrer"
-    className="group inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-[10px] font-extrabold text-cyan-300 bg-cyan-500/10 border border-cyan-400/40 shadow-lg shadow-cyan-950/30 hover:bg-cyan-500/20 hover:border-cyan-300 hover:text-white hover:scale-105 active:scale-95 transition-all duration-200"
+    className="flex-1 min-w-0 min-h-[48px] inline-flex items-center justify-center gap-2 px-3 py-3 rounded-xl text-xs font-black text-white !bg-blue-700 border-2 border-blue-400 shadow-lg hover:!bg-blue-600 hover:border-blue-300 active:scale-95 transition-all duration-200"
   >
-    <span className="text-sm">👁️</span>
+    <span className="text-base">👁️</span>
     <span>{labels.view}</span>
   </a>
 
@@ -4051,22 +4049,26 @@ console.log('DEBUG applicationDocs:', applicationDocs);
       try {
         const res = await fetch(doc.url);
         if (!res.ok) throw new Error('Fetch failed');
+
         const blob = await res.blob();
         const blobUrl = URL.createObjectURL(blob);
+
         const link = document.createElement('a');
         link.href = blobUrl;
         link.download = doc?.name || `document-${idx + 1}`;
+
         document.body.appendChild(link);
         link.click();
         link.remove();
+
         setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
       } catch {
         window.open(doc.url, '_blank', 'noopener,noreferrer');
       }
     }}
-    className="group inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-[10px] font-extrabold text-emerald-300 bg-emerald-500/10 border border-emerald-400/40 shadow-lg shadow-emerald-950/30 hover:bg-emerald-500/20 hover:border-emerald-300 hover:text-white hover:scale-105 active:scale-95 transition-all duration-200"
+    className="flex-1 min-w-0 min-h-[48px] inline-flex items-center justify-center gap-2 px-3 py-3 rounded-xl text-xs font-black text-white !bg-green-700 border-2 border-green-400 shadow-lg hover:!bg-green-600 hover:border-green-300 active:scale-95 transition-all duration-200 cursor-pointer"
   >
-    <span className="text-sm">📥</span>
+    <span className="text-base">📥</span>
     <span>{labels.download}</span>
   </button>
 
