@@ -928,6 +928,196 @@ const handleGalleryUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     }
   }
 };
+const getAdditionalDocs = (order: any) => {
+  const direct = order?.additional_docs ?? order?.additionalDocs;
+  const details = order?.details?.additional_docs ?? order?.details?.additionalDocs;
+  const docs = Array.isArray(direct) ? direct : Array.isArray(details) ? details : [];
+  return docs.filter((d: any) => d && (d.url || d.data_url));
+};
+
+const saveAdditionalDocs = async (nextDocs: any[]) => {
+  if (!selectedOrder?.id) {
+    alert('Application ID सापडला नाही.');
+    return false;
+  }
+
+  const currentDetails =
+    selectedOrder.details && typeof selectedOrder.details === 'object'
+      ? selectedOrder.details
+      : {};
+
+  const { error } = await (supabase as any)
+    .from('applications')
+    .update({
+      additional_docs: nextDocs,
+      details: {
+        ...currentDetails,
+        additional_docs: nextDocs,
+        additionalDocs: nextDocs,
+      },
+    })
+    .eq('id', selectedOrder.id);
+
+  if (error) {
+    console.error('ADDITIONAL_DOC_SAVE_ERROR:', error);
+    alert('कागदपत्र सेव्ह झाले नाही. कृपया पुन्हा प्रयत्न करा.');
+    return false;
+  }
+
+  const updatedOrder = {
+    ...selectedOrder,
+    additional_docs: nextDocs,
+    additionalDocs: nextDocs,
+    details: {
+      ...currentDetails,
+      additional_docs: nextDocs,
+      additionalDocs: nextDocs,
+    },
+  };
+
+  setAdditionalDocs(nextDocs);
+  setSelectedOrder(updatedOrder);
+  setOrders((prev: any[]) =>
+    prev.map((o: any) =>
+      String(o.id) === String(selectedOrder.id) ? updatedOrder : o
+    )
+  );
+
+  return true;
+};
+
+const handleAdditionalGalleryUpload = async (
+  e: React.ChangeEvent<HTMLInputElement>
+) => {
+  const files = Array.from(e.target.files || []);
+  if (!files.length) return;
+
+  const existing = getAdditionalDocs(selectedOrder);
+
+  if (existing.length + files.length > 10) {
+    alert('एका अर्जासाठी कमाल 10 Additional Documents अनुमत आहेत.');
+    e.target.value = '';
+    return;
+  }
+
+  if (files.some((f) => f.size > 10 * 1024 * 1024)) {
+    alert('प्रत्येक फाइल 10 MB पेक्षा कमी असावी.');
+    e.target.value = '';
+    return;
+  }
+
+  if (!window.confirm(
+    lang === 'en'
+      ? `Upload ${files.length} additional document(s)?`
+      : lang === 'hi'
+      ? `${files.length} अतिरिक्त दस्तावेज़ अपलोड करें?`
+      : `${files.length} अतिरिक्त कागदपत्रे अपलोड करायची आहेत का?`
+  )) {
+    e.target.value = '';
+    return;
+  }
+
+  setAdditionalUploading(true);
+
+  try {
+    const uploaded: any[] = [];
+
+    for (const file of files) {
+      let source: File | string = file;
+
+      if (file.type.startsWith('image/')) {
+        source = await compressImageFile(file);
+      }
+
+      const url = await uploadToSupabaseStorage(
+        source,
+        'documents',
+        'airavat_docs'
+      );
+
+      if (!url || !String(url).startsWith('http')) {
+        throw new Error(`${file.name} upload failed`);
+      }
+
+      uploaded.push({
+        name: file.name,
+        url: String(url),
+        data_url: String(url),
+        type: file.type,
+        size: file.size,
+        source: 'additional_gallery',
+        uploaded_at: new Date().toISOString(),
+      });
+    }
+
+    const success = await saveAdditionalDocs([...existing, ...uploaded]);
+
+    if (success) {
+      alert('Additional Documents यशस्वीपणे सेव्ह झाले.');
+      setShowAdditionalSource(false);
+    }
+  } catch (err: any) {
+    console.error('ADDITIONAL_UPLOAD_ERROR:', err);
+    alert('Upload करताना समस्या आली: ' + (err?.message || 'Unknown error'));
+  } finally {
+    setAdditionalUploading(false);
+    e.target.value = '';
+  }
+};
+
+const handleAdditionalVaultUpload = async (doc: any) => {
+  const existing = getAdditionalDocs(selectedOrder);
+
+  if (existing.length >= 10) {
+    alert('कमाल 10 Additional Documents अनुमत आहेत.');
+    return;
+  }
+
+  const url = doc?.url || doc?.data_url;
+  if (!url) {
+    alert('Vault document ची file link उपलब्ध नाही.');
+    return;
+  }
+
+  if (!window.confirm('हे Vault document Additional Documents मध्ये जोडायचे का?')) {
+    return;
+  }
+
+  setAdditionalUploading(true);
+
+  try {
+    const newDoc = {
+      name: doc.name || doc.fileName || 'Vault Document',
+      url,
+      data_url: url,
+      type: doc.type || '',
+      source: 'additional_vault',
+      uploaded_at: new Date().toISOString(),
+    };
+
+    const success = await saveAdditionalDocs([...existing, newDoc]);
+
+    if (success) {
+      setShowAdditionalVault(false);
+      setShowAdditionalSource(false);
+    }
+  } finally {
+    setAdditionalUploading(false);
+  }
+};
+
+const handleDeleteAdditionalDoc = async (doc: any) => {
+  if (!window.confirm('हे Additional Document काढून टाकायचे का?')) return;
+
+  const existing = getAdditionalDocs(selectedOrder);
+  const nextDocs = existing.filter(
+    (d: any) => d !== doc && d.url !== doc.url
+  );
+
+  const success = await saveAdditionalDocs(nextDocs);
+
+  if (success) setAdditionalPreview(null);
+};
 
 
   const downloadHtmlReceipt = (appData: any) => {
@@ -1363,6 +1553,11 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [myAppSearch, setMyAppSearch] = useState('');
   const [previewingVaultDoc, setPreviewingVaultDoc] = useState<any | null>(null);
+  const [additionalDocs, setAdditionalDocs] = useState<any[]>([]);
+const [showAdditionalSource, setShowAdditionalSource] = useState(false);
+const [showAdditionalVault, setShowAdditionalVault] = useState(false);
+const [additionalPreview, setAdditionalPreview] = useState<any | null>(null);
+const [additionalUploading, setAdditionalUploading] = useState(false);
 
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
@@ -3224,6 +3419,183 @@ console.log('DEBUG applicationDocs:', applicationDocs);
                             {utrNo && utrNo !== '—' ? '✓ Payment Successful' : 'Pending'}
                           </span>
                         </div>
+                        {(() => {
+  const docs = getAdditionalDocs(selectedOrder);
+  const originalDocs =
+    selectedOrder?.documents ||
+    selectedOrder?.docs ||
+    selectedOrder?.details?.documents ||
+    [];
+
+  const vault = Array.isArray(vaultDocsForForm) ? vaultDocsForForm : [];
+
+  return (
+    <>
+      <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2">
+        <div className="font-bold text-cyan-300">
+          {lang === 'en' ? 'Original Application Documents' :
+           lang === 'hi' ? 'मूल आवेदन दस्तावेज़' : 'मूळ अर्जाची कागदपत्रे'}
+        </div>
+
+        {Array.isArray(originalDocs) && originalDocs.length > 0 ? (
+          originalDocs.map((doc: any, i: number) => {
+            const url = typeof doc === 'string' ? doc : doc?.url || doc?.data_url;
+            const name = typeof doc === 'string' ? `Document ${i + 1}` : doc?.name || `Document ${i + 1}`;
+
+            return (
+              <div key={i} className="flex justify-between gap-2 text-xs bg-slate-900 p-2 rounded-lg">
+                <span className="text-slate-200 truncate">{name}</span>
+                {url && (
+                  <a href={url} target="_blank" rel="noreferrer"
+                    className="text-cyan-400 underline shrink-0">
+                    View
+                  </a>
+                )}
+              </div>
+            );
+          })
+        ) : (
+          <p className="text-slate-500 text-xs">No original documents found.</p>
+        )}
+      </div>
+
+      <div className="p-3 rounded-xl bg-slate-950/70 border border-cyan-800/60 space-y-3">
+        <div className="flex justify-between items-center">
+          <span className="font-bold text-cyan-300">
+            Additional Documents ({docs.length}/10)
+          </span>
+        </div>
+
+        <button
+          type="button"
+          disabled={additionalUploading || docs.length >= 10}
+          onClick={() => setShowAdditionalSource(true)}
+          className="w-full py-2.5 rounded-xl bg-cyan-700 hover:bg-cyan-600 text-white font-bold text-xs disabled:opacity-50"
+        >
+          {additionalUploading ? 'Uploading...' : '+ Upload Additional Document(s)'}
+        </button>
+
+        {docs.length === 0 ? (
+          <p className="text-xs text-slate-500">No additional documents uploaded.</p>
+        ) : (
+          <div className="grid grid-cols-3 gap-2">
+            {docs.map((doc: any, i: number) => (
+              <button
+                type="button"
+                key={i}
+                onClick={() => setAdditionalPreview(doc)}
+                className="rounded-lg border border-slate-700 bg-slate-900 p-2 text-left"
+              >
+                {String(doc.type || '').startsWith('image/') ? (
+                  <img src={doc.url} alt={doc.name || 'Document'}
+                    className="w-full h-16 object-cover rounded" />
+                ) : (
+                  <div className="h-16 flex items-center justify-center text-2xl">📄</div>
+                )}
+                <span className="block text-[10px] text-slate-300 truncate mt-1">
+                  {doc.name || `Document ${i + 1}`}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {showAdditionalSource && (
+        <div className="fixed inset-0 z-[100] bg-black/80 flex items-center justify-center p-4">
+          <div className="w-full max-w-sm rounded-2xl bg-slate-900 border border-slate-700 p-5 space-y-3">
+            <h3 className="font-bold text-white">Upload Additional Documents</h3>
+
+            <button
+              type="button"
+              onClick={() => setShowAdditionalVault(true)}
+              className="w-full p-3 rounded-xl bg-slate-800 text-cyan-300 font-bold text-sm"
+            >
+              Upload from Vault
+            </button>
+
+            <label className="block w-full p-3 rounded-xl bg-slate-800 text-center text-cyan-300 font-bold text-sm cursor-pointer">
+              Upload from Gallery
+              <input
+                type="file"
+                multiple
+                accept="image/*,.pdf"
+                className="hidden"
+                disabled={additionalUploading}
+                onChange={handleAdditionalGalleryUpload}
+              />
+            </label>
+
+            <button
+              type="button"
+              onClick={() => setShowAdditionalSource(false)}
+              className="w-full p-2 text-slate-400 text-sm"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
+      {showAdditionalVault && (
+        <div className="fixed inset-0 z-[110] bg-black/80 flex items-center justify-center p-4">
+          <div className="w-full max-w-sm max-h-[80vh] overflow-y-auto rounded-2xl bg-slate-900 border border-slate-700 p-5 space-y-3">
+            <h3 className="font-bold text-white">Select from Vault</h3>
+
+            {vault.length === 0 ? (
+              <p className="text-slate-400 text-xs">No Vault documents found.</p>
+            ) : (
+              vault.map((doc: any, i: number) => (
+                <button
+                  type="button"
+                  key={i}
+                  disabled={additionalUploading}
+                  onClick={() => handleAdditionalVaultUpload(doc)}
+                  className="w-full text-left p-3 rounded-lg bg-slate-800 text-sm text-white"
+                >
+                  📄 {doc.name || doc.fileName || `Vault Document ${i + 1}`}
+                </button>
+              ))
+            )}
+
+            <button type="button" onClick={() => setShowAdditionalVault(false)}
+              className="w-full p-2 text-slate-400 text-sm">
+              Back
+            </button>
+          </div>
+        </div>
+      )}
+
+      {additionalPreview && (
+        <div className="fixed inset-0 z-[120] bg-black/90 flex items-center justify-center p-4">
+          <div className="w-full max-w-lg bg-slate-900 border border-slate-700 rounded-2xl p-4 space-y-3">
+            <h3 className="text-white font-bold truncate">{additionalPreview.name}</h3>
+
+            {String(additionalPreview.type || '').startsWith('image/') ? (
+              <img src={additionalPreview.url} alt={additionalPreview.name}
+                className="w-full max-h-[55vh] object-contain rounded-lg" />
+            ) : (
+              <iframe src={additionalPreview.url}
+                title={additionalPreview.name}
+                className="w-full h-[55vh] rounded-lg bg-white" />
+            )}
+
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setAdditionalPreview(null)}
+                className="flex-1 p-2 rounded-lg bg-slate-700 text-white">
+                Back
+              </button>
+              <button type="button" onClick={() => handleDeleteAdditionalDoc(additionalPreview)}
+                className="flex-1 p-2 rounded-lg bg-rose-700 text-white">
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+})()}
 
                         <div className="flex items-center justify-between gap-2 bg-slate-950/70 border border-slate-800/80 rounded-xl px-3.5 py-2.5">
                           <span className="text-slate-400 font-medium shrink-0">
@@ -4800,10 +5172,10 @@ const serviceTitle =
         razorpayOrderId: rzpOrderId,
         razorpayPaymentId: rzpPaymentId,
         paymentstatus: 'Pending',
-       paymentProof: finalDocsForDb[0]?.url || '',
+               paymentProof: finalDocsForDb[0]?.url || '',
         documents: finalDocsForDb,
         docs: normalizedDocs,
-        additionalDocs: normalizedDocs,
+        additionalDocs: [],
         status: 'Pending',
         createdAt: now,
       };
@@ -4829,11 +5201,13 @@ const serviceTitle =
         documents: finalDocsForDb,
         docs: finalDocsForDb,
         uploaded_docs: finalDocsForDb,
+        additional_docs: [],
         details: {
           ...finalApp,
           documents: finalDocsForDb,
           docs: finalDocsForDb,
           uploaded_docs: finalDocsForDb,
+          additional_docs: [],
         },
 created_at: new Date().toISOString(),
       };

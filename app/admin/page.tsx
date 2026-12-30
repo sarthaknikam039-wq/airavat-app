@@ -192,12 +192,36 @@ function AdminConsole() {
           }
 
           const rawAdditional =
-            item.additional_docs ??
-            item.additionalDocs ??
-            det.additional_docs ??
-            det.additionalDocs ??
-            [];
-          const extractedAdditionalDocs = normalizeDocListWithStorage(rawAdditional);
+  item.additional_docs ??
+  item.additionalDocs ??
+  det.additional_docs ??
+  det.additionalDocs ??
+  [];
+
+const extractedAdditionalDocs = normalizeDocListWithStorage(rawAdditional)
+  .filter((additionalDoc: any) => {
+    const additionalUrl = String(additionalDoc?.url || '').trim();
+    const additionalName = String(
+      additionalDoc?.name || additionalDoc?.fileName || ''
+    ).trim().toLowerCase();
+
+    return !extractedDocs.some((originalDoc: any) => {
+      const originalUrl = String(originalDoc?.url || '').trim();
+      const originalName = String(
+        originalDoc?.name || originalDoc?.fileName || ''
+      ).trim().toLowerCase();
+
+      if (additionalUrl && originalUrl) {
+        return additionalUrl === originalUrl;
+      }
+
+      if (!additionalUrl && !originalUrl && additionalName && originalName) {
+        return additionalName === originalName;
+      }
+
+      return false;
+    });
+  });
 
           // Fees Calculation (Govt fee 0 hou naye mhanun)
           const sFeeVal = Number(item.service_fee !== undefined && item.service_fee !== null ? item.service_fee : (item.airavat_fee ?? (det.serviceFee ?? 100)));
