@@ -1052,29 +1052,43 @@ const handleAdditionalGalleryUpload = async (
   e: React.ChangeEvent<HTMLInputElement>
 ) => {
   const files = Array.from(e.target.files || []);
+
+  const messages = {
+    mr: {
+      limit: 'कमाल 10 Additional Documents अनुमत आहेत.',
+      failed: 'Upload अयशस्वी झाले.',
+      success: 'Additional Documents यशस्वीपणे सेव्ह झाले.',
+      error: 'Upload करताना समस्या आली: ',
+      unknown: 'अज्ञात समस्या',
+    },
+    hi: {
+      limit: 'अधिकतम 10 Additional Documents की अनुमति है।',
+      failed: 'Upload असफल हुआ।',
+      success: 'Additional Documents सफलतापूर्वक सेव हो गए।',
+      error: 'Upload करते समय समस्या आई: ',
+      unknown: 'अज्ञात समस्या',
+    },
+    en: {
+      limit: 'Maximum 10 Additional Documents are allowed.',
+      failed: 'Upload failed.',
+      success: 'Additional Documents saved successfully.',
+      error: 'Problem while uploading: ',
+      unknown: 'Unknown error',
+    },
+  }[lang] || {
+    limit: 'Maximum 10 Additional Documents are allowed.',
+    failed: 'Upload failed.',
+    success: 'Additional Documents saved successfully.',
+    error: 'Problem while uploading: ',
+    unknown: 'Unknown error',
+  };
+
   if (!files.length) return;
 
   const existing = getAdditionalDocs(selectedOrder);
 
   if (existing.length + files.length > 10) {
-    alert('एका अर्जासाठी कमाल 10 Additional Documents अनुमत आहेत.');
-    e.target.value = '';
-    return;
-  }
-
-  if (files.some((f) => f.size > 10 * 1024 * 1024)) {
-    alert('प्रत्येक फाइल 10 MB पेक्षा कमी असावी.');
-    e.target.value = '';
-    return;
-  }
-
-  if (!window.confirm(
-    lang === 'en'
-      ? `Upload ${files.length} additional document(s)?`
-      : lang === 'hi'
-      ? `${files.length} अतिरिक्त दस्तावेज़ अपलोड करें?`
-      : `${files.length} अतिरिक्त कागदपत्रे अपलोड करायची आहेत का?`
-  )) {
+    alert(messages.limit);
     e.target.value = '';
     return;
   }
@@ -1085,11 +1099,7 @@ const handleAdditionalGalleryUpload = async (
     const uploaded: any[] = [];
 
     for (const file of files) {
-      let source: File | string = file;
-
-      if (file.type.startsWith('image/')) {
-        source = await compressImageFile(file);
-      }
+      const source = await compressImageFile(file);
 
       const url = await uploadToSupabaseStorage(
         source,
@@ -1098,7 +1108,7 @@ const handleAdditionalGalleryUpload = async (
       );
 
       if (!url || !String(url).startsWith('http')) {
-        throw new Error(`${file.name} upload failed`);
+        throw new Error(`${file.name} ${messages.failed}`);
       }
 
       uploaded.push({
@@ -1115,12 +1125,12 @@ const handleAdditionalGalleryUpload = async (
     const success = await saveAdditionalDocs([...existing, ...uploaded]);
 
     if (success) {
-      alert('Additional Documents यशस्वीपणे सेव्ह झाले.');
+      alert(messages.success);
       setShowAdditionalSource(false);
     }
   } catch (err: any) {
     console.error('ADDITIONAL_UPLOAD_ERROR:', err);
-    alert('Upload करताना समस्या आली: ' + (err?.message || 'Unknown error'));
+    alert(messages.error + (err?.message || messages.unknown));
   } finally {
     setAdditionalUploading(false);
     e.target.value = '';
@@ -1128,20 +1138,43 @@ const handleAdditionalGalleryUpload = async (
 };
 
 const handleAdditionalVaultUpload = async (doc: any) => {
+  const messages = {
+    mr: {
+      limit: 'कमाल 10 Additional Documents अनुमत आहेत.',
+      missing: 'Vault document ची file link उपलब्ध नाही.',
+      confirm: 'हे Vault document Additional Documents मध्ये जोडायचे का?',
+    },
+    hi: {
+      limit: 'अधिकतम 10 Additional Documents की अनुमति है।',
+      missing: 'Vault document की file link उपलब्ध नहीं है।',
+      confirm: 'क्या यह Vault document Additional Documents में जोड़ना है?',
+    },
+    en: {
+      limit: 'Maximum 10 Additional Documents are allowed.',
+      missing: 'Vault document file link is not available.',
+      confirm: 'Do you want to add this Vault document to Additional Documents?',
+    },
+  }[lang] || {
+    limit: 'Maximum 10 Additional Documents are allowed.',
+    missing: 'Vault document file link is not available.',
+    confirm: 'Do you want to add this Vault document to Additional Documents?',
+  };
+
   const existing = getAdditionalDocs(selectedOrder);
 
   if (existing.length >= 10) {
-    alert('कमाल 10 Additional Documents अनुमत आहेत.');
+    alert(messages.limit);
     return;
   }
 
   const url = doc?.url || doc?.data_url;
+
   if (!url) {
-    alert('Vault document ची file link उपलब्ध नाही.');
+    alert(messages.missing);
     return;
   }
 
-  if (!window.confirm('हे Vault document Additional Documents मध्ये जोडायचे का?')) {
+  if (!window.confirm(messages.confirm)) {
     return;
   }
 
@@ -1169,16 +1202,25 @@ const handleAdditionalVaultUpload = async (doc: any) => {
 };
 
 const handleDeleteAdditionalDoc = async (doc: any) => {
-  if (!window.confirm('हे Additional Document काढून टाकायचे का?')) return;
+  const messages = {
+    mr: 'हे Additional Document काढून टाकायचे का?',
+    hi: 'क्या यह Additional Document हटाना है?',
+    en: 'Do you want to delete this Additional Document?',
+  }[lang] || 'Do you want to delete this Additional Document?';
+
+  if (!window.confirm(messages)) return;
 
   const existing = getAdditionalDocs(selectedOrder);
+
   const nextDocs = existing.filter(
     (d: any) => d !== doc && d.url !== doc.url
   );
 
   const success = await saveAdditionalDocs(nextDocs);
 
-  if (success) setAdditionalPreview(null);
+  if (success) {
+    setAdditionalPreview(null);
+  }
 };
 
 
@@ -1592,6 +1634,7 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
   // Original Application Documents Preview States
   const [originalDocsOpen, setOriginalDocsOpen] = useState(false);
   const [originalPreview, setOriginalPreview] = useState<any>(null);
+  const [additionalDocsOpen, setAdditionalDocsOpen] = useState(false);
 
   const [isGeneralRulesOpen, setIsGeneralRulesOpen] = useState(false);
   const [isLiveUpdatesOpen, setIsLiveUpdatesOpen] = useState(false);
@@ -3705,10 +3748,15 @@ console.log('DEBUG applicationDocs:', applicationDocs);
         </div>
       )}
 
+      
       {/* CUSTOMER ADDITIONAL DOCUMENTS */}
       <div className="p-3 rounded-xl bg-slate-950/70 border border-cyan-800/60 space-y-3">
 
-        <div className="flex justify-between items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setAdditionalDocsOpen((prev: boolean) => !prev)}
+          className="w-full flex justify-between items-center gap-3 text-left"
+        >
           <span className="font-bold text-cyan-300 text-xs flex items-center gap-2">
             <span className="w-8 h-8 rounded-lg bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center">
               📎
@@ -3716,57 +3764,68 @@ console.log('DEBUG applicationDocs:', applicationDocs);
 
             {labels.additional} ({docs.length}/10)
           </span>
-        </div>
 
-        <button
-          type="button"
-          disabled={additionalUploading || docs.length >= 10}
-          onClick={() => setShowAdditionalSource(true)}
-          className="w-full py-2.5 rounded-xl bg-cyan-700 hover:bg-cyan-600 text-white font-bold text-xs disabled:opacity-50"
-        >
-          {additionalUploading ? labels.uploading : `+ ${labels.upload}`}
+          <span className="w-7 h-7 rounded-lg bg-slate-800 flex items-center justify-center text-cyan-300">
+            {additionalDocsOpen ? '−' : '+'}
+          </span>
         </button>
 
-        {docs.length === 0 ? (
-          <p className="text-xs text-slate-500 text-center py-3">
-            {labels.noAdditional}
-          </p>
-        ) : (
-          <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+        {additionalDocsOpen && (
+          <div className="space-y-3 pt-2 border-t border-slate-800">
 
-            {docs.map((doc: any, i: number) => {
-              const url = getDocUrl(doc);
-              const type = getDocType(doc, url);
+            <button
+              type="button"
+              disabled={additionalUploading || docs.length >= 10}
+              onClick={() => setShowAdditionalSource(true)}
+              className="w-full py-2.5 rounded-xl bg-cyan-700 hover:bg-cyan-600 text-white font-bold text-xs disabled:opacity-50"
+            >
+              {additionalUploading ? labels.uploading : `+ ${labels.upload}`}
+            </button>
 
-              return (
-                <button
-                  type="button"
-                  key={i}
-                  disabled={!url}
-                  onClick={() => setAdditionalPreview(doc)}
-                  className="aspect-square rounded-xl overflow-hidden border border-slate-700 bg-slate-900 flex items-center justify-center hover:border-cyan-400 transition-all active:scale-95 disabled:opacity-40"
-                >
-                  {url && type === 'image' ? (
-                    <img
-                      src={url}
-                      alt=""
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex flex-col items-center justify-center gap-1">
-                      <span className="text-3xl">📄</span>
-                      <span className="text-[9px] text-cyan-300">
-                        {labels.file}
-                      </span>
-                    </div>
-                  )}
-                </button>
-              );
-            })}
+            {docs.length === 0 ? (
+              <p className="text-xs text-slate-500 text-center py-3">
+                {labels.noAdditional}
+              </p>
+            ) : (
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+
+                {docs.map((doc: any, i: number) => {
+                  const url = getDocUrl(doc);
+                  const type = getDocType(doc, url);
+
+                  return (
+                    <button
+                      type="button"
+                      key={i}
+                      disabled={!url}
+                      onClick={() => setAdditionalPreview(doc)}
+                      className="aspect-square rounded-xl overflow-hidden border border-slate-700 bg-slate-900 flex items-center justify-center hover:border-cyan-400 transition-all active:scale-95 disabled:opacity-40"
+                    >
+                      {url && type === 'image' ? (
+                        <img
+                          src={url}
+                          alt=""
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex flex-col items-center justify-center gap-1">
+                          <span className="text-3xl">📄</span>
+                          <span className="text-[9px] text-cyan-300">
+                            {labels.file}
+                          </span>
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
+
+              </div>
+            )}
 
           </div>
         )}
       </div>
+
 
       {/* ADDITIONAL DOCUMENT SOURCE MODAL */}
       {showAdditionalSource && (

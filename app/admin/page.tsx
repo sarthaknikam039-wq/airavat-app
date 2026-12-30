@@ -2161,58 +2161,69 @@ const updateStatusWithReason = async (
   )}
 </details>
 
+
 {/* Customer Additional Uploaded Documents */}
-<div className="p-4 bg-slate-900 border border-cyan-900/40 rounded-2xl space-y-3 text-xs">
-  <div className="flex items-center justify-between">
+<details className="p-4 bg-slate-900 border border-cyan-900/40 rounded-2xl space-y-3 text-xs group">
+  <summary className="list-none cursor-pointer flex items-center justify-between gap-2">
     <span className="flex items-center gap-2 text-cyan-300 font-bold">
       <span className="text-lg">📎</span>
       <span>Customer Additional Documents</span>
+      <span className="text-[10px] bg-cyan-950 text-cyan-300 border border-cyan-800/60 px-2 py-1 rounded-full">
+        {(selectedApp.additionalDocs || []).length} Files
+      </span>
     </span>
-    <span className="text-[10px] bg-cyan-950 text-cyan-300 border border-cyan-800/60 px-2 py-1 rounded-full">
-      {(selectedApp.additionalDocs || []).length} Files
+
+    <span className="w-7 h-7 rounded-lg bg-slate-800 flex items-center justify-center text-cyan-300 font-bold text-lg">
+      <span className="group-open:hidden">+</span>
+      <span className="hidden group-open:inline">−</span>
     </span>
+  </summary>
+
+  <div className="pt-3 border-t border-cyan-900/40">
+    {(selectedApp.additionalDocs || []).length === 0 ? (
+      <p className="text-[11px] text-slate-500 py-2">
+        No additional documents uploaded yet.
+      </p>
+    ) : (
+      <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+        {(selectedApp.additionalDocs || []).map((extraDoc: any, xIdx: number) => {
+          const docUrl = typeof extraDoc === 'string'
+            ? extraDoc
+            : (extraDoc?.url || extraDoc?.data_url || '');
+
+          const isImage =
+            /\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(docUrl) ||
+            String(extraDoc?.type || extraDoc?.mime_type || '').startsWith('image/') ||
+            docUrl.startsWith('data:image/');
+
+          return (
+            <button
+              key={xIdx}
+              type="button"
+              onClick={() => handleOpenDocument(extraDoc)}
+              className="aspect-square overflow-hidden rounded-xl border border-cyan-900 bg-slate-950 hover:border-cyan-400 transition-all cursor-pointer"
+              title="Open additional document"
+            >
+              {isImage && docUrl ? (
+                <img
+                  src={docUrl}
+                  alt={`Additional document ${xIdx + 1}`}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-cyan-300">
+                  <span className="text-3xl">📄</span>
+                  <span className="text-[10px]">Open file</span>
+                </div>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    )}
   </div>
+</details>
 
-  {(selectedApp.additionalDocs || []).length === 0 ? (
-    <p className="text-[11px] text-slate-500 py-2">
-      No additional documents uploaded yet.
-    </p>
-  ) : (
-    <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-      {(selectedApp.additionalDocs || []).map((extraDoc: any, xIdx: number) => {
-        const docUrl = typeof extraDoc === 'string'
-          ? extraDoc
-          : (extraDoc?.url || extraDoc?.data_url || '');
-
-        const isImage = /\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(docUrl) ||
-          String(extraDoc?.type || extraDoc?.mime_type || '').startsWith('image/');
-
-        return (
-          <button
-            key={xIdx}
-            type="button"
-            onClick={() => handleOpenDocument(extraDoc)}
-            className="aspect-square overflow-hidden rounded-xl border border-cyan-900 bg-slate-950 hover:border-cyan-400 transition-all cursor-pointer"
-            title="Open additional document"
-          >
-            {isImage && docUrl ? (
-              <img
-                src={docUrl}
-                alt={`Additional document ${xIdx + 1}`}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-cyan-300">
-                <span className="text-3xl">📄</span>
-                <span className="text-[10px]">Open file</span>
-              </div>
-            )}
-          </button>
-        );
-      })}
-    </div>
-  )}
-</div>
 
            <div className="p-3.5 bg-slate-950/80 border border-cyan-900/50 rounded-2xl space-y-2.5 text-xs">
   {(() => {
