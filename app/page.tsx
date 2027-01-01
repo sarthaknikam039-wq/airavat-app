@@ -3414,12 +3414,27 @@ console.log('DEBUG applicationDocs:', applicationDocs);
                               <span className="truncate max-w-[130px] sm:max-w-none">{tag}</span>
                             </span>
                             <div className="text-right">
-                              <span className="text-base font-black text-emerald-400 font-mono block tracking-tight">
-                                ₹{srv.totalFee || srv.fee || '1100'}
-                              </span>
-                              <span className="text-[9px] text-slate-500 line-through font-mono">
-                                Cafe: ₹{(Number(srv.totalFee || 1100) + 50)}
-                              </span>
+                              {(() => {
+                                const isDemoSrv =
+                                  process.env.NEXT_PUBLIC_DEMO_MODE === 'true' ||
+                                  Boolean((srv as any).isDemo) ||
+                                  Number((srv as any).totalFee ?? srv.fee ?? 0) === 0;
+                                const displayFee = isDemoSrv
+                                  ? 0
+                                  : Number((srv as any).totalFee ?? srv.fee ?? 1100);
+                                const cafeFee = isDemoSrv ? 0 : displayFee + 50;
+
+                                return (
+                                  <>
+                                    <span className="text-base font-black text-emerald-400 font-mono block tracking-tight">
+                                      ₹{displayFee}
+                                    </span>
+                                    <span className="text-[9px] text-slate-500 line-through font-mono">
+                                      Cafe: ₹{cafeFee}
+                                    </span>
+                                  </>
+                                );
+                              })()}
                             </div>
                           </div>
 

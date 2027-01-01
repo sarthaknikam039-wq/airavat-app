@@ -40,16 +40,36 @@ export async function POST(req: Request) {
 
     const totalFee = govtFee + serviceFee;
 
+    const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
+
     if (
-      !Number.isFinite(totalFee) ||
-      totalFee <= 0 ||
       !Number.isFinite(serviceFee) ||
-      !Number.isFinite(govtFee)
+      !Number.isFinite(govtFee) ||
+      !Number.isFinite(totalFee)
     ) {
       return NextResponse.json(
         { error: 'Invalid service fee configuration.' },
         { status: 400 }
       );
+    }
+
+    if (totalFee <= 0) {
+      if (!isDemoMode) {
+        return NextResponse.json(
+          { error: 'Invalid service fee configuration.' },
+          { status: 400 }
+        );
+      }
+
+      return NextResponse.json({
+        demo: true,
+        orderId: `demo_${Date.now()}`,
+        amount: 0,
+        currency: 'INR',
+        govtFee: 0,
+        serviceFee: 0,
+        totalFee: 0,
+      });
     }
 
     const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
