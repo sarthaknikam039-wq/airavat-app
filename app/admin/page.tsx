@@ -322,7 +322,7 @@ mobile:
       // नवीन लॉगिन झालेल्या सर्व युझर्सचे प्रोफाईल आणणे
       const { data: profList } = await (supabase as any)
         .from('profiles')
-        .select('id, email, full_name, mobile, created_at');
+        .select('id, email, full_name, created_at');
       if (Array.isArray(profList)) {
         setDbProfiles(profList);
       }
@@ -689,8 +689,7 @@ const updateStatusWithReason = async (
             receiver_email: targetEmail,
             message: text
           }
-        ])
-        .select();
+        ]);
 
       if (!error && data && data.length > 0) {
         const inserted = data[0];
@@ -786,7 +785,7 @@ const updateStatusWithReason = async (
         // 2. Chat users table madhil emails
         const { data: dbUsers } = await (supabase as any)
           .from('chat_users')
-          .select('*');
+          .select('email, is_online, is_blocked');
 
         if (dbUsers && Array.isArray(dbUsers)) {
           dbUsers.forEach((u: any) => {
@@ -812,7 +811,7 @@ const updateStatusWithReason = async (
         // 3. Supabase madhun sarv messages aana
         const { data: allMsgs } = await (supabase as any)
           .from('messages')
-          .select('*')
+          .select('id, sender_email, receiver_email, message, created_at')
           .order('created_at', { ascending: true });
 
         if (allMsgs && Array.isArray(allMsgs)) {
@@ -858,9 +857,7 @@ const updateStatusWithReason = async (
     fetchAllAdminChats();
 
     // 1. Automatic 3-second background poll (Ctrl+F5 na dabta live message yeil)
-    const adminPollTimer = setInterval(() => {
-      fetchAllAdminChats();
-    }, 3000);
+    
 
     // 2. Realtime broadcast channel
     const msgSub = (supabase as any)
@@ -882,7 +879,7 @@ const updateStatusWithReason = async (
       .subscribe();
 
     return () => {
-      clearInterval(adminPollTimer);
+      
       (supabase as any).removeChannel(msgSub);
     };
   }, []);
@@ -1449,7 +1446,7 @@ const updateStatusWithReason = async (
                               try {
                                 const { data: profList } = await (supabase as any)
                                   .from('profiles')
-                                  .select('*')
+                                  .select('id, email, full_name, avatar_url')
                                   .ilike('email', targetEmail)
                                   .limit(1);
                                 if (Array.isArray(profList) && profList.length > 0) {
