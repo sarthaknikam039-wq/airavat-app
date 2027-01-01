@@ -1436,9 +1436,10 @@ const [isAdminHelpOpen, setIsAdminHelpOpen] = useState(false);
       try {
         const { data, error } = await (supabase as any)
           .from('messages')
-          .select('*')
+          .select('id, sender_email, receiver_email, message, created_at')
           .or(`sender_email.eq.${targetEmail},receiver_email.eq.${targetEmail}`)
-          .order('created_at', { ascending: true });
+          .order('created_at', { ascending: true })
+          .limit(50);
 
         if (data && !error && typeof setChatMessages === "function") {
           const formatted = data.map((m: any) => ({
@@ -1803,7 +1804,7 @@ const [additionalUploading, setAdditionalUploading] = useState(false);
           usrEmail = localStorage.getItem('airavat_user_email') || '';
         }
 
-        let query = (supabase as any).from('applications').select('*');
+        let query = (supabase as any).from('applications').select('id, req_code, applicant_name, mobile, phone_number, category, service_name, status, progress_percent, total_fee, utr, created_at, details')
 
         if (usrEmail.trim()) {
           query = query.eq('user_email', usrEmail.trim().toLowerCase());
@@ -2581,10 +2582,13 @@ if (found) {
 
     try {
       const { data, error } = await (supabase as any)
-  .from('applications')
-  .select('*')
-  .eq('user_email', currentEmail.trim().toLowerCase())
-  .order('created_at', { ascending: false });
+        .from('applications')
+        .select(
+          'id, req_code, applicant_name, mobile, phone_number, category, service_name, status, progress_percent, total_fee, utr, created_at, details'
+        )
+        .eq('user_email', currentEmail.trim().toLowerCase())
+        .order('created_at', { ascending: false })
+        .limit(30);
 
       if (!error && data && Array.isArray(data)) {
         // Pratyek application cha individual live status merge karne
@@ -2638,8 +2642,30 @@ if (found) {
           table: 'applications',
           filter: `user_email=eq.${sessionUser.email}`
         },
-        () => {
-          loadOrders();
+        (payload: any) => {
+          if (payload.eventType === 'DELETE') {
+            const deletedId = payload.old?.id;
+            setOrders((prev: any[]) =>
+              prev.filter((row) => String(row.id) !== String(deletedId))
+            );
+            return;
+          }
+          const nextRow = payload.new;
+          if (!nextRow?.id) return;
+          setOrders((prev: any[]) => {
+            const idx = prev.findIndex((row) => String(row.id) === String(nextRow.id));
+            if (idx >= 0) {
+              const copy = [...prev];
+              copy[idx] = { ...copy[idx], ...nextRow };
+              return copy;
+            }
+            return [nextRow, ...prev];
+          });
+          setSelectedOrder((prev: any) =>
+            prev && String(prev.id) === String(nextRow.id)
+              ? { ...prev, ...nextRow }
+              : prev
+          );
         }
       )
       .subscribe();
@@ -2655,10 +2681,11 @@ if (found) {
 
     async function loadChat() {
       const { data } = await supabase
-        .from('support_messages') 
-        .select('*')
+        .from('support_messages')
+        .select('id, request_id, sender_type, sender_email, message, created_at')
         .eq('request_id', reqId)
-        .order('created_at', { ascending: true });
+        .order('created_at', { ascending: true })
+        .limit(50);
       if (data) setMessages(data);
     }
     loadChat();
@@ -2737,7 +2764,10 @@ const sendDocsToAdminRow = async (row: any, reqCode: string, docsInput: any[]) =
             ? { name: `Document_${idx + 1}`, url: item, source: 'vault' }
             : {
                 name: item?.name || item?.fileName || item?.file_name || `Document_${idx + 1}`,
-                url: item?.url || item?.secure_url || item?.file_url || item?.data_url || '',
+                url:
+                  typeof item?.url === 'string' && item.url.startsWith('data:')
+                    ? ''
+                    : (item?.url || item?.secure_url || item?.file_url || ''),
                 source: item?.source === 'gallery' ? 'gallery' : 'vault',
                 size: item?.size ?? null,
                 type: item?.type ?? null,

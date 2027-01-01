@@ -125,7 +125,9 @@ function AdminConsole() {
       // थेट क्लाउड सुपबेस (Supabase) मधून सर्व युझर्सचे रिअल अर्ज खेचणे
       const { data: dbApps, error } = await (supabase as any)
         .from('applications')
-        .select('*')
+        .select(
+          'id, req_code, applicant_name, user_name, mobile, mobile_number, phone_number, contact, user_email, applicant_email, service_name, category, gender, govt_fee, service_fee, airavat_fee, total_fee, utr, payment_proof, docs, documents, uploaded_docs, additional_docs, admin_delivery_docs, status, rejection_reason, is_refunded, refund_amount, created_at, details'
+        )
         .order('id', { ascending: false });
 
       if (error) {
@@ -320,7 +322,7 @@ mobile:
       // नवीन लॉगिन झालेल्या सर्व युझर्सचे प्रोफाईल आणणे
       const { data: profList } = await (supabase as any)
         .from('profiles')
-        .select('*');
+        .select('id, email, full_name, mobile, created_at');
       if (Array.isArray(profList)) {
         setDbProfiles(profList);
       }
@@ -503,10 +505,8 @@ const updateStatusWithReason = async (
       const targetApp: any = applications.find((a: any) => String(a.id) === targetId || String(a.dbId) === targetId);
       const exactDbId = targetApp?.dbId || (pureNum ? Number(pureNum) : null);
 
-      const targetAppObj: any = applications.find(
-        (a: any) => String(a.id) === targetId || String(a.dbId) === targetId
-      );
-      const feeVal = parseAppFee(targetAppObj);
+      
+      const feeVal = parseAppFee(targetApp);
       const isRefunded = Boolean(meta?.isRefunded);
       const refundAmount = isRefunded ? (meta?.refundAmount ?? feeVal) : 0;
 
