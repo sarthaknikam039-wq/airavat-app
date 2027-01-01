@@ -28,19 +28,21 @@ export async function POST(req: Request) {
       );
     }
 
-    const serviceFee = Number(
-      service.airavatFee ?? service.ourFee ?? 50
-    );
+    const isDemoMode =
+      process.env.NEXT_PUBLIC_DEMO_MODE === 'true' ||
+      Boolean((service as any).isDemo);
 
-    const govtFee =
-      service.hasDynamicFee &&
-      typeof service.calcGovtFee === 'function'
+    const serviceFee = isDemoMode
+      ? 0
+      : Number(service.airavatFee ?? service.ourFee ?? 50);
+
+    const govtFee = isDemoMode
+      ? 0
+      : service.hasDynamicFee && typeof service.calcGovtFee === 'function'
         ? Number(service.calcGovtFee(gender, category))
         : Number(service.baseGovtFee ?? service.govtFee ?? 0);
 
     const totalFee = govtFee + serviceFee;
-
-    const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
 
     if (
       !Number.isFinite(serviceFee) ||
@@ -61,9 +63,14 @@ export async function POST(req: Request) {
         );
       }
 
+      const demoOrderId = `demo_${Date.now()}`;
+
       return NextResponse.json({
+        success: true,
         demo: true,
-        orderId: `demo_${Date.now()}`,
+        id: demoOrderId,
+        orderId: demoOrderId,
+        order_id: demoOrderId,
         amount: 0,
         currency: 'INR',
         govtFee: 0,
