@@ -2771,35 +2771,64 @@ console.log('DEBUG applicationDocs:', applicationDocs);
         type: doc?.type ?? null,
       }));
 
+     const cleanName =
+        String(custName || '').trim() ||
+        String(sessionUser?.user_metadata?.full_name || '').trim() ||
+        String(sessionUser?.email || '').split('@')[0] ||
+        'Applicant';
+
+      const cleanMobile = String(custMobile || '').trim() || null;
+      const cleanCategory = String(selectedCategoryKey || '').trim() || null;
+      const cleanGender = String(selectedGender || '').trim() || null;
+
+      const safeDocs = normalizedDocs.map((d: any) => ({
+        ...d,
+        url: typeof d?.url === 'string' && d.url.startsWith('data:') ? '' : (d?.url || ''),
+      }));
+
+      const safePaymentProof =
+        typeof paymentProofImage === 'string' && paymentProofImage.startsWith('data:')
+          ? ''
+          : (paymentProofImage || '');
+
+      const cleanDetails = {
+        fullName: cleanName,
+        applicant_name: cleanName,
+        mobile: cleanMobile || '',
+        phone_number: cleanMobile || '',
+        mobile_number: cleanMobile || '',
+        category: cleanCategory || '',
+        gender: cleanGender || '',
+        govtFee: currentGovtFee,
+        serviceFee: currentAiravatFee,
+        totalAmount: totalNumeric,
+        paymentProof: safePaymentProof,
+        docs: safeDocs,
+        documents: safeDocs,
+        uploaded_docs: safeDocs,
+      };
+
       const basePayload: any = {
         req_code: generatedReqCode,
-        applicant_name: custName.trim() || sessionUser?.user_metadata?.full_name || sessionUser?.email?.split('@')[0] || 'Applicant',
-        mobile: custMobile.trim() || '-',
+        applicant_name: cleanName,
+        mobile: cleanMobile,
+        phone_number: cleanMobile,
+        mobile_number: cleanMobile,
         user_email: sessionUser.email.trim().toLowerCase(),
         service_name: serviceName || selectedService?.name || 'शासकीय सेवा',
-        category: selectedCategoryKey || '-',
-        gender: selectedGender || '-',
+        category: cleanCategory,
+        gender: cleanGender,
         govt_fee: currentGovtFee,
         service_fee: currentAiravatFee,
         total_fee: `₹${totalNumeric}`,
         utr: extraMeta?.utr || utrNumber.trim() || '-',
-        payment_proof: paymentProofImage || '',
-        docs: normalizedDocs,
-        documents: normalizedDocs,
-        uploaded_docs: normalizedDocs,
+        payment_proof: safePaymentProof,
+        docs: safeDocs,
+        documents: safeDocs,
+        uploaded_docs: safeDocs,
         status: 'Submitted',
         progress_percent: 20,
-        details: {
-          category: selectedCategoryKey || '-',
-          gender: selectedGender || '-',
-          govtFee: currentGovtFee,
-          serviceFee: currentAiravatFee,
-          totalAmount: totalNumeric,
-          paymentProof: paymentProofImage || '',
-          docs: normalizedDocs,
-          documents: normalizedDocs,
-          uploaded_docs: normalizedDocs,
-        }
+        details: cleanDetails,
       };
 
       const { data, error } = await supabase
