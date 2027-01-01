@@ -5478,6 +5478,7 @@ if (currentStatus === 'Payment Successful' || currentStatus === 'Submitted') {
               )}
 
               {formStep === 4 && (
+                
                 <div className="space-y-4 pb-24">
                   <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                     <div className="flex items-center gap-2">
@@ -5557,6 +5558,7 @@ if (currentStatus === 'Payment Successful' || currentStatus === 'Submitted') {
                       </button>
                     </div>
                   ) : (
+                    
                     <>
                       <div className="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-2">
                         <div className="text-xs font-semibold text-slate-300 flex justify-between">
@@ -5589,27 +5591,41 @@ if (currentStatus === 'Payment Successful' || currentStatus === 'Submitted') {
                           </div>
                         )}
 
-                        {!isPaymentVerified ? (
-                          <button
-                            type="button"
-                            disabled={isRzpPaying}
-                            onClick={handleStartRazorpayPayment}
-                            className="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-black text-sm shadow-lg shadow-cyan-500/25 transition-all cursor-pointer disabled:opacity-60"
-                          >
-                            {isRzpPaying
-                              ? (lang === 'en' ? '⏳ Processing Payment...' : lang === 'hi' ? '⏳ भुगतान प्रक्रिया जारी...' : '⏳ पेमेंट प्रक्रिया सुरू आहे...')
-                              : `💳 Pay ₹${activeTotalFee} Securely →`}
-                          </button>
-                        ) : (
-                          <div className="p-3 rounded-xl bg-emerald-950/60 border border-emerald-500/50 text-emerald-300 text-xs font-bold space-y-1">
-                            <div>
-                              {lang === 'en' ? '✅ Payment Successful!' : lang === 'hi' ? '✅ भुगतान सफल!' : '✅ पेमेंट यशस्वी!'}
-                            </div>
-                            <div className="text-[11px] font-mono text-emerald-200/90">
-                              Payment ID: {rzpPaymentId}
-                            </div>
-                          </div>
-                        )}
+        {Boolean(isDemoForm && Number(activeTotalFee ?? 0) <= 0) ? (
+  <button
+    type="button"
+    disabled={paymentState === 'VERIFYING'}
+    onClick={() => {
+      setRzpPaymentId(`DEMO-${Date.now()}`);
+      setRzpStatus('PAID');
+    }}
+    className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm shadow-lg shadow-emerald-500/25 transition-all cursor-pointer disabled:opacity-60"
+  >
+    {Boolean(rzpPaymentId)
+      ? '✅ Demo Ready (₹0) — खालील Submit दाबा'
+      : '⚡ Demo Submit Unlock (₹0)'}
+  </button>
+) : !isPaymentVerified ? (
+  <button
+    type="button"
+    disabled={isRzpPaying}
+    onClick={handleStartRazorpayPayment}
+    className="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-black text-sm shadow-lg shadow-cyan-500/25 transition-all cursor-pointer disabled:opacity-60"
+  >
+    {isRzpPaying
+      ? (lang === 'en' ? '⏳ Processing Payment...' : lang === 'hi' ? '⏳ भुगतान प्रक्रिया जारी...' : '⏳ पेमेंट प्रक्रिया सुरू आहे...')
+      : `💳 Pay ₹${activeTotalFee} Securely →`}
+  </button>
+) : (
+  <div className="p-3 rounded-xl bg-emerald-950/60 border border-emerald-500/50 text-emerald-300 text-xs font-bold space-y-1">
+    <div>
+      {lang === 'en' ? '✅ Payment Successful!' : lang === 'hi' ? '✅ भुगतान सफल!' : '✅ पेमेंट यशस्वी!'}
+    </div>
+    <div className="text-[11px] font-mono text-emerald-200/90">
+      Payment ID: {rzpPaymentId}
+    </div>
+  </div>
+)}
 
                         {rzpStatus === 'FAILED' && (
                           <div className="p-2.5 rounded-xl bg-rose-950/60 border border-rose-700/70 text-rose-300 text-xs font-semibold">
