@@ -126,7 +126,7 @@ function AdminConsole() {
       const { data: dbApps, error } = await (supabase as any)
         .from('applications')
         .select(
-          'id, req_code, applicant_name, user_name, mobile, mobile_number, phone_number, contact, user_email, applicant_email, service_name, category, gender, govt_fee, service_fee, airavat_fee, total_fee, utr, payment_proof, docs, documents, uploaded_docs, additional_docs, admin_delivery_docs, status, rejection_reason, is_refunded, refund_amount, created_at, details'
+          'id, created_at, applicant_name, service_name, status, total_fee, govt_fee, service_fee, refund_amount, documents, additional_docs, req_code, details, utr, mobile, category, gender, user_email, docs, uploaded_docs, rejection_reason, is_refunded'
         )
         .order('id', { ascending: false });
 
