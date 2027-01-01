@@ -5394,31 +5394,19 @@ if (currentStatus === 'Payment Successful' || currentStatus === 'Submitted') {
                     </button>
                     <button
   type="button"
-  onClick={() => {
-  const reqList: string[] =
-    (selectedService?.docs?.[language || lang]) ||
-    (selectedService?.docs?.en) ||
-    [];
-  const pickedNames = (selectedDocs || []).map((d: any) =>
-    String(typeof d === 'string' ? d : d?.name || '').toLowerCase()
-  );
-  const missing = getMissingFormDocs(reqList, {}).filter((docName) => {
-    const key = docName.toLowerCase();
-    return !pickedNames.some((p) => p.includes(key) || key.includes(p));
-  });
-
-  if (missing.length > 0) {
-    const curLang = language || lang;
-    return alert(
-      curLang === 'en'
-        ? `Please attach all required documents: ${missing.join(', ')}`
-        : curLang === 'hi'
-        ? `कृपया सभी आवश्यक दस्तावेज़ जोड़ें: ${missing.join(', ')}`
-        : `कृपया सर्व आवश्यक कागदपत्रे जोडा: ${missing.join(', ')}`
-    );
-  }
-  setFormStep(4);
-}}
+ onClick={() => {
+    if (selectedDocs.length === 0) {
+      const curLang = language || lang;
+      return alert(
+        (language || lang) === 'en'
+          ? 'Please attach at least 1 document from Vault or Gallery!'
+          : (language || lang) === 'hi'
+          ? 'कृपया आवेदन के लिए कम से कम 1 दस्तावेज़ वॉल्ट या गैलरी से जोड़ें!'
+          : 'कृपया अर्जासाठी किमान १ कागदपत्र व्हॉल्ट किंवा गॅलरीमधून जोडा!'
+      );
+    }
+    setFormStep(4);
+  }}
   className="flex-2 py-2.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs rounded-xl shadow-lg shadow-cyan-500/25 cursor-pointer transition-all disabled:opacity-50"
 >
   {(language || lang) === 'en'
