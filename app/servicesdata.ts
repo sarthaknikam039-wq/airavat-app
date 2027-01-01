@@ -476,3 +476,51 @@ export const AIRAVAT_CITIZEN_SERVICES: any[] = [
 ];
 // Combined 20 Services
 export const AIRAVAT_ALL_20_SERVICES = [...AIRAVAT_STUDENT_SERVICES, ...AIRAVAT_CITIZEN_SERVICES];
+export const DEMO_SINGLE_FORM: any[] = [
+  {
+    id: 'cie-ta-demo',
+    category: 'student',
+    isDemo: true,
+    title: {
+      mr: 'TA-1 / TA-2 / CIE-1 / CIE-2 डेमो फॉर्म',
+      hi: 'TA-1 / TA-2 / CIE-1 / CIE-2 डेमो फॉर्म',
+      en: 'TA-1 / TA-2 / CIE-1 / CIE-2 Demo Form'
+    },
+    desc: {
+      mr: 'डेमो परीक्षा सबमिशन अर्ज (₹0)',
+      hi: 'डेमो परीक्षा सबमिशन फॉर्म (₹0)',
+      en: 'Demo Assessment Submission Form (₹0)'
+    },
+    portal: 'https://airavat-app.vercel.app/',
+    duration: { mr: '1 दिवस', hi: '1 दिन', en: '1 Day' },
+    airavatFee: 0,
+    baseGovtFee: 0,
+    docs: {
+      mr: ['TA-1', 'TA-2', 'CIE-1', 'CIE-2'],
+      hi: ['TA-1', 'TA-2', 'CIE-1', 'CIE-2'],
+      en: ['TA-1', 'TA-2', 'CIE-1', 'CIE-2']
+    },
+    instructions: {
+      mr: [
+        'चार / लिहिलेली शीट स्पष्ट स्कॅन करून अपलोड करा.',
+        'TA-1, TA-2, CIE-1 आणि CIE-2 चे नाव/विषय व्यवस्थित तपासा.',
+        'हा डेमो फॉर्म असल्यामुळे कोणतेही शुल्क आकारले जाणार नाही.'
+      ],
+      hi: [
+        'चार / लिखी हुई शीट साफ स्कैन करके अपलोड करें.',
+        'TA-1, TA-2, CIE-1 और CIE-2 का विवरण सही जांचें.',
+        'यह डेमो फॉर्म है, इसलिए शुल्क ₹0 रहेगा.'
+      ],
+      en: [
+        'Scan and upload the char / written sheet clearly.',
+        'Verify TA-1, TA-2, CIE-1, and CIE-2 details before submit.',
+        'Demo form with ₹0 fee.'
+      ]
+    }
+  }
+];
+
+export const ACTIVE_SERVICES: any[] =
+  process.env.NEXT_PUBLIC_DEMO_MODE === 'true'
+    ? DEMO_SINGLE_FORM
+    : AIRAVAT_ALL_20_SERVICES;

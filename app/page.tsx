@@ -1,4 +1,5 @@
 ﻿'use client';
+import { compressAnyFile, getMissingFormDocs } from '../lib/docUploadHelper';
 import { useState, useEffect, useCallback } from 'react';
 import { AVAILABLE_DOCS, AIRAVAT_STUDENT_SERVICES, AIRAVAT_CITIZEN_SERVICES, AIRAVAT_ALL_20_SERVICES } from './servicesdata';
 import { useRouter } from 'next/navigation';
@@ -1382,7 +1383,7 @@ const handleDeleteAdditionalDoc = async (doc: any) => {
           documents: finalDocList,
           docs: finalDocList,
           uploaded_docs: finalDocList
-        },
+        },  
         created_at: new Date().toISOString()
       };
 
@@ -1923,6 +1924,7 @@ const [additionalUploading, setAdditionalUploading] = useState(false);
   const [selectedServicePreview, setSelectedServicePreview] = useState<any>(null);
 
   const selectedService = selectedServicePreview;
+  const isDemoForm = Boolean(selectedService?.isDemo);
   const language = lang;
 
   const getDynamicGovtFee = () => {
@@ -5393,18 +5395,30 @@ if (currentStatus === 'Payment Successful' || currentStatus === 'Submitted') {
                     <button
   type="button"
   onClick={() => {
-    if (selectedDocs.length === 0) {
-      const curLang = language || lang;
-      return alert(
-        (language || lang) === 'en'
-          ? 'Please attach at least 1 document from Vault or Gallery!'
-          : (language || lang) === 'hi'
-          ? 'कृपया आवेदन के लिए कम से कम 1 दस्तावेज़ वॉल्ट या गैलरी से जोड़ें!'
-          : 'कृपया अर्जासाठी किमान १ कागदपत्र व्हॉल्ट किंवा गॅलरीमधून जोडा!'
-      );
-    }
-    setFormStep(4);
-  }}
+  const reqList: string[] =
+    (selectedService?.docs?.[language || lang]) ||
+    (selectedService?.docs?.en) ||
+    [];
+  const pickedNames = (selectedDocs || []).map((d: any) =>
+    String(typeof d === 'string' ? d : d?.name || '').toLowerCase()
+  );
+  const missing = getMissingFormDocs(reqList, {}).filter((docName) => {
+    const key = docName.toLowerCase();
+    return !pickedNames.some((p) => p.includes(key) || key.includes(p));
+  });
+
+  if (missing.length > 0) {
+    const curLang = language || lang;
+    return alert(
+      curLang === 'en'
+        ? `Please attach all required documents: ${missing.join(', ')}`
+        : curLang === 'hi'
+        ? `कृपया सभी आवश्यक दस्तावेज़ जोड़ें: ${missing.join(', ')}`
+        : `कृपया सर्व आवश्यक कागदपत्रे जोडा: ${missing.join(', ')}`
+    );
+  }
+  setFormStep(4);
+}}
   className="flex-2 py-2.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs rounded-xl shadow-lg shadow-cyan-500/25 cursor-pointer transition-all disabled:opacity-50"
 >
   {(language || lang) === 'en'
@@ -5515,13 +5529,19 @@ if (currentStatus === 'Payment Successful' || currentStatus === 'Submitted') {
 
                       {/* AIRAVAT Automatic Razorpay Payment Gateway */}
                       <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-3 text-center">
-                        <div className="text-xs font-semibold text-slate-300">
-                          {(language || lang) === 'en'
-                            ? 'Pay securely via UPI, GPay, PhonePe, Paytm, Card or Net Banking:'
-                            : (language || lang) === 'hi'
-                            ? 'UPI, GPay, PhonePe, Paytm, कार्ड या नेट बैंकिंग से सुरक्षित भुगतान करें:'
-                            : 'UPI, GPay, PhonePe, Paytm, कार्ड किंवा नेट बँकिंगने सुरक्षित पेमेंट करा:'}
-                        </div>
+                        {isDemoForm && activeTotalFee <= 0 ? (
+                          <div className="text-xs font-bold text-emerald-400">
+                            डेमो / झिरो-फी सबमिशन (₹0) — Razorpay शिवाय पुढे जाण्यासाठी खाली क्लिक करा
+                          </div>
+                        ) : (
+                          <div className="text-xs font-semibold text-slate-300">
+                            {(language || lang) === 'en'
+                              ? 'Pay securely via UPI, GPay, PhonePe, Paytm, Card or Net Banking:'
+                              : (language || lang) === 'hi'
+                              ? 'UPI, GPay, PhonePe, Paytm, कार्ड या नेट बैंकिंग से सुरक्षित भुगतान करें:'
+                              : 'UPI, GPay, PhonePe, Paytm, कार्ड किंवा नेट बँकिंगने सुरक्षित पेमेंट करा:'}
+                          </div>
+                        )}
 
                         {!isPaymentVerified ? (
                           <button
@@ -5720,8 +5740,8 @@ const serviceTitle =
         user_email: userEmail,
         service_name: finalApp.serviceName,
         mobile: finalApp.mobile,
-        total_fee: String(finalApp.totalFee || '50'),
-        fee: activeTotalFee || 50,
+        total_fee: String(activeTotalFee ?? 0),
+        fee: Number(activeTotalFee ?? 0),
         utr: rzpPaymentId,
         utr_number: rzpPaymentId,
         status: 'Pending',
