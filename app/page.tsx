@@ -1339,9 +1339,17 @@ const handleDeleteAdditionalDoc = async (doc: any) => {
 
       const payload = {
         req_code: curReqCode,
-        applicant_name: newApp?.applicantName || custName || 'Customer',
-        user_name: newApp?.applicantName || custName || 'Customer',
-        mobile: newApp?.mobile || custMobile || '-',
+        applicant_name:
+          String(newApp?.applicantName || custName || '').trim() ||
+          String(curEmail || '').split('@')[0] ||
+          'Applicant',
+        user_name:
+          String(newApp?.applicantName || custName || '').trim() ||
+          String(curEmail || '').split('@')[0] ||
+          'Applicant',
+        mobile: String(newApp?.mobile || custMobile || '').trim() || null,
+        phone_number: String(newApp?.mobile || custMobile || '').trim() || null,
+        mobile_number: String(newApp?.mobile || custMobile || '').trim() || null,
         user_email: curEmail.trim().toLowerCase(),
         service_name: newApp?.serviceName || selectedService?.name || 'Govt Form Service',
         gender: curGen,
@@ -1358,6 +1366,12 @@ const handleDeleteAdditionalDoc = async (doc: any) => {
         status: 'Submitted',
         details: {
           ...newApp,
+          fullName:
+            String(newApp?.applicantName || custName || '').trim() ||
+            String(curEmail || '').split('@')[0] ||
+            'Applicant',
+          mobile: String(newApp?.mobile || custMobile || '').trim() || '',
+          phone_number: String(newApp?.mobile || custMobile || '').trim() || '',
           gender: curGen,
           category: curCat,
           govtFee: calcGovt,
