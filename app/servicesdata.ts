@@ -474,8 +474,7 @@ export const AIRAVAT_CITIZEN_SERVICES: any[] = [
     }
   }
 ];
-// Combined 20 Services
-export const AIRAVAT_ALL_20_SERVICES = [...AIRAVAT_STUDENT_SERVICES, ...AIRAVAT_CITIZEN_SERVICES];
+// Demo Single Form (₹0)
 export const DEMO_SINGLE_FORM: any[] = [
   {
     id: 'cie-ta-demo',
@@ -520,7 +519,16 @@ export const DEMO_SINGLE_FORM: any[] = [
   }
 ];
 
-export const ACTIVE_SERVICES: any[] =
+// Combined 20 Services (Base)
+const ALL_20_SERVICES_BASE = [
+  ...AIRAVAT_STUDENT_SERVICES,
+  ...AIRAVAT_CITIZEN_SERVICES,
+];
+
+// Ekach export — app/page.tsx madhe kahi hi nav badlaychi garaj nahi
+export const AIRAVAT_ALL_20_SERVICES: any[] =
   process.env.NEXT_PUBLIC_DEMO_MODE === 'true'
     ? DEMO_SINGLE_FORM
-    : AIRAVAT_ALL_20_SERVICES;
+    : ALL_20_SERVICES_BASE;
+
+export const ACTIVE_SERVICES: any[] = AIRAVAT_ALL_20_SERVICES;

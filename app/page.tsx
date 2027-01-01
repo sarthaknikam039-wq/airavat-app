@@ -1,5 +1,5 @@
 ﻿'use client';
-import { compressAnyFile, getMissingFormDocs } from '../lib/docUploadHelper';
+import { getPdfSlideUrls, validateDocSize } from '@/lib/docUploadHelper';
 import { useState, useEffect, useCallback } from 'react';
 import { AVAILABLE_DOCS, AIRAVAT_STUDENT_SERVICES, AIRAVAT_CITIZEN_SERVICES, AIRAVAT_ALL_20_SERVICES } from './servicesdata';
 import { useRouter } from 'next/navigation';
@@ -842,9 +842,18 @@ const handleGalleryUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
 
   const files = Array.from(fileList);
 
+  const MAX_PDF_BYTES = 20 * 1024 * 1024;
+  const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+
   for (let i = 0; i < files.length; i++) {
-    if (files[i].size > 10 * 1024 * 1024) {
-      alert(`"${files[i].name}" 10MB पेक्षा मोठी आहे. कृपया लहान file निवडा.`);
+    const f = files[i];
+    const isPdf =
+      f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf');
+    const maxBytes = isPdf ? MAX_PDF_BYTES : MAX_IMAGE_BYTES;
+    const maxLabel = isPdf ? '20MB' : '10MB';
+
+    if (f.size > maxBytes) {
+      alert(`"${f.name}" ${maxLabel} पेक्षा मोठी आहे. कृपया लहान file निवडा.`);
       e.target.value = '';
       return;
     }
@@ -5394,17 +5403,51 @@ if (currentStatus === 'Payment Successful' || currentStatus === 'Submitted') {
                     </button>
                     <button
   type="button"
- onClick={() => {
-    if (selectedDocs.length === 0) {
-      const curLang = language || lang;
+  onClick={() => {
+    const docsArr = Array.isArray(selectedDocs) ? selectedDocs : [];
+    const curLang = language || lang;
+
+    if (docsArr.length === 0) {
       return alert(
-        (language || lang) === 'en'
+        curLang === 'en'
           ? 'Please attach at least 1 document from Vault or Gallery!'
-          : (language || lang) === 'hi'
+          : curLang === 'hi'
           ? 'कृपया आवेदन के लिए कम से कम 1 दस्तावेज़ वॉल्ट या गैलरी से जोड़ें!'
           : 'कृपया अर्जासाठी किमान १ कागदपत्र व्हॉल्ट किंवा गॅलरीमधून जोडा!'
       );
     }
+
+    let photoCount = 0;
+    let pdfCount = 0;
+
+    for (const item of docsArr) {
+      const name = String(typeof item === 'string' ? item : item?.name || '').toLowerCase();
+      const type = String(typeof item === 'object' ? item?.type || '' : '').toLowerCase();
+      const isPdf = type === 'application/pdf' || name.endsWith('.pdf');
+      if (isPdf) pdfCount += 1;
+      else photoCount += 1;
+    }
+
+    if (photoCount > 10) {
+      return alert(
+        curLang === 'en'
+          ? 'Maximum 10 photos allowed!'
+          : curLang === 'hi'
+          ? 'अधिकतम 10 फोटो की अनुमति है!'
+          : 'कमाल १० फोटो अनुमत आहेत!'
+      );
+    }
+
+    if (pdfCount > 20) {
+      return alert(
+        curLang === 'en'
+          ? 'Maximum 20 PDFs allowed!'
+          : curLang === 'hi'
+          ? 'अधिकतम 20 PDF की अनुमति है!'
+          : 'कमाल २० PDF अनुमत आहेत!'
+      );
+    }
+
     setFormStep(4);
   }}
   className="flex-2 py-2.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs rounded-xl shadow-lg shadow-cyan-500/25 cursor-pointer transition-all disabled:opacity-50"

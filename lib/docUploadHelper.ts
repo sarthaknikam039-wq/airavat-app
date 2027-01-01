@@ -1,4 +1,6 @@
-const MAX_IMAGE_BYTES = 500 * 1024; // 500 KB
+export const MAX_IMAGE_TARGET_BYTES = 500 * 1024; // 500 KB target for images
+export const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB upload cap for images
+export const MAX_PDF_BYTES = 20 * 1024 * 1024; // 20 MB upload cap for PDFs
 
 function loadImage(file: File): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -16,13 +18,43 @@ function loadImage(file: File): Promise<HTMLImageElement> {
   });
 }
 
+export function isPdfFile(file: File | { name?: string; type?: string }): boolean {
+  const type = String(file?.type || '').toLowerCase();
+  const name = String(file?.name || '').toLowerCase();
+  return type === 'application/pdf' || name.endsWith('.pdf');
+}
+
+export function validateDocSize(file: File): { ok: boolean; reason?: string } {
+  if (isPdfFile(file)) {
+    if (file.size > MAX_PDF_BYTES) {
+      return { ok: false, reason: `"${file.name}" 20 MB peksa motthi PDF aahe.` };
+    }
+    return { ok: true };
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    return { ok: false, reason: `"${file.name}" 10 MB peksa motthi file aahe.` };
+  }
+  return { ok: true };
+}
+
+export function getPdfSlideUrls(pdfUrl: string, pages = 6): string[] {
+  if (!pdfUrl) return [];
+  const clean = pdfUrl.split('?')[0];
+  if (!clean.toLowerCase().endsWith('.pdf') || !clean.includes('/upload/')) {
+    return [];
+  }
+  const base = clean.replace(/\.pdf$/i, '');
+  return Array.from({ length: pages }, (_, i) =>
+    base.replace('/upload/', `/upload/pg_${i + 1},f_jpg,q_auto,w_1200/`)
+  );
+}
+
 export async function compressAnyFile(file: File): Promise<{
   file: File;
   isPdf: boolean;
   wasCompressed: boolean;
 }> {
-  const isPdf =
-    file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+  const isPdf = isPdfFile(file);
 
   // PDF la block karaycha nahi; direct upload la pathvaycha
   if (isPdf) {
@@ -30,7 +62,7 @@ export async function compressAnyFile(file: File): Promise<{
   }
 
   // Photo aadhich 500 KB khali asel tar tasach thev
-  if (file.size <= MAX_IMAGE_BYTES) {
+  if (file.size <= MAX_IMAGE_TARGET_BYTES) {
     return { file, isPdf: false, wasCompressed: false };
   }
 
@@ -62,7 +94,7 @@ export async function compressAnyFile(file: File): Promise<{
       canvas.toBlob(res, 'image/jpeg', quality)
     );
 
-    if (blob && blob.size <= MAX_IMAGE_BYTES) break;
+    if (blob && blob.size <= MAX_IMAGE_TARGET_BYTES) break;
 
     if (quality > 0.45) {
       quality -= 0.1;
@@ -93,7 +125,6 @@ export function getMissingFormDocs(
   uploadedMap: Record<string, any>
 ): string[] {
   return requiredDocs.filter((docName) => {
-    // "(लागू असल्यास)" / "(if applicable)" / "(Optional)" asel tar optional thev
     const lower = docName.toLowerCase();
     const isOptional =
       lower.includes('if applicable') ||
