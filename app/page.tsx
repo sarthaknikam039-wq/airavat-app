@@ -2193,9 +2193,16 @@ if (found) {
       });
       const orderData = await orderRes.json();
 
-      if (!orderData.orderId) {
-        alert(lang === 'en' ? 'Could not create payment order.' : 'पेमेंट ऑर्डर तयार करता आली नाही.');
+      if (!orderRes.ok || !orderData.orderId) {
+        console.error('RAZORPAY CREATE ORDER FAILED:', orderData);
+
+        alert(
+          'Payment Order Error: ' +
+          (orderData?.error || orderData?.message || `HTTP ${orderRes.status}`)
+        );
+
         setIsRzpPaying(false);
+        setRzpStatus('FAILED');
         return;
       }
 

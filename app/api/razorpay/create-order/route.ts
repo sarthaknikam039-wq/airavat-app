@@ -1,47 +1,99 @@
 import { NextResponse } from 'next/server';
 import Razorpay from 'razorpay';
+import { AIRAVAT_ALL_20_SERVICES } from '../../../servicesdata';
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const amount = Number(body.amount);
 
-    if (!amount || amount <= 0) {
+    const serviceId = String(body?.serviceId || '').trim();
+    const gender = String(body?.gender || '').trim().toLowerCase();
+    const category = String(body?.category || '').trim().toLowerCase();
+
+    if (!serviceId) {
       return NextResponse.json(
-        { error: 'Valid amount is required.' },
+        { error: 'Service is required.' },
         { status: 400 }
       );
     }
 
+    const service = AIRAVAT_ALL_20_SERVICES.find(
+      (item: any) => String(item.id) === serviceId
+    );
+
+    if (!service) {
+      return NextResponse.json(
+        { error: 'Invalid service selected.' },
+        { status: 400 }
+      );
+    }
+
+    const serviceFee = Number(
+      service.airavatFee ?? service.ourFee ?? 50
+    );
+
+    const govtFee =
+      service.hasDynamicFee &&
+      typeof service.calcGovtFee === 'function'
+        ? Number(service.calcGovtFee(gender, category))
+        : Number(service.baseGovtFee ?? service.govtFee ?? 0);
+
+    const totalFee = govtFee + serviceFee;
+
+    if (
+      !Number.isFinite(totalFee) ||
+      totalFee <= 0 ||
+      !Number.isFinite(serviceFee) ||
+      !Number.isFinite(govtFee)
+    ) {
+      return NextResponse.json(
+        { error: 'Invalid service fee configuration.' },
+        { status: 400 }
+      );
+    }
+
+    const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+    const keySecret = process.env.RAZORPAY_KEY_SECRET;
+
+    if (!keyId || !keySecret) {
+      console.error('Razorpay environment variables are missing.');
+
+      return NextResponse.json(
+        { error: 'Payment gateway is not configured.' },
+        { status: 500 }
+      );
+    }
+
     const razorpay = new Razorpay({
-      key_id: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID!,
-      key_secret: process.env.RAZORPAY_KEY_SECRET!,
+      key_id: keyId,
+      key_secret: keySecret,
     });
 
-    const options = {
-      amount: Math.round(amount * 100), // रुपये -> पैसे
+    const order = await razorpay.orders.create({
+      amount: Math.round(totalFee * 100),
       currency: 'INR',
-      receipt: `receipt_${Date.now()}`,
-    };
+      receipt: `ARV_${Date.now()}`,
+    });
 
-    const order = await razorpay.orders.create(options);
+    return NextResponse.json({
+      success: true,
+      id: order.id,
+      orderId: order.id,
+      order_id: order.id,
+      amount: order.amount,
+      currency: order.currency,
+      govtFee,
+      serviceFee,
+      totalFee,
+    });
+  } catch (error: any) {
+    console.error('Razorpay Order Error:', error);
 
     return NextResponse.json(
       {
-        success: true,
-        id: order.id,
-        orderId: order.id,
-        order_id: order.id,
-        amount: order.amount,
-        currency: order.currency,
-        order,
+        success: false,
+        error: error?.message || 'Failed to create Razorpay order.',
       },
-      { status: 200 }
-    );
-  } catch (error) {
-    console.error('Razorpay Order Error:', error);
-    return NextResponse.json(
-      { error: 'Failed to create Razorpay order' },
       { status: 500 }
     );
   }
