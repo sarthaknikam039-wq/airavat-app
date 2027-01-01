@@ -2066,6 +2066,21 @@ useEffect(() => {
       
 if (found) {
   const serviceKey = String(found.id);
+
+  // Restore Step 2 Applicant Information
+  try {
+    const savedApplicantRaw = localStorage.getItem(
+      `airavat_applicant_info_${serviceKey}`
+    );
+
+    const savedApplicantInfo = JSON.parse(savedApplicantRaw || '{}');
+
+    setCustName(String(savedApplicantInfo?.name || ''));
+    setCustMobile(String(savedApplicantInfo?.mobile || ''));
+  } catch (err) {
+    console.error('APPLICANT_INFO_RESTORE_ERROR:', err);
+  }
+
   let savedDocs: any[] = [];
 
   try {
@@ -2170,7 +2185,11 @@ if (found) {
       const orderRes = await fetch('/api/razorpay/create-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amount: activeTotalFee, receiptId: `ARV_${Date.now()}` }),
+        body: JSON.stringify({
+  serviceId: String(selectedServicePreview?.id || ''),
+  gender: selectedGender,
+  category: selectedCategoryKey,
+}),
       });
       const orderData = await orderRes.json();
 
@@ -2183,10 +2202,10 @@ if (found) {
       if (typeof window !== 'undefined') {
         localStorage.setItem('airavat_pending_order_id', orderData.orderId);
         localStorage.setItem('airavat_pending_time', String(Date.now()));
-        if (typeof window !== 'undefined') {
-  localStorage.setItem('airavat_pending_order_id', orderData.orderId);
-  localStorage.setItem('airavat_pending_service_id', String(selectedServicePreview?.id || ''));
-}
+        localStorage.setItem(
+          'airavat_pending_service_id',
+          String(selectedServicePreview?.id || '')
+        );
       }
 
       const verifyOrderOnServer = async (orderId: string, maxRetries = 4) => {
@@ -2733,11 +2752,22 @@ const sendDocsToAdminRow = async (row: any, reqCode: string, docsInput: any[]) =
         },
       });
 
+      let updateResult: any;
+
       if (row?.id) {
-        await q.eq('id', row.id);
+        updateResult = await q.eq('id', row.id);
       } else if (reqCode) {
-        await q.eq('req_code', reqCode);
+        updateResult = await q.eq('req_code', reqCode);
+      } else {
+        throw new Error('Application row ID आणि request code दोन्ही उपलब्ध नाहीत.');
       }
+
+      if (updateResult?.error) {
+        console.error('ADMIN DOCUMENT UPDATE FAILED:', updateResult.error);
+        throw updateResult.error;
+      }
+
+      console.log('ADMIN DOCUMENT UPDATE RESULT:', updateResult?.data);
     } catch (err) {
       console.error('SEND_DOCS_TO_ADMIN_ERROR:', err);
     }
@@ -2750,12 +2780,37 @@ const sendDocsToAdminRow = async (row: any, reqCode: string, docsInput: any[]) =
       const currentGovtFee = typeof getDynamicGovtFee === 'function' ? getDynamicGovtFee() : (selectedService?.baseGovtFee ?? selectedService?.govtFee ?? 0);
       const currentAiravatFee = activeAiravatFee || 100;
       const totalNumeric = Number(currentGovtFee) + Number(currentAiravatFee);
+const serviceKey = String(
+  selectedServicePreview?.id || selectedService?.id || ''
+);
+
+let savedDocsFromStorage: any[] = [];
+
+try {
+  if (typeof window !== 'undefined' && serviceKey) {
+    const storedDocs = localStorage.getItem(
+      `airavat_selected_docs_${serviceKey}`
+    );
+
+    if (storedDocs) {
+      const parsedDocs = JSON.parse(storedDocs);
+      if (Array.isArray(parsedDocs)) {
+        savedDocsFromStorage = parsedDocs;
+      }
+    }
+  }
+} catch (storageError) {
+  console.error('DOCUMENT_RESTORE_ERROR:', storageError);
+}
+
 const applicationDocs =
   Array.isArray(selectedDocs) && selectedDocs.length > 0
     ? selectedDocs
-    : Array.isArray(attachedFilesList)
+    : Array.isArray(attachedFilesList) && attachedFilesList.length > 0
     ? attachedFilesList
-    : [];
+    : savedDocsFromStorage;
+
+console.log('FINAL DOCUMENTS BEFORE SUBMIT:', applicationDocs);
 console.log('DEBUG applicationDocs:', applicationDocs);
       const normalizedDocs = applicationDocs.map((doc: any, idx: number) => ({
         name: doc?.name || doc?.fileName || doc?.file_name || `Document_${idx + 1}`,
@@ -3562,15 +3617,21 @@ console.log('DEBUG applicationDocs:', applicationDocs);
 {(() => {
   const docs = getAdditionalDocs(selectedOrder);
 
-  const originalDocsRaw =
-    selectedOrder?.documents ||
-    selectedOrder?.docs ||
-    selectedOrder?.details?.documents ||
-    [];
+  const originalDocsRaw = [
+  selectedOrder?.documents,
+  selectedOrder?.docs,
+  selectedOrder?.uploaded_docs,
+  selectedOrder?.uploadedDocs,
+  selectedOrder?.details?.documents,
+  selectedOrder?.details?.docs,
+  selectedOrder?.details?.uploaded_docs,
+].find(
+  (item: any) => Array.isArray(item) && item.length > 0
+) || [];
 
-  const originalDocs = Array.isArray(originalDocsRaw)
-    ? originalDocsRaw
-    : [];
+const originalDocs = Array.isArray(originalDocsRaw)
+  ? originalDocsRaw
+  : [];
 
   const vault = Array.isArray(vaultDocsForForm) ? vaultDocsForForm : [];
 
@@ -5057,18 +5118,33 @@ if (currentStatus === 'Payment Successful' || currentStatus === 'Submitted') {
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        if (!custName.trim() || custMobile.trim().length < 10) {
-                          return alert(
-                            (language || lang) === 'en'
-                              ? 'Please enter your full name and a valid 10-digit mobile number!'
-                              : (language || lang) === 'hi'
-                              ? 'कृपया पूरा नाम और 10 अंकों का मोबाइल नंबर दर्ज करें!'
-                              : 'कृपया पूर्ण नाव आणि 10-अंकी मोबाईल नंबर टाका!'
-                          );
-                        }
-                        setFormStep(3);
-                      }}
+                     onClick={() => {
+  if (!custName.trim() || custMobile.trim().length !== 10) {
+    return alert(
+      (language || lang) === 'en'
+        ? 'Please enter your full name and a valid 10-digit mobile number!'
+        : (language || lang) === 'hi'
+        ? 'कृपया पूरा नाम और 10 अंकों का मोबाइल नंबर दर्ज करें!'
+        : 'कृपया पूर्ण नाव आणि 10-अंकी मोबाईल नंबर टाका!'
+    );
+  }
+
+  try {
+    const serviceKey = String(selectedServicePreview?.id || 'default');
+
+    localStorage.setItem(
+      `airavat_applicant_info_${serviceKey}`,
+      JSON.stringify({
+        name: custName.trim(),
+        mobile: custMobile.trim()
+      })
+    );
+  } catch (err) {
+    console.error('APPLICANT_INFO_SAVE_ERROR:', err);
+  }
+
+  setFormStep(3);
+}}
                       className="flex-2 py-2 bg-cyan-600 hover:bg-cyan-500 text-white text-xs rounded-xl font-bold cursor-pointer"
                     >
                       {lang === 'en' ? 'Select Documents (Step 3) →' : lang === 'hi' ? 'दस्तावेज़ चुनें (Step 3) →' : 'कागदपत्रे निवडा (Step 3) →'}
@@ -5653,6 +5729,7 @@ created_at: new Date().toISOString(),
         localStorage.removeItem(`airavat_paid_order_${srvKey}`);
         localStorage.removeItem('airavat_paid_id');
         localStorage.removeItem(`airavat_selected_docs_${srvKey}`);
+        localStorage.removeItem(`airavat_applicant_info_${srvKey}`);
         localStorage.removeItem('airavat_paid_order');
         localStorage.removeItem('airavat_pending_order_id');
         localStorage.removeItem('airavat_pending_service_id');

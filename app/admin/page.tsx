@@ -177,10 +177,12 @@ function AdminConsole() {
           for (const candidate of [
             item.documents,
             item.docs,
+            item.uploaded_docs,
             item.files,
             item.attachments,
             det.documents,
             det.docs,
+            det.uploaded_docs,
             det.files,
             det.attachments
           ]) {
@@ -240,9 +242,28 @@ const extractedAdditionalDocs = normalizeDocListWithStorage(rawAdditional)
             admin_delivery_docs: normalizeDocList(
               item.admin_delivery_docs ?? det.adminDeliveryDocs ?? []
             ),
-            applicantName: item.applicant_name || item.applicantName || item.user_name || 'Customer',
-            serviceName: item.service_name || item.serviceName || '-',
-            mobile: item.mobile || item.contact || '-',
+           applicantName:
+  item.applicant_name ||
+  item.applicantName ||
+  item.user_name ||
+  det.applicant_name ||
+  det.applicantName ||
+  det.fullName ||
+  det.full_name ||
+  'Customer',
+
+serviceName: item.service_name || item.serviceName || '-',
+
+mobile:
+  item.mobile ||
+  item.mobile_number ||
+  item.phone_number ||
+  item.contact ||
+  det.mobile ||
+  det.mobile_number ||
+  det.phone_number ||
+  det.phone ||
+  '-',
             email: item.user_email || item.applicant_email || '',
             category: item.category || det.category || 'obc',
             gender: item.gender || det.gender || 'male',
@@ -308,42 +329,102 @@ const extractedAdditionalDocs = normalizeDocListWithStorage(rawAdditional)
     }
   };
 useEffect(() => {
-    queueMicrotask(() => {
-      void loadAdminData();
+  let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+  let refreshInFlight = false;
+  let refreshRequested = false;
+  let isMounted = true;
+
+  const runAdminRefresh = async () => {
+    if (!isMounted) return;
+
+    if (refreshInFlight) {
+      refreshRequested = true;
+      return;
+    }
+
+    refreshInFlight = true;
+
+    try {
+      await loadAdminData();
+    } catch (err) {
+      console.error('ADMIN_REALTIME_REFRESH_ERROR:', err);
+    } finally {
+      refreshInFlight = false;
+
+      if (isMounted && refreshRequested) {
+        refreshRequested = false;
+        scheduleAdminRefresh();
+      }
+    }
+  };
+
+  const scheduleAdminRefresh = () => {
+    if (!isMounted) return;
+
+    if (refreshTimer) {
+      clearTimeout(refreshTimer);
+    }
+
+    refreshTimer = setTimeout(() => {
+      refreshTimer = null;
+      void runAdminRefresh();
+    }, 800);
+  };
+
+  void runAdminRefresh();
+
+  const appChannel = (supabase as any)
+    .channel('realtime_applications_sync')
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'applications'
+      },
+      () => {
+        scheduleAdminRefresh();
+      }
+    )
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'profiles'
+      },
+      (payload: any) => {
+        scheduleAdminRefresh();
+
+        if (payload?.new?.email) {
+          setSelectedCustomerModal((prev: any) => {
+            if (
+              prev &&
+              (prev.email || '').toLowerCase() ===
+                String(payload.new.email).toLowerCase()
+            ) {
+              return { ...prev, ...payload.new };
+            }
+
+            return prev;
+          });
+        }
+      }
+    )
+    .subscribe((status: string) => {
+      console.log('AIRAVAT ADMIN REALTIME STATUS:', status);
     });
-  
 
-    // Instant refresh on Admin screen when customer submits form or updates profile
-    const appChannel = (supabase as any)
-      .channel('realtime_applications_sync')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'applications' },
-        () => {
-          loadAdminData();
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'profiles' },
-        (payload: any) => {
-          loadAdminData();
-          if (payload?.new?.email) {
-            setSelectedCustomerModal((prev: any) => {
-              if (prev && (prev.email || '').toLowerCase() === String(payload.new.email).toLowerCase()) {
-                return { ...prev, ...payload.new };
-              }
-              return prev;
-            });
-          }
-        }
-      )
-      .subscribe();
+  return () => {
+    isMounted = false;
 
-    return () => {
-      (supabase as any).removeChannel(appChannel);
-    };
-  }, []);
+    if (refreshTimer) {
+      clearTimeout(refreshTimer);
+    }
+
+    (supabase as any).removeChannel(appChannel);
+  };
+}, []);
 
   const [rejectModalAppId, setRejectModalAppId] = useState<string | null>(null);
   const [customRejectReason, setCustomRejectReason] = useState<string>('');
