@@ -1255,20 +1255,12 @@ const handleDeleteAdditionalDoc = async (doc: any) => {
       return Number.isFinite(n) ? n : 0;
     };
 
-    const rawGovt =
-      target.govtFee !== undefined ? target.govtFee :
-      target.govt_fee !== undefined ? target.govt_fee :
-      det.govtFee !== undefined ? det.govtFee : det.govt_fee;
-
-    const rawAiravat =
-      target.serviceFee !== undefined ? target.serviceFee :
-      target.service_fee !== undefined ? target.service_fee :
-      target.airavat_fee !== undefined ? target.airavat_fee :
-      det.serviceFee !== undefined ? det.serviceFee :
-      det.airavatFee !== undefined ? det.airavatFee : det.service_fee;
-
-    const gFeeNum = parseNum(rawGovt);
-    const aFeeNum = parseNum(rawAiravat);
+    const gFeeNum = parseNum(
+      appData?.govtFee ?? appData?.govt_fee ?? target.govt_fee ?? target.govtFee ?? 0
+    );
+    const aFeeNum = parseNum(
+      appData?.serviceFee ?? appData?.service_fee ?? appData?.airavat_fee ?? target.service_fee ?? target.serviceFee ?? 0
+    );
     const finalTotal = gFeeNum + aFeeNum;
 
     const utr = String(target.utr || det.utr || target.payment_id || det.payment_id || '-');
