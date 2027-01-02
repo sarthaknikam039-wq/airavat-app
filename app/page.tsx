@@ -1249,12 +1249,6 @@ const handleDeleteAdditionalDoc = async (doc: any) => {
     const gen = String(target.gender || det.gender || selectedGender || 'male').toLowerCase();
     const cat = String(target.category || det.category || selectedCategoryKey || 'obc').toLowerCase();
 
-    const utr = String(target.utr || det.utr || target.payment_id || det.payment_id || '-');
-    const isDemo =
-      Boolean(target.is_demo || det.is_demo) ||
-      utr.toUpperCase().startsWith('DEMO') ||
-      String(target.total_fee ?? target.totalFee ?? '').trim() === '0';
-
     const parseNum = (v: any) => {
       if (v === undefined || v === null || v === '') return 0;
       const n = Number(String(v).replace(/[^0-9]/g, ''));
@@ -1273,9 +1267,11 @@ const handleDeleteAdditionalDoc = async (doc: any) => {
       det.serviceFee !== undefined ? det.serviceFee :
       det.airavatFee !== undefined ? det.airavatFee : det.service_fee;
 
-    const gFeeNum = isDemo ? 0 : parseNum(rawGovt);
-    const aFeeNum = isDemo ? 0 : parseNum(rawAiravat);
-    const finalTotal = isDemo ? 0 : gFeeNum + aFeeNum;
+    const gFeeNum = parseNum(rawGovt);
+    const aFeeNum = parseNum(rawAiravat);
+    const finalTotal = gFeeNum + aFeeNum;
+
+    const utr = String(target.utr || det.utr || target.payment_id || det.payment_id || '-');
     const subDate = target.created_at ? new Date(target.created_at).toLocaleString('en-IN') : (target.createdAt || new Date().toLocaleString('en-IN'));
 
     const receiptHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>AIRAVAT SEVA Receipt - ${reqId}</title><style>body{font-family:system-ui,-apple-system,sans-serif;padding:30px;background:#f8fafc;color:#0f172a}.card{max-width:550px;margin:auto;background:#fff;padding:28px;border-radius:16px;border:1px solid #e2e8f0;box-shadow:0 4px 6px -1px rgba(0,0,0,0.08)}h2{color:#0284c7;margin:0 0 4px 0;font-size:22px}.subtitle{color:#64748b;font-size:12px;margin-bottom:20px;border-bottom:1px solid #f1f5f9;padding-bottom:12px}.row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f8fafc;font-size:13px}.row span{color:#64748b}.row b{color:#0f172a;font-weight:600}.total{font-size:15px;font-weight:bold;color:#0f172a;border-top:2px solid #0f172a;margin-top:14px;padding-top:12px}.total b{color:#10b981;font-size:17px}.footer-note{margin-top:22px;text-align:center;font-size:11px;color:#94a3b8}</style></head><body><div class="card"><h2>AIRAVAT SEVA</h2><div class="subtitle">AIRAVAT SEVA - Official Receipt</div><div class="row"><span>Application ID:</span><b>${reqId}</b></div><div class="row"><span>Applicant Name:</span><b>${appName}</b></div><div class="row"><span>Mobile Number:</span><b>${mob}</b></div><div class="row"><span>Service:</span><b>${srv}</b></div><div class="row"><span>Gender & Category:</span><b>${gen} (${cat})</b></div><div class="row"><span>12-Digit UTR:</span><b>${utr}</b></div><div class="row"><span>Govt Fee:</span><b>Rs. ${gFeeNum}</b></div><div class="row"><span>AIRAVAT Fee:</span><b>Rs. ${aFeeNum}</b></div><div class="row total"><span>Total Paid:</span><b>Rs. ${finalTotal}</b></div><div class="row"><span>Submission Date:</span><b>${subDate}</b></div><div class="footer-note">This is an official digital receipt. No signature required.</div></div><script>window.print();</script></body></html>`;
@@ -1314,29 +1310,19 @@ const handleDeleteAdditionalDoc = async (doc: any) => {
         finalDocList = newApp.docs;
       }
 
-      const rawUtr = String(newApp?.utr || utrNumber || 'DIRECT');
-      const isDemoSync =
-        Boolean(newApp?.is_demo) ||
-        rawUtr.toUpperCase().startsWith('DEMO') ||
-        Number(newApp?.totalFee) === 0;
-
       const parseNumSync = (v: any) => {
         if (v === undefined || v === null || v === '') return 0;
         const n = Number(String(v).replace(/[^0-9]/g, ''));
         return Number.isFinite(n) ? n : 0;
       };
 
-      const calcGovt = isDemoSync
-        ? 0
-        : parseNumSync(newApp?.govtFee !== undefined ? newApp.govtFee : newApp?.govt_fee);
-      const calcAiravat = isDemoSync
-        ? 0
-        : parseNumSync(
-            newApp?.serviceFee !== undefined
-              ? newApp.serviceFee
-              : (newApp?.service_fee ?? newApp?.airavat_fee)
-          );
-      const calcTotal = isDemoSync ? 0 : calcGovt + calcAiravat;
+      const calcGovt = parseNumSync(newApp?.govtFee !== undefined ? newApp.govtFee : newApp?.govt_fee);
+      const calcAiravat = parseNumSync(
+        newApp?.serviceFee !== undefined
+          ? newApp.serviceFee
+          : (newApp?.service_fee ?? newApp?.airavat_fee)
+      );
+      const calcTotal = calcGovt + calcAiravat;
 
       const curGen = String(selectedGender || newApp?.gender || 'male').toLowerCase();
       const curCat = String(selectedCategoryKey || newApp?.category || 'obc').toLowerCase();
@@ -2846,9 +2832,12 @@ const sendDocsToAdminRow = async (row: any, reqCode: string, docsInput: any[]) =
     setSubmitting(true);
     try {
       const generatedReqCode = extraMeta?.reqCode || `ARV-2026-${Math.floor(100000 + Math.random() * 900000)}`;
-      const currentGovtFee = typeof getDynamicGovtFee === 'function' ? getDynamicGovtFee() : (selectedService?.baseGovtFee ?? selectedService?.govtFee ?? 0);
-      const currentAiravatFee = isDemoForm ? 0 : (activeAiravatFee ?? 0);
-      const totalNumeric = Number(currentGovtFee) + Number(currentAiravatFee);
+      const currentGovtFee =
+        typeof getDynamicGovtFee === 'function'
+          ? Number(getDynamicGovtFee() || 0)
+          : Number(selectedService?.baseGovtFee ?? selectedService?.govtFee ?? 0);
+      const currentAiravatFee = Number(activeAiravatFee ?? 0);
+      const totalNumeric = currentGovtFee + currentAiravatFee;
 const serviceKey = String(
   selectedServicePreview?.id || selectedService?.id || ''
 );
@@ -4407,10 +4396,9 @@ if (currentStatus === 'Payment Successful' || currentStatus === 'Submitted') {
                 const genderCat = `${ord.gender || 'Male'} (${ord.category || 'Open'})`;
                 const utrNo = ord.utr || ord.utr_number || ord.txnId || '-';
                 const parseFee = (v: any) => Number(String(v ?? 0).replace(/[^0-9]/g, '')) || 0;
-                const totalPaid = parseFee(ord.total_fee ?? ord.totalFee ?? ord.amount ?? 0);
+                const govtFee = parseFee(ord.govt_fee ?? ord.govtFee ?? 0);
                 const srvFee = parseFee(ord.service_fee ?? ord.serviceFee ?? ord.airavat_fee ?? 0);
-                const rawGovtFee = parseFee(ord.govt_fee ?? ord.govtFee ?? 0);
-                const govtFee = rawGovtFee > 0 ? rawGovtFee : Math.max(0, totalPaid - srvFee);
+                const totalPaid = govtFee + srvFee;
                 const subDate = ord.created_at
                   ? new Date(ord.created_at).toLocaleString('en-IN')
                   : ord.createdAt || new Date().toLocaleString('en-IN');
