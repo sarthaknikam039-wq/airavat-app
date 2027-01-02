@@ -1,6 +1,35 @@
-
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+
+async function safeDelete(
+  label: string,
+  fn: () => PromiseLike<{ error: any }>,
+  warnings: string[]
+) {
+  const { error } = await fn();
+  if (!error) return;
+
+  const code = String(error?.code || '');
+  const message = String(error?.message || 'Unknown delete error');
+
+  // 42P01 = table does not exist, 42703 = column does not exist
+  if (code === '42P01' || code === '42703') {
+    const note = `${label}: skipped (${code} - ${message})`;
+    console.warn('AIRAVAT DELETE WARNING:', note);
+    warnings.push(note);
+    return;
+  }
+
+  // 42501 = permission denied (e.g., schema/grant mismatch on secondary table)
+  if (code === '42501') {
+    const note = `${label}: permission denied (${message})`;
+    console.error('AIRAVAT DELETE PERMISSION WARNING:', note);
+    warnings.push(note);
+    return;
+  }
+
+  throw error;
+}
 
 export async function POST(req: Request) {
   try {
@@ -40,6 +69,8 @@ export async function POST(req: Request) {
       },
     });
 
+    const warnings: string[] = [];
+
     // 1. Customer account आणि PIN verify
     const { data: dbUser, error: dbError } = await adminClient
       .from('airavat_users')
@@ -72,121 +103,137 @@ export async function POST(req: Request) {
         .select('id, req_code')
         .eq('user_id', userId);
 
-    if (appLookupError) throw appLookupError;
+    if (appLookupError) {
+      const code = String(appLookupError?.code || '');
+      if (code === '42P01' || code === '42703' || code === '42501') {
+        warnings.push(`applications lookup: ${appLookupError.message}`);
+      } else {
+        throw appLookupError;
+      }
+    }
+    void userApplications;
 
     // 3. Customer service requests शोधा
+    let serviceRequestIds: any[] = [];
     const { data: userRequests, error: requestLookupError } =
       await adminClient
         .from('service_requests')
         .select('id')
         .eq('user_id', userId);
 
-    if (requestLookupError) throw requestLookupError;
-
-    const serviceRequestIds = (userRequests || []).map(
-      (item: any) => item.id
-    );
+    if (requestLookupError) {
+      const code = String(requestLookupError?.code || '');
+      if (code === '42P01' || code === '42703' || code === '42501') {
+        warnings.push(`service_requests lookup: ${requestLookupError.message}`);
+      } else {
+        throw requestLookupError;
+      }
+    } else {
+      serviceRequestIds = (userRequests || []).map((item: any) => item.id);
+    }
 
     // 4. Service request चे order chats आधी delete करा
     if (serviceRequestIds.length > 0) {
-      const { error: orderChatsError } = await adminClient
-        .from('order_chats')
-        .delete()
-        .in('request_id', serviceRequestIds);
-
-      if (orderChatsError) throw orderChatsError;
+      await safeDelete(
+        'order_chats',
+        () =>
+          adminClient
+            .from('order_chats')
+            .delete()
+            .in('request_id', serviceRequestIds),
+        warnings
+      );
     }
 
     // 5. Customer service requests delete करा
-    const { error: serviceRequestsError } = await adminClient
-      .from('service_requests')
-      .delete()
-      .eq('user_id', userId);
-
-    if (serviceRequestsError) throw serviceRequestsError;
+    await safeDelete(
+      'service_requests',
+      () => adminClient.from('service_requests').delete().eq('user_id', userId),
+      warnings
+    );
 
     // 6. Customer support messages delete करा
-    const { error: supportSenderError } = await adminClient
-      .from('support_messages')
-      .delete()
-      .eq('sender_email', cleanEmail);
+    await safeDelete(
+      'support_messages(sender_email)',
+      () =>
+        adminClient
+          .from('support_messages')
+          .delete()
+          .eq('sender_email', cleanEmail),
+      warnings
+    );
 
-    if (supportSenderError) throw supportSenderError;
+    await safeDelete(
+      'support_messages(customer_email)',
+      () =>
+        adminClient
+          .from('support_messages')
+          .delete()
+          .eq('customer_email', cleanEmail),
+      warnings
+    );
 
-    const { error: supportCustomerError } = await adminClient
-      .from('support_messages')
-      .delete()
-      .eq('customer_email', cleanEmail);
-
-    if (supportCustomerError) throw supportCustomerError;
-
-        // 7. Customer आणि Admin दोघांचे chat messages delete करा
-
+    // 7. Customer आणि Admin दोघांचे chat messages delete करा
     // Customer ने पाठवलेले messages
-    const { error: customerMessagesError } = await adminClient
-      .from('messages')
-      .delete()
-      .eq('sender_email', cleanEmail);
-
-    if (customerMessagesError) throw customerMessagesError;
+    await safeDelete(
+      'messages(sender_email)',
+      () => adminClient.from('messages').delete().eq('sender_email', cleanEmail),
+      warnings
+    );
 
     // Admin ने त्या customer ला पाठवलेले messages
-    const { error: adminMessagesError } = await adminClient
-      .from('messages')
-      .delete()
-      .eq('receiver_email', cleanEmail);
-
-    if (adminMessagesError) throw adminMessagesError;
+    await safeDelete(
+      'messages(receiver_email)',
+      () =>
+        adminClient.from('messages').delete().eq('receiver_email', cleanEmail),
+      warnings
+    );
 
     // 8. Customer chat profile delete करा
-    const { error: chatUsersError } = await adminClient
-      .from('chat_users')
-      .delete()
-      .eq('email', cleanEmail);
-
-    if (chatUsersError) throw chatUsersError;
+    await safeDelete(
+      'chat_users',
+      () => adminClient.from('chat_users').delete().eq('email', cleanEmail),
+      warnings
+    );
 
     // 9. Customer documents - document_vault (UUID आधारित)
-const { error: documentVaultError } = await adminClient
-  .from('document_vault')
-  .delete()
-  .eq('user_id', userId);
+    await safeDelete(
+      'document_vault',
+      () => adminClient.from('document_vault').delete().eq('user_id', userId),
+      warnings
+    );
 
-if (documentVaultError) throw documentVaultError;
+    // 10. Customer documents - airavat_vault (Email आधारित)
+    await safeDelete(
+      'airavat_vault',
+      () =>
+        adminClient.from('airavat_vault').delete().eq('user_email', cleanEmail),
+      warnings
+    );
 
-// 10. Customer documents - airavat_vault (Email आधारित)
-const { error: airavatVaultError } = await adminClient
-  .from('airavat_vault')
-  .delete()
-  .eq('user_email', cleanEmail);
+    // 11. Customer applications UUID ने delete करा
+    await safeDelete(
+      'applications(user_id)',
+      () => adminClient.from('applications').delete().eq('user_id', userId),
+      warnings
+    );
 
-if (airavatVaultError) throw airavatVaultError;
+    // 12. जुन्या email-based applications delete करा
+    await safeDelete(
+      'applications(user_email)',
+      () =>
+        adminClient.from('applications').delete().eq('user_email', cleanEmail),
+      warnings
+    );
 
-    // 10. Customer applications UUID ने delete करा
-    const { error: applicationsError } = await adminClient
-      .from('applications')
-      .delete()
-      .eq('user_id', userId);
+    // 13. Customer profile delete करा
+    await safeDelete(
+      'profiles',
+      () => adminClient.from('profiles').delete().eq('email', cleanEmail),
+      warnings
+    );
 
-    if (applicationsError) throw applicationsError;
-
-    // 11. जुन्या email-based applications delete करा
-    const { error: legacyApplicationsError } = await adminClient
-      .from('applications')
-      .delete()
-      .eq('user_email', cleanEmail);
-
-    if (legacyApplicationsError) throw legacyApplicationsError;
-
-    // 12. Customer profile delete करा
-    const { error: profilesError } = await adminClient
-      .from('profiles')
-      .delete()
-      .eq('email', cleanEmail);
-
-    if (profilesError) throw profilesError;
-
-    // 13. Supabase Auth UUID email वरून शोधा
+    // 14. Supabase Auth UUID email वरून शोधा
     // airavat_users.id आणि auth.users.id वेगळे आहेत.
     let authUser: any = null;
     let page = 1;
@@ -211,7 +258,7 @@ if (airavatVaultError) throw airavatVaultError;
       page++;
     }
 
-    // 14. Supabase Auth account delete
+    // 15. Supabase Auth account delete
     if (authUser) {
       const { error: authDeleteError } =
         await adminClient.auth.admin.deleteUser(authUser.id);
@@ -219,7 +266,7 @@ if (airavatVaultError) throw airavatVaultError;
       if (authDeleteError) throw authDeleteError;
     }
 
-    // 15. AIRAVAT customer record शेवटी delete करा
+    // 16. AIRAVAT customer record शेवटी delete करा
     const { error: usersError } = await adminClient
       .from('airavat_users')
       .delete()
@@ -230,8 +277,8 @@ if (airavatVaultError) throw airavatVaultError;
     return NextResponse.json({
       success: true,
       message: 'Account database records permanently deleted.',
+      warnings,
     });
-
   } catch (err: any) {
     console.error('AIRAVAT DELETE ACCOUNT ERROR:', err);
 
