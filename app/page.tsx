@@ -5769,6 +5769,14 @@ const serviceTitle =
   selectedServicePreview?.name ||
   'Service';
 
+      const isDemoOrder =
+        Boolean(isDemoForm) || String(rzpPaymentId || '').toUpperCase().startsWith('DEMO');
+      const finalGovtFee = isDemoOrder
+        ? 0
+        : (typeof getDynamicGovtFee === 'function' ? Number(getDynamicGovtFee() || 0) : 0);
+      const finalServiceFee = isDemoOrder ? 0 : Number(activeAiravatFee ?? 0);
+      const finalTotalFee = isDemoOrder ? 0 : finalGovtFee + finalServiceFee;
+
       const finalApp = {
         id: reqId,
         applicantName,
@@ -5776,14 +5784,14 @@ const serviceTitle =
         serviceName: serviceTitle,
         gender: selectedGender || 'Male',
         category: selectedCategoryKey || 'General',
-        govtFee: typeof getDynamicGovtFee === 'function' ? getDynamicGovtFee() : 0,
-        serviceFee: activeAiravatFee || 50,
-        totalFee: activeTotalFee,
+        govtFee: finalGovtFee,
+        serviceFee: finalServiceFee,
+        totalFee: finalTotalFee,
         utr: rzpPaymentId,
         razorpayOrderId: rzpOrderId,
         razorpayPaymentId: rzpPaymentId,
         paymentstatus: 'Pending',
-               paymentProof: finalDocsForDb[0]?.url || '',
+        paymentProof: finalDocsForDb[0]?.url || '',
         documents: finalDocsForDb,
         docs: normalizedDocs,
         additionalDocs: [],
@@ -5801,8 +5809,11 @@ const serviceTitle =
         user_email: userEmail,
         service_name: finalApp.serviceName,
         mobile: finalApp.mobile,
-        total_fee: String(activeTotalFee ?? 0),
-        fee: Number(activeTotalFee ?? 0),
+        govt_fee: finalGovtFee,
+        service_fee: finalServiceFee,
+        airavat_fee: finalServiceFee,
+        total_fee: String(finalTotalFee),
+        fee: finalTotalFee,
         utr: rzpPaymentId,
         utr_number: rzpPaymentId,
         status: 'Pending',
