@@ -1943,8 +1943,12 @@ const [additionalUploading, setAdditionalUploading] = useState(false);
     }
     return selectedService.baseGovtFee !== undefined ? selectedService.baseGovtFee : (selectedService.govtFee || 0);
   };
-  const activeAiravatFee = selectedService ? (selectedService.airavatFee || selectedService.ourFee || 100) : 100;
-  const activeTotalFee = getDynamicGovtFee() + activeAiravatFee;
+  const activeAiravatFee = isDemoForm
+  ? 0
+  : selectedService
+    ? Number(selectedService.airavatFee ?? selectedService.ourFee ?? 0)
+    : 0;
+const activeTotalFee = isDemoForm ? 0 : getDynamicGovtFee() + activeAiravatFee;
 
   const [custName, setCustName] = useState('');
   const [custMobile, setCustMobile] = useState('');
@@ -2840,7 +2844,7 @@ const sendDocsToAdminRow = async (row: any, reqCode: string, docsInput: any[]) =
     try {
       const generatedReqCode = extraMeta?.reqCode || `ARV-2026-${Math.floor(100000 + Math.random() * 900000)}`;
       const currentGovtFee = typeof getDynamicGovtFee === 'function' ? getDynamicGovtFee() : (selectedService?.baseGovtFee ?? selectedService?.govtFee ?? 0);
-      const currentAiravatFee = activeAiravatFee || 100;
+      const currentAiravatFee = isDemoForm ? 0 : (activeAiravatFee ?? 0);
       const totalNumeric = Number(currentGovtFee) + Number(currentAiravatFee);
 const serviceKey = String(
   selectedServicePreview?.id || selectedService?.id || ''

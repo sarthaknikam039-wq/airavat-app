@@ -481,9 +481,9 @@ export const DEMO_SINGLE_FORM: any[] = [
     category: 'student',
     isDemo: true,
     title: {
-      mr: 'TA-1 / TA-2 / CIE-1 / CIE-2 डेमो फॉर्म',
-      hi: 'TA-1 / TA-2 / CIE-1 / CIE-2 डेमो फॉर्म',
-      en: 'TA-1 / TA-2 / CIE-1 / CIE-2 Demo Form'
+      mr: 'TA-1 / TA-2 / CIE-1 / CIE-2 ',
+      hi: 'TA-1 / TA-2 / CIE-1 / CIE-2 ',
+      en: 'TA-1 / TA-2 / CIE-1 / CIE-2 '
     },
     desc: {
       mr: 'डेमो परीक्षा सबमिशन अर्ज (₹0)',
