@@ -7025,4 +7025,4 @@ updateStatusBarColor('default');
       </nav>
     </div>
   );
-}
+}  
