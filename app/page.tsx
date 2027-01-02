@@ -5811,7 +5811,6 @@ const serviceTitle =
         mobile: finalApp.mobile,
         govt_fee: finalGovtFee,
         service_fee: finalServiceFee,
-        airavat_fee: finalServiceFee,
         total_fee: String(finalTotalFee),
         fee: finalTotalFee,
         utr: rzpPaymentId,
