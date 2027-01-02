@@ -5583,7 +5583,11 @@ if (currentStatus === 'Payment Successful' || currentStatus === 'Submitted') {
                       <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-3 text-center">
                         {isDemoForm && activeTotalFee <= 0 ? (
                           <div className="text-xs font-bold text-emerald-400">
-                            डेमो / झिरो-फी सबमिशन (₹0) — Razorpay शिवाय पुढे जाण्यासाठी खाली क्लिक करा
+                            {(language || lang) === 'en'
+  ? 'Zero-Fee Submission (₹0) — Continue without Razorpay'
+  : (language || lang) === 'hi'
+  ? 'जीरो-फी सबमिशन (₹0) — Razorpay के बिना आगे बढ़ें'
+  : 'झिरो-फी सबमिशन (₹0) — Razorpay शिवाय पुढे जा'}
                           </div>
                         ) : (
                           <div className="text-xs font-semibold text-slate-300">
@@ -5606,8 +5610,16 @@ if (currentStatus === 'Payment Successful' || currentStatus === 'Submitted') {
     className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm shadow-lg shadow-emerald-500/25 transition-all cursor-pointer disabled:opacity-60"
   >
     {Boolean(rzpPaymentId)
-      ? '✅ Demo Ready (₹0) — खालील Submit दाबा'
-      : '⚡ Demo Submit Unlock (₹0)'}
+      ? (language || lang) === 'en'
+        ? '✅ Ready (₹0) — Click Submit Below'
+        : (language || lang) === 'hi'
+        ? '✅ तैयार (₹0) — नीचे Submit दबाएं'
+        : '✅ तयार (₹0) — खालील Submit दाबा'
+      : (language || lang) === 'en'
+      ? '⚡ Unlock Submit (₹0)'
+      : (language || lang) === 'hi'
+      ? '⚡ सबमिट अनलॉक (₹0)'
+      : '⚡ सबमिट अनलॉक (₹0)'}
   </button>
 ) : !isPaymentVerified ? (
   <button
@@ -6907,16 +6919,46 @@ updateStatusBarColor('default');
 
             <div className="flex justify-center items-center bg-slate-950 rounded-2xl p-3 min-h-[300px] max-h-[60vh] overflow-auto border border-slate-800/80 mb-3">
               {customerDocPreview.url ? (
-                customerDocPreview.url.startsWith('data:application/pdf') ? (
-                  <iframe src={customerDocPreview.url} className="w-full h-[55vh] rounded-xl border border-slate-800" title={customerDocPreview.name} />
+                customerDocPreview.url.startsWith('data:application/pdf') ||
+                customerDocPreview.url.toLowerCase().includes('.pdf') ||
+                String(customerDocPreview.name || '').toLowerCase().endsWith('.pdf') ? (
+                  <div className="w-full h-[55vh] flex flex-col gap-2">
+                    <iframe
+                      src={customerDocPreview.url}
+                      className="w-full h-full rounded-xl border border-slate-800 bg-white"
+                      title={customerDocPreview.name}
+                    />
+                    <a
+                      href={customerDocPreview.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs text-cyan-400 underline self-end"
+                    >
+                      {(lang || language) === 'en'
+                        ? 'Open PDF in new tab'
+                        : (lang || language) === 'hi'
+                        ? 'नए टैब में PDF खोलें'
+                        : 'नवीन टॅबमध्ये PDF उघडा'}
+                    </a>
+                  </div>
                 ) : (
-                  <img src={customerDocPreview.url} alt={customerDocPreview.name} className="max-h-[55vh] max-w-full rounded-xl object-contain shadow-md" />
+                  <img
+                    src={customerDocPreview.url}
+                    alt={customerDocPreview.name}
+                    className="max-h-[55vh] max-w-full rounded-xl object-contain shadow-md"
+                  />
                 )
               ) : (
                 <div className="flex flex-col items-center justify-center p-6 text-center">
                   <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-2xl mb-2">📄</div>
                   <span className="text-xs font-bold text-white mb-1">{customerDocPreview.name}</span>
-                  <span className="text-[11px] text-slate-400">या डॉक्युमेंटचा प्रिव्ह्यू उपलब्ध आहे</span>
+                  <span className="text-[11px] text-slate-400">
+                    {(lang || language) === 'en'
+                      ? 'Document preview available'
+                      : (lang || language) === 'hi'
+                      ? 'दस्तावेज़ का प्रीव्यू उपलब्ध है'
+                      : 'या डॉक्युमेंटचा प्रिव्ह्यू उपलब्ध आहे'}
+                  </span>
                 </div>
               )}
             </div>
@@ -6927,7 +6969,7 @@ updateStatusBarColor('default');
                 onClick={() => setCustomerDocPreview(null)}
                 className="px-5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-xl cursor-pointer"
               >
-                बंद करा (Close)
+                {(lang || language) === 'en' ? 'Close' : (lang || language) === 'hi' ? 'बंद करें' : 'बंद करा'}
               </button>
             </div>
           </div>
