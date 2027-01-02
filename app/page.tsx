@@ -1249,45 +1249,33 @@ const handleDeleteAdditionalDoc = async (doc: any) => {
     const gen = String(target.gender || det.gender || selectedGender || 'male').toLowerCase();
     const cat = String(target.category || det.category || selectedCategoryKey || 'obc').toLowerCase();
 
-    // 1. Total Fee number extract karo
-    const rawTotal = String(target.total_fee || target.totalFee || det.totalFee || det.totalAmount || '0');
-    const totNum = Number(rawTotal.replace(/[^0-9]/g, '')) || 0;
+    const utr = String(target.utr || det.utr || target.payment_id || det.payment_id || '-');
+    const isDemo =
+      Boolean(target.is_demo || det.is_demo) ||
+      utr.toUpperCase().startsWith('DEMO') ||
+      String(target.total_fee ?? target.totalFee ?? '').trim() === '0';
 
-    // 2. Airavat Fee extract karo
-    let aFeeNum = 0;
-    if (target.serviceFee !== undefined && target.serviceFee !== null && String(target.serviceFee).trim() !== '') {
-      aFeeNum = Number(String(target.serviceFee).replace(/[^0-9]/g, ''));
-    } else if (target.service_fee !== undefined && target.service_fee !== null && String(target.service_fee).trim() !== '') {
-      aFeeNum = Number(String(target.service_fee).replace(/[^0-9]/g, ''));
-    } else if (target.airavat_fee !== undefined && target.airavat_fee !== null && String(target.airavat_fee).trim() !== '') {
-      aFeeNum = Number(String(target.airavat_fee).replace(/[^0-9]/g, ''));
-    } else if (det.serviceFee !== undefined && det.serviceFee !== null) {
-      aFeeNum = Number(String(det.serviceFee).replace(/[^0-9]/g, ''));
-    } else if (det.airavatFee !== undefined && det.airavatFee !== null) {
-      aFeeNum = Number(String(det.airavatFee).replace(/[^0-9]/g, ''));
-    } else {
-      aFeeNum = totNum > 0 && totNum <= 100 ? totNum : 100;
-    }
+    const parseNum = (v: any) => {
+      if (v === undefined || v === null || v === '') return 0;
+      const n = Number(String(v).replace(/[^0-9]/g, ''));
+      return Number.isFinite(n) ? n : 0;
+    };
 
-    // 3. Govt Fee extract karo
-    let gFeeNum = 0;
-    if (target.govtFee !== undefined && target.govtFee !== null && String(target.govtFee).trim() !== '') {
-      gFeeNum = Number(String(target.govtFee).replace(/[^0-9]/g, ''));
-    } else if (target.govt_fee !== undefined && target.govt_fee !== null && String(target.govt_fee).trim() !== '') {
-      gFeeNum = Number(String(target.govt_fee).replace(/[^0-9]/g, ''));
-    } else if (det.govtFee !== undefined && det.govtFee !== null) {
-      gFeeNum = Number(String(det.govtFee).replace(/[^0-9]/g, ''));
-    }
+    const rawGovt =
+      target.govtFee !== undefined ? target.govtFee :
+      target.govt_fee !== undefined ? target.govt_fee :
+      det.govtFee !== undefined ? det.govtFee : det.govt_fee;
 
-    // 4. Exact Auto-Derivation (Agar Govt Fee 0 aayi aur Total bada hai, jaise JEE Main: 1100 - 100 = 1000)
-    if (totNum > aFeeNum && (gFeeNum === 0 || gFeeNum === undefined)) {
-      gFeeNum = totNum - aFeeNum;
-    }
+    const rawAiravat =
+      target.serviceFee !== undefined ? target.serviceFee :
+      target.service_fee !== undefined ? target.service_fee :
+      target.airavat_fee !== undefined ? target.airavat_fee :
+      det.serviceFee !== undefined ? det.serviceFee :
+      det.airavatFee !== undefined ? det.airavatFee : det.service_fee;
 
-    // 5. Final Total validation
-    const finalTotal = totNum > 0 ? totNum : (gFeeNum + aFeeNum);
-
-    const utr = target.utr || det.utr || '-';
+    const gFeeNum = isDemo ? 0 : parseNum(rawGovt);
+    const aFeeNum = isDemo ? 0 : parseNum(rawAiravat);
+    const finalTotal = isDemo ? 0 : gFeeNum + aFeeNum;
     const subDate = target.created_at ? new Date(target.created_at).toLocaleString('en-IN') : (target.createdAt || new Date().toLocaleString('en-IN'));
 
     const receiptHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>AIRAVAT SEVA Receipt - ${reqId}</title><style>body{font-family:system-ui,-apple-system,sans-serif;padding:30px;background:#f8fafc;color:#0f172a}.card{max-width:550px;margin:auto;background:#fff;padding:28px;border-radius:16px;border:1px solid #e2e8f0;box-shadow:0 4px 6px -1px rgba(0,0,0,0.08)}h2{color:#0284c7;margin:0 0 4px 0;font-size:22px}.subtitle{color:#64748b;font-size:12px;margin-bottom:20px;border-bottom:1px solid #f1f5f9;padding-bottom:12px}.row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f8fafc;font-size:13px}.row span{color:#64748b}.row b{color:#0f172a;font-weight:600}.total{font-size:15px;font-weight:bold;color:#0f172a;border-top:2px solid #0f172a;margin-top:14px;padding-top:12px}.total b{color:#10b981;font-size:17px}.footer-note{margin-top:22px;text-align:center;font-size:11px;color:#94a3b8}</style></head><body><div class="card"><h2>AIRAVAT SEVA</h2><div class="subtitle">AIRAVAT SEVA - Official Receipt</div><div class="row"><span>Application ID:</span><b>${reqId}</b></div><div class="row"><span>Applicant Name:</span><b>${appName}</b></div><div class="row"><span>Mobile Number:</span><b>${mob}</b></div><div class="row"><span>Service:</span><b>${srv}</b></div><div class="row"><span>Gender & Category:</span><b>${gen} (${cat})</b></div><div class="row"><span>12-Digit UTR:</span><b>${utr}</b></div><div class="row"><span>Govt Fee:</span><b>Rs. ${gFeeNum}</b></div><div class="row"><span>AIRAVAT Fee:</span><b>Rs. ${aFeeNum}</b></div><div class="row total"><span>Total Paid:</span><b>Rs. ${finalTotal}</b></div><div class="row"><span>Submission Date:</span><b>${subDate}</b></div><div class="footer-note">This is an official digital receipt. No signature required.</div></div><script>window.print();</script></body></html>`;
@@ -1326,14 +1314,29 @@ const handleDeleteAdditionalDoc = async (doc: any) => {
         finalDocList = newApp.docs;
       }
 
-      // 2. Govt Fee Auto-Correct (Total 1700 asel tar Govt Fee 0 hou naye)
-      let calcGovt = Number(newApp?.govtFee !== undefined ? newApp.govtFee : (newApp?.govt_fee ?? 0));
-      const calcAiravat = Number(newApp?.serviceFee !== undefined ? newApp.serviceFee : (newApp?.airavat_fee ?? 100));
-      let calcTotal = Number(newApp?.totalFee) || (calcGovt + calcAiravat);
+      const rawUtr = String(newApp?.utr || utrNumber || 'DIRECT');
+      const isDemoSync =
+        Boolean(newApp?.is_demo) ||
+        rawUtr.toUpperCase().startsWith('DEMO') ||
+        Number(newApp?.totalFee) === 0;
 
-      if (calcGovt === 0 && calcTotal > calcAiravat) {
-        calcGovt = calcTotal - calcAiravat;
-      }
+      const parseNumSync = (v: any) => {
+        if (v === undefined || v === null || v === '') return 0;
+        const n = Number(String(v).replace(/[^0-9]/g, ''));
+        return Number.isFinite(n) ? n : 0;
+      };
+
+      const calcGovt = isDemoSync
+        ? 0
+        : parseNumSync(newApp?.govtFee !== undefined ? newApp.govtFee : newApp?.govt_fee);
+      const calcAiravat = isDemoSync
+        ? 0
+        : parseNumSync(
+            newApp?.serviceFee !== undefined
+              ? newApp.serviceFee
+              : (newApp?.service_fee ?? newApp?.airavat_fee)
+          );
+      const calcTotal = isDemoSync ? 0 : calcGovt + calcAiravat;
 
       const curGen = String(selectedGender || newApp?.gender || 'male').toLowerCase();
       const curCat = String(selectedCategoryKey || newApp?.category || 'obc').toLowerCase();
